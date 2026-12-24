@@ -20,9 +20,12 @@
 .chosen { background-color: #F4EAD5; color: #2A2620; }
 .main { background-color: #E0633A; color: #FFF8EA; }
 .main:hover { background-color: #EB7048; }
-.fly { position: absolute; right: 32px; bottom: 210px; width: 108px; height: 108px; border-radius: 54px; font-size: 25px; }
-.hint { position: absolute; left: 50%; translate: -50% 0; bottom: 128px; padding: 14px 28px; font-size: 24px; max-width: 900px; white-space: normal; -unity-text-align: middle-center; transition: opacity 0.35s; }
-.card { position: absolute; left: 32px; bottom: 150px; width: 400px; padding: 22px 26px; transition: translate 0.35s ease-out, opacity 0.35s; }
+.pad { position: absolute; bottom: 30px; width: 290px; height: 290px; }
+.pad-left { left: 28px; }
+.pad-right { right: 28px; }
+.fly { position: absolute; right: 119px; bottom: 338px; width: 108px; height: 108px; border-radius: 54px; font-size: 25px; }
+.hint { position: absolute; left: 50%; translate: -50% 0; bottom: 128px; padding: 14px 28px; font-size: 24px; max-width: 760px; white-space: normal; -unity-text-align: middle-center; transition: opacity 0.35s; }
+.card { position: absolute; left: 32px; bottom: 338px; width: 400px; padding: 22px 26px; transition: translate 0.35s ease-out, opacity 0.35s; }
 .card-off { translate: -470px 0; opacity: 0; }
 .card-name { font-size: 40px; white-space: normal; }
 .card-kind { font-size: 20px; color: rgba(244, 234, 213, 0.8); white-space: normal; }
@@ -45,3 +48,8 @@
 .map-view { flex-grow: 1; overflow: hidden; border-radius: 16px; background-color: #21343A; }
 .row { flex-direction: row; align-items: center; margin-bottom: 14px; }
 .grow { flex-grow: 1; }
+.label { flex-basis: 0; margin-left: 44px; }
+.row > .label:first-child { margin-left: 0; }
+.sheet .button { background-color: rgba(244, 234, 213, 0.14); }
+.sheet .button:active { background-color: rgba(244, 234, 213, 0.3); }
+.sheet .chosen { background-color: #F4EAD5; }

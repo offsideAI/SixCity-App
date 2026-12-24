@@ -178,7 +178,7 @@ Five systems make the v1 game: the cart, flight, places, street life and the HUD
 
 | Platform | Controls | Camera |
 | --- | --- | --- |
-| iPhone, iPad | Left thumb steers, right thumb drives and brakes; game controller supported | Chase or driver’s seat |
+| iPhone, iPad | Two on-screen D-pads: the right one drives and steers, the left one turns the camera. Each can be switched off in Settings, which can also switch to a paired game controller | Chase or driver’s seat |
 | Apple TV | Game controller, or Siri Remote: swipe to steer, press to go, Play/Pause to fly or land | Chase |
 | Vision Pro, window | Game controller, or pinch and drag | Chase |
 | Vision Pro, immersive | Game controller | Driver’s seat only, with a fixed cart frame around the player, a comfort vignette and capped banking |

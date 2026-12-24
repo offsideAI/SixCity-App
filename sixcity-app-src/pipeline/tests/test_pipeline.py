@@ -130,3 +130,52 @@ def test_ponds_have_water():
         mats = (ROOT / f"data/build/tiles/{name}_near.mats")
         if mats.exists():
             assert "pond" in mats.read_text().split(",")
+
+
+def read_walks():
+    """Walking paths as the game reads them from map.bytes, as (n, 2) arrays."""
+    import struct
+    b, at = (ROOT / "unity/Assets/Generated/Map/map.bytes").read_bytes(), 4
+    def get(f):
+        nonlocal at
+        v = struct.unpack_from("<" + f, b, at)
+        at += struct.calcsize("<" + f)
+        return v
+    def line():
+        nonlocal at
+        n = get("H")[0]
+        q = np.frombuffer(b, "<f4", n * 3, at).reshape(-1, 3)
+        at += n * 12
+        return q[:, [0, 2]]
+    assert get("I")[0] == 2
+    for _ in range(get("I")[0]):
+        n = get("H")[0]
+        at += n
+    for _ in range(get("I")[0]):
+        get("iBBf"), line()
+    for _ in range(get("I")[0]):
+        get("i"), line()
+    n = get("I")[0]
+    at += n * struct.calcsize("<qiiiBB3f")
+    line(), line(), line()
+    n = get("I")[0]
+    at += n * 12 + 12
+    out = [line() for _ in range(get("I")[0])]
+    assert at == len(b)
+    return out
+
+
+def test_people_can_only_walk_on_sidewalks(city):
+    """People once cut across intersections. Every path must stay clear of every road and lie on a sidewalk."""
+    import shapely
+    if not (ROOT / "unity/Assets/Generated/Map/map.bytes").exists():
+        pytest.skip("run make data first")
+    walks = read_walks()
+    assert sum(np.hypot(*np.diff(w, axis=0).T).sum() for w in walks) > 500_000
+    assert all(np.allclose(w[0], w[-1]) for w in walks)
+    segs = shapely.linestrings(np.concatenate([np.stack([w[:-1], w[1:]], 1) for w in walks]))
+    road = shapely.buffer([p for k, p in city["road_area"] if not k.startswith("Highway")], 0)
+    assert len(shapely.STRtree(road).query(segs, predicate="dwithin", distance=0.6)[0]) == 0
+    walk = shapely.STRtree(shapely.buffer(city["walk_area"], .01))
+    mid = shapely.centroid(segs)
+    assert len(np.unique(walk.query(mid, predicate="intersects")[0])) == len(segs)

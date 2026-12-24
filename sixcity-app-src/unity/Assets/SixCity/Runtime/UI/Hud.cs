@@ -4,6 +4,7 @@ using SixCity.Places;
 using SixCity.Story;
 using SixCity.Vehicle;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace SixCity.UI
@@ -16,8 +17,12 @@ namespace SixCity.UI
         public Font display, text, bold;
         public Texture2D mapPicture;
 
-        VisualElement root, hud, fade, titleBox, rental, card, passport, pages, map, photo, settings, arrow, mini;
+        VisualElement root, safe, hud, fade, titleBox, rental, card, passport, pages, map, photo, settings, arrow, mini;
         MapView miniMap, bigMap;
+        PadView cameraPad, drivePad;
+        VisualElement padRow, controlRow;
+        Label controlText; Button controlButton;
+        Rect safeArea; Vector2Int screen; bool hadController;
         Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip;
         Button fly, shoot;
         readonly List<(VisualElement box, List<VisualElement> stamps, Label count)> pageViews = new();
@@ -58,7 +63,8 @@ namespace SixCity.UI
             root.style.unityFontDefinition = FontDefinition.FromFont(text);
             root.pickingMode = PickingMode.Ignore;
 
-            hud = Add<VisualElement>(root, "root");
+            safe = Add<VisualElement>(root, "root"); // clear of the camera cut-out
+            hud = Add<VisualElement>(safe, "root");
             mini = Add<VisualElement>(hud, "mini");
             miniMap = Add<MapView>(mini, "mini-map");
             miniMap.Setup(mapPicture, false);
@@ -74,16 +80,18 @@ namespace SixCity.UI
             fly = Press(hud, "fly main", "fly", () => Cart.Current.ToggleFlight());
             tag = Text(hud, "tag", "", bold);
 
-            card = Add<VisualElement>(root, "panel card card-off");
-            cardName = Text(card, "card-name", "", display); cardKind = Text(card, "card-kind"); cardStamp = Text(card, "card-stamp", "", bold);
-            hint = Text(root, "panel hint"); hint.style.opacity = 0;
+            cameraPad = Add<PadView>(safe, "pad pad-left"); drivePad = Add<PadView>(safe, "pad pad-right");
 
-            rental = Add<VisualElement>(root, "panel rental");
+            card = Add<VisualElement>(safe, "panel card card-off");
+            cardName = Text(card, "card-name", "", display); cardKind = Text(card, "card-kind"); cardStamp = Text(card, "card-stamp", "", bold);
+            hint = Text(safe, "panel hint"); hint.style.opacity = 0;
+
+            rental = Add<VisualElement>(safe, "panel rental");
             Text(rental, "rental-head", Words.Get("rental.head"), display); Text(rental, "rental-body", Words.Get("rental.body"));
             Press(rental, "main", "rental.go", () => Director.Current.Rent());
 
             BuildPassport(); BuildMap(); BuildSettings();
-            photo = Add<VisualElement>(root, "root");
+            photo = Add<VisualElement>(safe, "root");
             var pb = Add<VisualElement>(photo, "buttons");
             shoot = Press(pb, "main", "shoot", Shoot);
             Press(pb, "", "close", () => Game.Show(Panel.None));
@@ -101,11 +109,12 @@ namespace SixCity.UI
         void OnDisable()
         {
             Game.PhaseChanged -= OnPhase; Game.PanelChanged -= OnPanel; Game.Stopped -= OnStop; Game.LeftPlace -= OnLeave; Game.Hint -= OnHint; Game.PageFilled -= OnPage;
+            Controls.CameraPad = Controls.DrivePad = default;
         }
 
         VisualElement Sheet(string key, out VisualElement body)
         {
-            var sheet = Add<VisualElement>(root, "sheet");
+            var sheet = Add<VisualElement>(safe, "sheet");
             var top = Add<VisualElement>(sheet, "sheet-top");
             Text(top, "sheet-title", Words.Get(key), display);
             Press(top, "", "close", () => Game.Show(Panel.None));
@@ -172,8 +181,16 @@ namespace SixCity.UI
             Item(go, "passport", () => Game.Show(Panel.Passport));
             Item(go, "map", () => Game.Show(Panel.Map));
             Item(go, "photo", () => Game.Show(Panel.Photo));
-            Toggle(body, "set.motion", () => SaveGame.Current.data.reduceMotion, v => SaveGame.Current.data.reduceMotion = v);
-            Toggle(body, "set.volume", () => SaveGame.Current.data.volume > 0, v => AudioListener.volume = SaveGame.Current.data.volume = v ? 1 : 0);
+            padRow = Add<VisualElement>(body, "row");
+            Toggle(padRow, "set.camera", () => SaveGame.Current.data.cameraPad, v => SaveGame.Current.data.cameraPad = v);
+            Toggle(padRow, "set.drive", () => SaveGame.Current.data.drivePad, v => SaveGame.Current.data.drivePad = v);
+            controlRow = Add<VisualElement>(body, "row");
+            var about = Add<VisualElement>(controlRow, "grow");
+            Text(about, "", Words.Get("set.control")); controlText = Text(about, "card-kind");
+            controlButton = Item(controlRow, "set.touch", SwitchControl);
+            var both = Add<VisualElement>(body, "row");
+            Toggle(both, "set.motion", () => SaveGame.Current.data.reduceMotion, v => SaveGame.Current.data.reduceMotion = v);
+            Toggle(both, "set.volume", () => SaveGame.Current.data.volume > 0, v => AudioListener.volume = SaveGame.Current.data.volume = v ? 1 : 0);
             var row = Add<VisualElement>(body, "row");
             Item(row, "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
             Item(row, "reset", () => { Game.Show(Panel.None); Cart.Current.ResetToRoad(); });
@@ -187,27 +204,76 @@ namespace SixCity.UI
             return b;
         }
 
-        void Choose(int i)
+        void Choose(int i, int step = 1)
         {
             chosen = (i + menu.Count) % menu.Count;
+            while (menu[chosen].button.parent.style.display == DisplayStyle.None) chosen = (chosen + step + menu.Count) % menu.Count;
             for (var k = 0; k < menu.Count; k++) menu[k].button.EnableInClassList("chosen", k == chosen && !Controls.Touching);
         }
 
         void Menu(in DriveInput c)
         {
             var step = c.pan.x > .5f || c.pan.y < -.5f ? 1 : c.pan.x < -.5f || c.pan.y > .5f ? -1 : 0;
-            if (step != 0 && !moved) Choose(chosen + step);
+            if (step != 0 && !moved) Choose(chosen + step, step);
             moved = step != 0;
             if (c.confirm) { Game.Play("tap"); menu[chosen].act(); }
         }
 
-        void Toggle(VisualElement body, string key, System.Func<bool> get, System.Action<bool> set)
+        void Toggle(VisualElement row, string key, System.Func<bool> get, System.Action<bool> set)
         {
-            var row = Add<VisualElement>(body, "row");
-            Text(row, "grow", Words.Get(key));
+            Text(row, "grow label", Words.Get(key));
             Button b = null;
             b = Item(row, "set.on", () => { set(!get()); SaveGame.Current.Write(); b.text = Words.Get(get() ? "set.on" : "set.off"); });
             b.text = Words.Get(get() ? "set.on" : "set.off");
+        }
+
+        // --- D-pads and controllers ---
+        /// <summary>Changes between the touchscreen and a paired controller, but only if there is one.</summary>
+        void SwitchControl()
+        {
+            var d = SaveGame.Current.data;
+            d.controller = !d.controller && Gamepad.current != null;
+            SaveGame.Current.Write();
+            ShowControl();
+        }
+
+        void ShowControl()
+        {
+            var touch = Touchscreen.current != null; // a television has none, so these rows would mean nothing
+            Shown(padRow, touch); Shown(controlRow, touch);
+            var pad = Gamepad.current;
+            var on = SaveGame.Current.data.controller;
+            controlButton.text = Words.Get(on ? "set.pad" : "set.touch");
+            controlText.text = pad == null ? Words.Get("set.pad.none") : Words.Get(on ? "set.pad.on" : "set.pad.found", pad.displayName);
+        }
+
+        void Pads()
+        {
+            var area = UnityEngine.Screen.safeArea; var size = new Vector2Int(UnityEngine.Screen.width, UnityEngine.Screen.height);
+            var k = root.worldBound.width / size.x; // panel units in a pixel
+            if (k > 0 && (area != safeArea || size != screen))
+            {
+                safeArea = area; screen = size;
+                safe.style.left = area.xMin * k; safe.style.right = (size.x - area.xMax) * k;
+            }
+            var pad = Gamepad.current != null; var d = SaveGame.Current.data;
+            if (pad != hadController)
+            {
+                hadController = pad;
+                if (Game.Panel == Panel.Settings) ShowControl();
+                // Losing the controller must never leave the player without controls.
+                if (!pad && d.controller && Game.Phase is Phase.FirstDrive or Phase.Free) Say(Words.Get("hint.pad.lost"));
+            }
+            var playing = (Game.Phase is Phase.FirstDrive or Phase.Free) && Game.Panel is Panel.None or Panel.Photo && Touchscreen.current != null;
+            Place(cameraPad, playing && (d.controller ? !pad : d.cameraPad), k, ref Controls.CameraPad, Controls.CameraPress);
+            Place(drivePad, playing && (d.controller ? !pad : d.drivePad), k, ref Controls.DrivePad, Controls.DrivePress);
+        }
+
+        void Place(PadView view, bool on, float k, ref Pad pad, Vector2 press)
+        {
+            view.Show(on, press);
+            var b = view.worldBound;
+            pad = on && k > 0 && b.width > 0 ? new Pad { centre = new Vector2(b.center.x / k, screen.y - b.center.y / k), radius = b.width * .5f / k } : default;
         }
 
         // --- events ---
@@ -226,7 +292,8 @@ namespace SixCity.UI
         {
             Shown(passport, s == Panel.Passport); Shown(map, s == Panel.Map); Shown(photo, s == Panel.Photo); Shown(settings, s == Panel.Settings);
             if (s == Panel.Passport) FillPassport();
-            if (s == Panel.Settings) { moved = true; Choose(0); }
+            if (s == Panel.Settings) { moved = true; ShowControl(); Choose(0); }
+            if (s == Panel.None && Touchscreen.current != null && Gamepad.current == null && !SaveGame.Current.data.drivePad && !SaveGame.Current.data.controller) Say(Words.Get("hint.pad.off"));
             if (s == Panel.Map) bigMap.Centre(Cart.Current.transform.position);
             Refresh();
         }
@@ -245,7 +312,7 @@ namespace SixCity.UI
 
         void OnLeave() => card.AddToClassList("card-off");
         void OnPage(int hood) => Say(Words.Get("page.full", CityMap.Current.hoods[hood].name));
-        void OnHint(string key) => Say(Words.Get(key == "hint.drive" && UnityEngine.InputSystem.Gamepad.current != null ? "hint.drive.pad" : key));
+        void OnHint(string key) => Say(Words.Get(key == "hint.drive" && Gamepad.current != null ? "hint.drive.pad" : key));
         void Say(string t) { hint.text = t; hint.style.opacity = 1; hintUntil = Time.time + 6; }
 
         // --- every frame ---
@@ -257,7 +324,7 @@ namespace SixCity.UI
                 fade.style.opacity = Mathf.Clamp01(d.Fade); titleBox.style.opacity = d.Title; skip.style.opacity = d.Title;
             }
             if (hintUntil > 0 && Time.time > hintUntil) { hint.style.opacity = 0; hintUntil = 0; }
-            Shortcuts();
+            Shortcuts(); Pads();
             var cart = Cart.Current;
             if (!cart || CityMap.Current == null) return;
             if (Game.Panel == Panel.Map)
@@ -309,6 +376,39 @@ namespace SixCity.UI
             Shown(photo, Game.Panel == Panel.Photo);
             Game.Play("shutter");
             Say(Words.Get("saved"));
+        }
+    }
+
+    /// <summary>A round D-pad with four arrows. The arrows being pressed light up. Input is read elsewhere.</summary>
+    public sealed class PadView : VisualElement
+    {
+        static readonly Color Base = new(.086f, .078f, .067f, .5f), Edge = new(.957f, .918f, .835f, .4f), Rest = new(.957f, .918f, .835f, .7f), Lit = new(.878f, .388f, .227f);
+        Vector2 press;
+        bool shown = true;
+
+        public PadView() => generateVisualContent += Draw;
+
+        public void Show(bool on, Vector2 now)
+        {
+            if (on != shown) { shown = on; style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
+            if (on && now != press) { press = now; MarkDirtyRepaint(); }
+        }
+
+        void Draw(MeshGenerationContext c)
+        {
+            var p = c.painter2D; var r = contentRect.width / 2; var mid = new Vector2(r, r);
+            p.fillColor = Base; p.strokeColor = Edge; p.lineWidth = 3;
+            p.BeginPath(); p.Arc(mid, r - 2, 0, 360); p.Fill(); p.Stroke();
+            Arrow(p, mid, r, Vector2.right, press.x); Arrow(p, mid, r, Vector2.left, -press.x);
+            Arrow(p, mid, r, Vector2.down, press.y); Arrow(p, mid, r, Vector2.up, -press.y); // the panel's y runs down
+            p.fillColor = Edge; p.BeginPath(); p.Arc(mid + new Vector2(press.x, -press.y) * (r * .16f), r * .15f, 0, 360); p.Fill();
+        }
+
+        static void Arrow(Painter2D p, Vector2 mid, float r, Vector2 dir, float amount)
+        {
+            var side = new Vector2(-dir.y, dir.x);
+            p.fillColor = Color.Lerp(Rest, Lit, amount * 3); p.lineJoin = LineJoin.Round;
+            p.BeginPath(); p.MoveTo(mid + dir * (r * .86f)); p.LineTo(mid + dir * (r * .52f) + side * (r * .25f)); p.LineTo(mid + dir * (r * .52f) - side * (r * .25f)); p.ClosePath(); p.Fill();
         }
     }
 

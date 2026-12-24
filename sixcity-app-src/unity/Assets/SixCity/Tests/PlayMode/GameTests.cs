@@ -239,6 +239,95 @@ namespace SixCity.Tests.PlayMode
             }
         }
 
+        /// <summary>Distance to the nearest walking path. Paths stay WalkInset inside the sidewalk, so less than that is safe.</summary>
+        static float OffPath(Vector3 p)
+        {
+            var best = float.MaxValue;
+            foreach (var s in CityMap.Current.WalksNear(p))
+            {
+                Vector3 a = CityMap.Current.walks[s.x][s.y], d = CityMap.Current.walks[s.x][s.y + 1] - a, q = p - a; d.y = q.y = 0;
+                best = Mathf.Min(best, (q - d * Mathf.Clamp01(Vector3.Dot(q, d) / Mathf.Max(d.sqrMagnitude, 1e-6f))).magnitude);
+            }
+            return best;
+        }
+
+        static void Finger(Touchscreen s, int id, UnityEngine.InputSystem.TouchPhase phase, Vector2 at) =>
+            InputSystem.QueueStateEvent(s, new TouchState { touchId = id, phase = phase, position = at });
+
+        static void Submit(UnityEngine.UIElements.Button b) { using var e = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled(); e.target = b; b.SendEvent(e); }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Touch_DPadsDriveAndLook_AndAControllerReplacesThem()
+        {
+            var behaviour = InputSystem.settings.backgroundBehavior; var editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            Gamepad pad = null;
+            const UnityEngine.InputSystem.TouchPhase down = UnityEngine.InputSystem.TouchPhase.Began, move = UnityEngine.InputSystem.TouchPhase.Moved, up = UnityEngine.InputSystem.TouchPhase.Ended;
+            try
+            {
+                yield return Open(true);
+                Controls.Scripted = false;
+                yield return Until(() => Game.Phase == Phase.Free && Controls.DrivePad.radius > 0, 20, "the D-pads");
+                yield return new WaitForSeconds(1);
+                var cart = Cart.Current; Pad left = Controls.CameraPad, right = Controls.DrivePad;
+                Assert.Less(left.centre.x, Screen.width * .4f); Assert.Greater(right.centre.x, Screen.width * .6f);
+
+                // Right pad: up drives, up and right turns.
+                Finger(screen, 1, down, right.centre + Vector2.up * right.radius * .8f); yield return null;
+                yield return Until(() => cart.Speed > 3, 10, "the cart to drive off");
+                Assert.AreEqual(0, Controls.Now.steer, .01f);
+                var yaw = cart.Yaw;
+                Finger(screen, 1, move, right.centre + Vector2.one * right.radius * .7f);
+                yield return new WaitForSeconds(1);
+                Assert.Greater(Mathf.DeltaAngle(yaw, cart.Yaw), 5, "it should turn right");
+
+                // Left pad at the same time: the camera swings and the driving goes on.
+                var cam = Camera.main.transform;
+                Finger(screen, 2, down, left.centre + Vector2.right * left.radius * .8f);
+                yield return new WaitForSeconds(1);
+                Assert.Greater(Controls.Now.look.x, .9f); Assert.Greater(Controls.Now.drive, .9f);
+                Assert.Greater(Mathf.DeltaAngle(cart.Yaw, cam.eulerAngles.y), 40, "the camera should look right");
+                Finger(screen, 1, up, right.centre); Finger(screen, 2, up, left.centre);
+                yield return null; yield return null;
+                Assert.AreEqual(0, Controls.Now.drive); Assert.AreEqual(Vector2.zero, Controls.Now.look);
+
+                // Each pad has its own switch.
+                var data = SaveGame.Current.data;
+                data.cameraPad = false; yield return null; yield return null;
+                Assert.AreEqual(0, Controls.CameraPad.radius); Assert.Greater(Controls.DrivePad.radius, 0);
+                data.cameraPad = true; data.drivePad = false; yield return null; yield return null;
+                Assert.Greater(Controls.CameraPad.radius, 0); Assert.AreEqual(0, Controls.DrivePad.radius);
+                Finger(screen, 3, down, right.centre + Vector2.up * right.radius * .8f); yield return null; yield return null;
+                Assert.AreEqual(0, Controls.Now.drive, "a hidden pad must not drive");
+                Finger(screen, 3, up, right.centre); yield return null;
+                data.drivePad = true;
+
+                // "Play with" refuses until a controller is there, then hides both pads, and they come back if it goes.
+                var ui = Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+                var choice = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(ui, "set.touch");
+                Game.Show(Panel.Settings); yield return null;
+                Submit(choice); yield return null;
+                Assert.IsFalse(data.controller, "there is no controller to use");
+                pad = InputSystem.AddDevice<Gamepad>(); yield return null;
+                Submit(choice); yield return null;
+                Assert.IsTrue(data.controller);
+                Game.Show(Panel.None); yield return null; yield return null;
+                Assert.AreEqual(0, Controls.CameraPad.radius + Controls.DrivePad.radius);
+                InputSystem.QueueStateEvent(pad, new GamepadState { rightTrigger = 1, rightStick = Vector2.right }); yield return null; yield return null;
+                Assert.Greater(Controls.Now.drive, .9f); Assert.Greater(Controls.Now.look.x, .9f);
+                InputSystem.RemoveDevice(pad); pad = null; yield return null; yield return null;
+                Assert.Greater(Controls.CameraPad.radius, 0); Assert.Greater(Controls.DrivePad.radius, 0);
+                Debug.Log("PAD_REPORT both D-pads, both switches and controller hand-over work");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(screen); if (pad != null) InputSystem.RemoveDevice(pad);
+                InputSystem.settings.backgroundBehavior = behaviour; InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
         [UnityTest, Timeout(90000)]
         public IEnumerator Streetcar_StopsForTheCart_AndWalkersStepAside()
         {
@@ -257,7 +346,7 @@ namespace SixCity.Tests.PlayMode
             var people = Object.FindAnyObjectByType<Walkers>();
             cart.Hold(false);
             yield return Until(() => people.Active > 5, 20, "people");
-            var nearest = float.MaxValue;
+            var nearest = float.MaxValue; var strayed = 0f; var seen = 0;
             var end = Time.time + 8;
             while (Time.time < end)
             {
@@ -265,12 +354,46 @@ namespace SixCity.Tests.PlayMode
                 {
                     var d = w.transform.position - cart.transform.position; d.y = 0;
                     nearest = Mathf.Min(nearest, d.magnitude);
+                    strayed = Mathf.Max(strayed, OffPath(w.transform.position)); seen++;
                 }
                 Controls.Now = new DriveInput { drive = 1, steer = .15f };
                 yield return null;
             }
-            Debug.Log($"STREET_REPORT tramGap={gap:F1}m people={people.Active} nearestPerson={nearest:F1}m");
+            Debug.Log($"STREET_REPORT tramGap={gap:F1}m people={people.Active} nearestPerson={nearest:F1}m furthestFromPath={strayed:F2}m of {CityMap.WalkInset} checks={seen}");
+            Assert.Less(strayed, CityMap.WalkInset, "somebody stepped off the sidewalk");
+            Assert.Greater(seen, 500);
+            Assert.Less(nearest, 45f, "the streets near the player are empty");
             Assert.Greater(nearest, 1f);
+
+            // Now go straight at people: they get out of the way, and still never leave the sidewalk.
+            int tried = 0; var closest = float.MaxValue; strayed = 0;
+            for (var n = 0; n < 6; n++)
+            {
+                Walker who = null; var near = float.MaxValue;
+                foreach (var w in people.GetComponentsInChildren<Walker>())
+                {
+                    var d = (w.transform.position - cart.transform.position).magnitude;
+                    if (d < near) { near = d; who = w; }
+                }
+                Assert.IsNotNull(who);
+                var to = who.transform.position; var facing = who.transform.forward;
+                cart.Place(to + facing * 4.5f + Vector3.up * .4f, Quaternion.LookRotation(-facing).eulerAngles.y);
+                for (var until = Time.time + 2; Time.time < until;)
+                {
+                    Controls.Now = new DriveInput { drive = 1 };
+                    yield return null;
+                    foreach (var w in people.GetComponentsInChildren<Walker>())
+                    {
+                        var d = w.transform.position - cart.transform.position; d.y = 0;
+                        closest = Mathf.Min(closest, d.magnitude); strayed = Mathf.Max(strayed, OffPath(w.transform.position));
+                    }
+                }
+                tried++;
+            }
+            Debug.Log($"DODGE_REPORT tried={tried} closest={closest:F2}m furthestFromPath={strayed:F2}m");
+            Assert.Less(closest, 5, "the cart never got near anybody, so this proved nothing");
+            Assert.Greater(closest, 1f, "somebody was hit");
+            Assert.Less(strayed, CityMap.WalkInset, "somebody stepped off the sidewalk");
         }
     }
 }

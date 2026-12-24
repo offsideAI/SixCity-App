@@ -27,6 +27,8 @@ namespace SixCity.Platform
             yield return new WaitForSeconds(5);
             if (name == "screens")
             {
+                if (UnityEngine.InputSystem.Touchscreen.current == null) UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); // so a Mac shows the D-pads
+                yield return new WaitForSeconds(6); // hints fade
                 foreach (Panel p in Enum.GetValues(typeof(Panel)))
                 {
                     Game.Show(p);

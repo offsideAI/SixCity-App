@@ -10,13 +10,8 @@ namespace SixCity.Platform
     [DefaultExecutionOrder(-900)]
     public sealed class InputReader : MonoBehaviour
     {
-        const float Travel = 70f; // points of thumb travel for full lock
         InputAction steer, drive, press, look, zoom, horn, confirm, fly, reset, view, map, passport, photo, back, pan;
-        int steerFinger = -1, driveFinger = -1;
-        Vector2 steerFrom, driveFrom;
-        /// <summary>Thumb positions for the HUD to draw, in pixels; negative when not touched.</summary>
-        public static Vector4 Thumbs { get; private set; }
-        public static bool UsingTouch { get; private set; }
+        int cameraFinger = -1, driveFinger = -1;
 
         InputAction Make(string name, InputActionType type, params string[] paths)
         {
@@ -72,39 +67,43 @@ namespace SixCity.Platform
             Controls.Now = c;
         }
 
+        /// <summary>Two round D-pads. A finger that starts on one keeps it until it lifts, even if it slides off.</summary>
         void ReadTouch(ref DriveInput c)
         {
-            var travel = Travel * Mathf.Max(Screen.dpi, 96f) / 163f;
-            var thumbs = new Vector4(-1, -1, -1, -1);
-            foreach (var t in Touch.activeTouches)
+            Vector2 cam = default, go = default;
+            var touches = Touch.activeTouches;
+            foreach (var t in touches)
             {
-                UsingTouch = Controls.Touching = true;
+                Controls.Touching = true;
                 var id = t.touchId;
                 if (t.phase == UnityEngine.InputSystem.TouchPhase.Began)
                 {
                     if (Controls.TouchTaken != null && Controls.TouchTaken(t.screenPosition)) continue;
-                    if (t.screenPosition.x < Screen.width * .5f) { if (steerFinger < 0) { steerFinger = id; steerFrom = t.screenPosition; } }
-                    else if (driveFinger < 0) { driveFinger = id; driveFrom = t.screenPosition; }
+                    if (cameraFinger < 0 && On(Controls.CameraPad, t.screenPosition)) cameraFinger = id;
+                    else if (driveFinger < 0 && On(Controls.DrivePad, t.screenPosition)) driveFinger = id;
                 }
                 var ended = t.phase is UnityEngine.InputSystem.TouchPhase.Ended or UnityEngine.InputSystem.TouchPhase.Canceled;
-                if (id == steerFinger)
-                {
-                    c.steer = Mathf.Clamp((t.screenPosition.x - steerFrom.x) / travel, -1, 1);
-                    thumbs.x = steerFrom.x; thumbs.y = steerFrom.y;
-                    if (ended) steerFinger = -1;
-                }
-                else if (id == driveFinger)
-                {
-                    var d = (t.screenPosition - driveFrom) / travel;
-                    if (Game.Panel == Panel.Photo) c.look = Vector2.ClampMagnitude(d, 1);
-                    // Resting the thumb goes gently; sliding up goes faster, sliding down brakes.
-                    else c.drive = Mathf.Clamp(d.y < -.25f ? d.y : .55f + d.y * .6f, -1, 1);
-                    thumbs.z = driveFrom.x; thumbs.w = driveFrom.y;
-                    if (ended) driveFinger = -1;
-                }
+                if (id == cameraFinger) { if (ended) cameraFinger = -1; else cam = Press(Controls.CameraPad, t.screenPosition); }
+                else if (id == driveFinger) { if (ended) driveFinger = -1; else go = Press(Controls.DrivePad, t.screenPosition); }
             }
-            if (Touch.activeTouches.Count == 0) steerFinger = driveFinger = -1;
-            Thumbs = thumbs;
+            if (touches.Count == 0) cameraFinger = driveFinger = -1;
+            Controls.CameraPress = cam; Controls.DrivePress = go;
+            if (cam != Vector2.zero) c.look = cam;
+            if (go == Vector2.zero) return;
+            if (Game.Panel == Panel.Photo) c.pan = go; // in photo mode the driving pad moves the camera about
+            else { c.steer = go.x; c.drive = go.y; }
         }
+
+        static bool On(Pad p, Vector2 at) => p.radius > 0 && (at - p.centre).sqrMagnitude < p.radius * p.radius * 1.3f;
+
+        /// <summary>Nothing in the middle, full by two thirds of the way out, so corners give both directions in full.</summary>
+        static Vector2 Press(Pad p, Vector2 at)
+        {
+            if (p.radius <= 0) return default;
+            var d = (at - p.centre) / p.radius;
+            return new Vector2(Axis(d.x), Axis(d.y));
+        }
+
+        static float Axis(float v) => Mathf.Sign(v) * Mathf.InverseLerp(.16f, .66f, Mathf.Abs(v));
     }
 }

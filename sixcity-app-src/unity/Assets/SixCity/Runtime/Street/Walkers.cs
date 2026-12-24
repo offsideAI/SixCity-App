@@ -48,10 +48,23 @@ namespace SixCity.Street
         void Spawn(Walker w, Vector3 me)
         {
             var a = (float)rnd.NextDouble() * Mathf.PI * 2;
-            var p = me + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (22 + (float)rnd.NextDouble() * 65);
-            if (!CityMap.Current.NearestRoad(p, out var road, out var at, out _, 3, 1) || road.name == "") return;
-            var side = rnd.Next(2) == 0 ? 1 : -1;
-            w.Begin(road, at, side, rnd.Next(2) == 0, 1.05f + (float)rnd.NextDouble() * .5f, (float)rnd.NextDouble() * 1.2f);
+            var p = me + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (22 + (float)rnd.NextDouble() * 45);
+            var list = CityMap.Current.WalksNear(p);
+            if (list == null) return;
+            // The nearest spot on any walking path. Starting from a random point spreads people evenly around the player.
+            var pick = list[0]; var t = 0f; var best = float.MaxValue;
+            foreach (var s in list)
+            {
+                var q = CityMap.Current.walks[s.x];
+                Vector3 d = q[s.y + 1] - q[s.y], e = p - q[s.y]; d.y = e.y = 0;
+                var k = Mathf.Clamp01(Vector3.Dot(e, d) / Mathf.Max(d.sqrMagnitude, 1e-6f));
+                var far = (e - d * k).sqrMagnitude;
+                if (far < best) { best = far; pick = s; t = k; }
+            }
+            var path = CityMap.Current.walks[pick.x];
+            var away = Vector3.Lerp(path[pick.y], path[pick.y + 1], t) - me; away.y = 0;
+            if (away.sqrMagnitude < 20 * 20 || away.sqrMagnitude > 90 * 90) return;
+            w.Begin(path, pick.y, t, rnd.Next(2) == 0, 1.05f + (float)rnd.NextDouble() * .5f, (float)rnd.NextDouble() * .5f - .25f);
         }
     }
 }

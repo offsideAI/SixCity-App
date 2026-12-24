@@ -20,10 +20,14 @@ namespace SixCity.Core
         public Place[] places;
         public Hood[] hoods;
         public Vector3[] kingEast, kingWest, guide, pads;
+        /// <summary>Closed walking paths. Each stays at least WalkInset inside its sidewalk.</summary>
+        public Vector3[][] walks;
+        public const float WalkInset = .75f;
         public Vector2 pictureCorner;
         public float picturePixelsPerMetre;
 
         readonly Dictionary<long, List<Vector2Int>> roadCells = new(); // x: road, y: first point of the segment
+        readonly Dictionary<long, List<Vector2Int>> walkCells = new();
         readonly Dictionary<long, List<int>> placeCells = new();
 
         public static CityMap Current { get; private set; }
@@ -33,7 +37,7 @@ namespace SixCity.Core
             var m = new CityMap();
             using var r = new BinaryReader(new MemoryStream(data));
             if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "SIXM") throw new InvalidDataException("map.bytes");
-            if (r.ReadUInt32() != 1) throw new InvalidDataException("map.bytes has another version");
+            if (r.ReadUInt32() != 2) throw new InvalidDataException("map.bytes has another version");
             var names = new string[r.ReadUInt32()];
             for (var i = 0; i < names.Length; i++) names[i] = Encoding.UTF8.GetString(r.ReadBytes(r.ReadUInt16()));
             m.roads = new Road[r.ReadUInt32()];
@@ -54,23 +58,29 @@ namespace SixCity.Core
             m.pictureCorner = new Vector2(r.ReadSingle(), r.ReadSingle());
             m.picturePixelsPerMetre = r.ReadSingle();
 
-            for (var i = 0; i < m.roads.Length; i++)
-            {
-                var q = m.roads[i].points;
-                for (var k = 0; k + 1 < q.Length; k++)
-                {
-                    var steps = Mathf.CeilToInt((q[k + 1] - q[k]).magnitude / (Cell * .5f));
-                    long last = long.MinValue;
-                    for (var s = 0; s <= steps; s++)
-                    {
-                        var key = Key(Vector3.Lerp(q[k], q[k + 1], s / (float)Mathf.Max(steps, 1)));
-                        if (key == last) continue;
-                        Bucket(m.roadCells, last = key).Add(new Vector2Int(i, k));
-                    }
-                }
-            }
+            m.walks = new Vector3[r.ReadUInt32()][];
+            for (var i = 0; i < m.walks.Length; i++) { m.walks[i] = Line(r); Spread(m.walkCells, i, m.walks[i]); }
+            for (var i = 0; i < m.roads.Length; i++) Spread(m.roadCells, i, m.roads[i].points);
             return Current = m;
         }
+
+        /// <summary>Lists every segment of a line under each cell it passes through.</summary>
+        static void Spread(Dictionary<long, List<Vector2Int>> cells, int i, Vector3[] q)
+        {
+            for (var k = 0; k + 1 < q.Length; k++)
+            {
+                var steps = Mathf.CeilToInt((q[k + 1] - q[k]).magnitude / (Cell * .5f));
+                var last = long.MinValue;
+                for (var s = 0; s <= steps; s++)
+                {
+                    var key = Key(Vector3.Lerp(q[k], q[k + 1], s / (float)Mathf.Max(steps, 1)));
+                    if (key != last) Bucket(cells, last = key).Add(new Vector2Int(i, k));
+                }
+            }
+        }
+
+        /// <summary>The walking-path segments in the cell around a point, or null. x: path, y: first point.</summary>
+        public List<Vector2Int> WalksNear(Vector3 p) => walkCells.TryGetValue(Key(p), out var l) ? l : null;
 
         static Vector3 Vec(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         static Vector3[] Line(BinaryReader r) { var a = new Vector3[r.ReadUInt16()]; for (var i = 0; i < a.Length; i++) a[i] = Vec(r); return a; }

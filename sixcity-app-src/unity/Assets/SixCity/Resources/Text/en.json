@@ -30,7 +30,7 @@
   },
   {
    "key": "hint.drive",
-   "text": "Follow the painted line up Bay Street. Left thumb steers, right thumb drives."
+   "text": "Follow the painted line up Bay Street. The right D-pad drives and steers. The left D-pad turns the camera."
   },
   {
    "key": "hint.drive.pad",
@@ -143,6 +143,46 @@
   {
    "key": "set.volume",
    "text": "Sound"
+  },
+  {
+   "key": "set.camera",
+   "text": "Camera D-pad (left)"
+  },
+  {
+   "key": "set.drive",
+   "text": "Driving D-pad (right)"
+  },
+  {
+   "key": "set.control",
+   "text": "Play with"
+  },
+  {
+   "key": "set.touch",
+   "text": "Touchscreen"
+  },
+  {
+   "key": "set.pad",
+   "text": "Controller"
+  },
+  {
+   "key": "set.pad.none",
+   "text": "No controller found. Pair one in the Bluetooth settings of this device."
+  },
+  {
+   "key": "set.pad.found",
+   "text": "Found: {0}. Press to use it and hide the D-pads."
+  },
+  {
+   "key": "set.pad.on",
+   "text": "Using {0}. Both D-pads are hidden."
+  },
+  {
+   "key": "hint.pad.lost",
+   "text": "Controller disconnected. The D-pads are back."
+  },
+  {
+   "key": "hint.pad.off",
+   "text": "The driving D-pad is off. Turn it on in Settings, or pair a controller."
   },
   {
    "key": "set.on",

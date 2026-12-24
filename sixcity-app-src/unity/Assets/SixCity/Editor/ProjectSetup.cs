@@ -40,6 +40,8 @@ namespace SixCity.Editor
             PlayerSettings.colorSpace = ColorSpace.Linear;
             foreach (var t in new[] { NamedBuildTarget.iOS, NamedBuildTarget.tvOS, NamedBuildTarget.VisionOS, NamedBuildTarget.Standalone })
                 PlayerSettings.SetApplicationIdentifier(t, "ai.offside.thesix");
+            // The D-pads sit near the screen edge, so a system swipe needs a second try.
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
             PlayerSettings.iOS.targetOSVersionString = "26.0";
             PlayerSettings.tvOS.targetOSVersionString = "26.0";
             PlayerSettings.VisionOS.targetOSVersionString = "26.0";

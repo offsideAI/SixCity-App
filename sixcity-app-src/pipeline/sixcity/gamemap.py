@@ -97,6 +97,28 @@ def curb_distance(roads, polys):
     return out
 
 
+INSET = .75  # metres between a walking path and the nearest edge of its sidewalk
+
+
+def sidewalk_area(city, area):
+    """Everywhere a person may walk: the city's sidewalks without roads, buildings and water."""
+    high = lambda k, p: k.startswith("Highway") and -1500 < p.centroid.y < 900  # elevated, so there is ground below
+    road = [p for k, p in city["road_area"] if not high(k, p)]
+    off = shapely.union_all([shapely.union_all(shapely.buffer(road, 0)), shapely.union_all(shapely.buffer([b["geom"] for b in city["buildings"]], .2)), shapely.union_all(shapely.buffer(city["water"], 0))])
+    return shapely.union_all(shapely.buffer(city["walk_area"], 0), grid_size=.001).intersection(area.buffer(-5)).difference(off)
+
+
+def walks(ground):
+    """Closed paths that keep INSET inside the sidewalk, so nobody on one can step onto a road."""
+    out = []
+    for p in shapely.get_parts(ground.buffer(-INSET)):
+        for ring in [p.exterior, *p.interiors]:
+            ring = LineString(ring.coords).simplify(.08)
+            if ring.length > 40:
+                out.append(ring)
+    return out
+
+
 def pads(blds, area):
     """Flat roofs with room for a 7 m landing circle, spread out across the map."""
     good = []
@@ -172,12 +194,17 @@ def main():
         gb[i] = (x, y, float(g(e[:, 0], e[:, 1]).min()) + b["h"])
         body += f("<3f", x, gb[i][2], y)
     body += f("<3f", *picture(city, area))
+    W = walks(sidewalk_area(city, area))
+    body += f("<I", len(W))
+    for q in W:
+        line(lift(shapely.get_coordinates(q)))
     table = b"".join(f("<H", len(n.encode())) + n.encode() for n in names)
     out = ROOT / "unity/Assets/Generated/Map"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "map.bytes").write_bytes(b"SIXM" + f("<II", 1, len(names)) + table + bytes(body))
+    (out / "map.bytes").write_bytes(b"SIXM" + f("<II", 2, len(names)) + table + bytes(body))
     pickle.dump(dict(guide=guide, pads=gb), open(BUILD / "map.pkl", "wb"))
     print("MAP_REPORT roads", len(cars), "places", len(city["places"]), "pads", len(P), "KB", (out / "map.bytes").stat().st_size // 1024, "curb median", np.median(w))
+    print("WALK_REPORT paths", len(W), "km", round(sum(q.length for q in W) / 1000), "points", sum(len(q.coords) for q in W))
     print("pages", {n: c for (n, _), c in zip(H, count)}, "outside", sum(p["hood"] == 255 for p in city["places"]))
 
 

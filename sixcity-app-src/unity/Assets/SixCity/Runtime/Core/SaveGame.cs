@@ -16,6 +16,8 @@ namespace SixCity.Core
             public List<long> stamps = new();
             public bool reduceMotion, seatView, invertDrive;
             public float volume = 1;
+            public bool cameraPad = true, drivePad = true; // on-screen D-pads
+            public bool controller;                        // play with a paired controller; hides both D-pads
         }
 
         public static string Path = null;

@@ -23,7 +23,7 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 
 | Epic | Status | Tasks completed | What is left |
 | --- | --- | --- | --- |
-| M0 Toolchain | ⛔ | 9 of 14 | Apple modules, signing and the first device runs |
+| M0 Toolchain | 🔨 | 10 of 14 | First runs on iPad, Apple TV and Vision Pro |
 | M1 Photoreal block | 🔨 | 17 of 23 | Light seam test, patios and hydro poles, device light comparison, 60 fps on iPad, approval |
 | M2 Slice data | 🔨 | 8 of 10 | The height gate was missed; 20-building photo check |
 | M3 Slice tiles | 🔨 | 7 of 11 | Roof detail, side-by-side check |
@@ -32,14 +32,13 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 0 of 11 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| **Total** | | **67 of 127** | |
+| **Total** | | **68 of 127** | |
 
 ## What OffsideAI needs to do now
 
 | Action | Unblocks |
 | --- | --- |
-| In Unity Hub, add the iOS, tvOS and visionOS modules to 6000.7.1f1 | M0.4, then every device test |
-| Set up signing and the Team ID in Xcode, and pair the devices | M0.4 |
+| Run each new build on the iPhone; pair the iPad, Apple TV and Vision Pro | M0.4, then every device test |
 | Put `ELEVENLABS_API_KEY=...` in `sixcity-app-src/.env` | M5.6 |
 | Decide on the building-height gate (M2.4.2) | M2 gate |
 
@@ -66,11 +65,11 @@ One pinned Unity project that builds, tests and captures from the command line.
 - ✅ **M0.3.3** Mac build, used as a stand-in for devices
 - 🧪 **M0.3.4** iOS, tvOS and visionOS build commands (written, never run successfully)
 
-### ⛔ Story M0.4: Apple devices and gate
+### 🔨 Story M0.4: Apple devices and gate
 
-- ⛔ **M0.4.1** Install the Unity iOS, tvOS and visionOS modules
-- ⛔ **M0.4.2** Signing, Team ID and device pairing
-- ⛔ **M0.4.3** Gate: run on a real iPhone, iPad and Apple TV
+- ✅ **M0.4.1** Install the Unity iOS, tvOS and visionOS modules
+- 🔨 **M0.4.2** Signing, Team ID and device pairing (iPhone done; iPad, Apple TV and Vision Pro still to pair)
+- 🔨 **M0.4.3** Gate: run on a real iPhone, iPad and Apple TV (runs on the iPhone 16 Pro Max)
 - ⛔ **M0.4.4** Gate: try a windowed Vision Pro build on Unity Personal
 
 ## 🔨 Epic M1: Photoreal block
@@ -187,7 +186,7 @@ The cart, the cameras and a city that loads around the player.
 
 - ✅ **M4.3.1** Keyboard controls
 - 🧪 **M4.3.2** Game controller (tested with a simulated one)
-- 🧪 **M4.3.3** Touch steering and driving (never tried by hand)
+- 🧪 **M4.3.3** Two on-screen D-pads (right drives, left turns the camera), each with a switch, and a switch to a paired controller (needs a try by hand)
 - 🚧 **M4.3.4** Horn button for touch
 
 ### 🔨 Story M4.4: Gate
@@ -228,7 +227,7 @@ The full loop: drive, discover, collect, then fly.
 ### ✅ Story M5.5: Street life
 
 - ✅ **M5.5.1** King Street streetcar that stops for the cart
-- ✅ **M5.5.2** Walking people who step out of the way
+- ✅ **M5.5.2** Walking people who step out of the way and stay on the sidewalks
 
 ### 🔨 Story M5.6: Sound
 

@@ -26,7 +26,7 @@ test: compile ; $(MAKE) -j4 test-py test-edit test-play1 test-play2; python3 pip
 test-py: ; $(PY) -m pytest -q pipeline/tests
 test-edit: ; -$(C) test-edit -nographics -runTests -testPlatform EditMode -testResults $(CURDIR)/qa/reports/editmode.xml
 test-play1: ; -$(C) test-play1 -runTests -testPlatform PlayMode -testFilter "Drive_|Street|Remote" -testResults $(CURDIR)/qa/reports/play1mode.xml
-test-play2: ; -$(C) test-play2 -runTests -testPlatform PlayMode -testFilter "Game_|Flight" -testResults $(CURDIR)/qa/reports/play2mode.xml
+test-play2: ; -$(C) test-play2 -runTests -testPlatform PlayMode -testFilter "Game_|Flight|Touch" -testResults $(CURDIR)/qa/reports/play2mode.xml
 compile: ; $(U) compile -quit
 build-mac: ; $(C) build-mac -executeMethod SixCity.Editor.Builds.Mac
 build-ios: ; $(C) build-ios -buildTarget iOS -executeMethod SixCity.Editor.Builds.Ios
