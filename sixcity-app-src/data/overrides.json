@@ -1,1 +1,78 @@
-{}
+{
+ "576546920": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547590": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546910": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546902": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547586": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547588": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546908": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546904": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546912": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546906": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546922": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546916": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546918": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "475175292": {
+  "h": 12.0,
+  "src": "override",
+  "note": "city height polygon belongs to the CN Tower"
+ },
+ "475175294": {
+  "h": 12.0,
+  "src": "override",
+  "note": "city height polygon belongs to the CN Tower"
+ },
+ "2208244012": {
+  "skip": true,
+  "note": "Stadium: modelled"
+ },
+ "2208244008": {
+  "h": 32.0,
+  "src": "override",
+  "note": "city polygon is the stadium dome"
+ },
+ "2207402416": {
+  "h": 5.0,
+  "src": "override",
+  "note": "canopy; city polygon is the stadium dome"
+ }
+}

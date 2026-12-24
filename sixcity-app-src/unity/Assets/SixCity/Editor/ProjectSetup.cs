@@ -143,7 +143,7 @@ namespace SixCity.Editor
         }
 
         /// <summary>One shared post-processing profile and one physically based sky.</summary>
-        static void Look()
+        public static void Look()
         {
             var path = $"{Settings}/Look.asset";
             AssetDatabase.DeleteAsset(path);
@@ -160,8 +160,8 @@ namespace SixCity.Editor
             var bloom = Add<Bloom>();
             bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f); bloom.scatter.Override(0.6f);
             var grade = Add<ColorAdjustments>();
-            grade.postExposure.Override(0.35f); grade.contrast.Override(6f); grade.saturation.Override(-4f);
-            Add<WhiteBalance>().temperature.Override(6f);
+            grade.postExposure.Override(0.25f); grade.contrast.Override(6f); grade.saturation.Override(-4f);
+            Add<WhiteBalance>().temperature.Override(3f);
             Add<Vignette>().intensity.Override(0.16f);
             EditorUtility.SetDirty(p);
         }

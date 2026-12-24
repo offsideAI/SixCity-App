@@ -1,0 +1,152 @@
+struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; float2 size : TEXCOORD1; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+struct V { float4 p : SV_POSITION; float3 ws : TEXCOORD0; half3 n : TEXCOORD1; float4 uv : TEXCOORD2; half4 c : TEXCOORD3; half fog : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
+
+V Vert(A i)
+{
+    V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+    o.ws = TransformObjectToWorld(i.p.xyz); o.p = TransformWorldToHClip(o.ws); o.n = TransformObjectToWorldNormal(i.n);
+    o.uv = float4(i.uv, i.size); o.c = i.c; o.fog = ComputeFogFactor(o.p.z);
+    return o;
+}
+
+// What the glass sees: sky above, and a procedural street of facades below its skyline.
+half3 StreetReflection(float3 ws, half3 r, half rough, float2 suv, float seed, half3 ambient)
+{
+    half3 sky = GlossyEnvironmentReflection(r, ws, rough, 1.0h, suv);
+    float a = atan2(r.z, r.x) * 9.0 + dot(ws.xz, float2(0.021, 0.017));
+    float col = floor(a);
+    float top = 0.10 + 0.62 * Hash1(float2(col, 3.1)) * exp(-max(ws.y - 12, 0) / 70.0);
+    float below = smoothstep(top + 0.012, top - 0.012, r.y);
+    float2 g = float2(frac(a) * 5, r.y * 46);
+    float win = step(.25, frac(g.x)) * step(.35, frac(g.y));
+    half3 wall = lerp(half3(.33, .29, .25), half3(.22, .25, .28), Hash1(float2(col, 9.7)));
+    half3 city = ambient * wall * lerp(1.1, .7, win) * (0.75 + 0.5 * Hash1(float2(col, 1.3)));
+    return lerp(sky, city, below);
+}
+
+half4 Frag(V i) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(i); UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+    half3 N = normalize(i.n);
+    half3 T = normalize(half3(-N.z, 0, N.x)), B = half3(0, 1, 0);
+    float3 view = GetWorldSpaceNormalizeViewDir(i.ws);
+    float3 d = -float3(dot(view, T), dot(view, B), dot(view, N));   // ray in wall space, z < 0 goes in
+    d.z = min(d.z, -0.04);
+    float s = i.uv.x, v = i.uv.y, L = max(i.uv.z, .1), H = i.uv.w;
+    float seed = round(i.c.r * 255), front = i.c.b, blank = i.c.a;
+    float2 px = float2(fwidth(s), fwidth(v));
+
+    // Window grid. Bays always divide the wall evenly.
+    float base = front > .5 ? 4.75 : 0.0;
+    bool shop = front > .5 && v < 4.15;
+    float bay = shop ? 4.6 : _Bay, fh = shop ? 4.15 : _Floor;
+    float bays = max(round(L / bay), 1); bay = L / bays;
+    float floors = max(floor((H - base - .6) / fh), 1);
+    if (!shop) fh = max((H - base - .6) / floors, 2.4);
+    float2 cell = float2(floor(s / bay), shop ? -1 : floor((v - base) / fh));
+    float2 q = float2(s - cell.x * bay, shop ? v : v - base - cell.y * fh);
+    float winW = shop ? 1 - .5 / bay : _WinW, sill = shop ? .1 : _Sill, head = shop ? .06 : _Head;
+    float depth = shop ? .28 : _Depth;
+    float2 lo = float2(bay * (1 - winW) * .5, fh * sill), hi = float2(bay * (1 + winW) * .5, fh * (1 - head));
+    float has = L > 1.6 && v > blank * H && v > 0 && (shop || (v > base && cell.y < floors)) ? 1 : 0;
+    // Far away the grid is finer than a pixel, so it fades to its average.
+    float detail = has * saturate(1.6 - 2.2 * max(px.x / bay, px.y / fh));
+
+    float2 e = min(q - lo, hi - q);
+    float2 aa = max(px, 1e-4);
+    float inside = saturate(e.x / aa.x + .5) * saturate(e.y / aa.y + .5) * has;
+    // March the recess: either the glass plane or one of the four reveals.
+    float t = depth / -d.z;
+    float2 g = q + d.xy * t;
+    float2 toWall = (float2(d.x > 0 ? hi.x : lo.x, d.y > 0 ? hi.y : lo.y) - q) / (abs(d.xy) < 1e-4 ? 1e-4 : d.xy);
+    float side = min(toWall.x, toWall.y);
+    bool reveal = inside > .5 && side < t;
+    half3 revealN = toWall.x < toWall.y ? -sign(d.x) * T : -sign(d.y) * B;
+
+    // Wall.
+    float2 wuv = float2(s + seed * 1.37, v) / _WallScale;
+    half3 tint = lerp(_TintA.rgb, _TintB.rgb, i.c.g);
+    half3 alb = SAMPLE_TEXTURE2D(_Wall, sampler_Wall, wuv).rgb * tint;
+    half3 orm = SAMPLE_TEXTURE2D(_WallM, sampler_Wall, wuv).rgb;
+    half3 nts = UnpackNormalScale(SAMPLE_TEXTURE2D(_WallN, sampler_Wall, wuv), 1);
+    float stain = Fbm(float2(s * .55 + seed, v * .12)), macro = Fbm(float2(s, v) * .07 + seed);
+    alb *= lerp(.78, 1.12, macro) * lerp(1, .82, stain * saturate(1 - v / 7)) * lerp(1, .86, saturate(stain * 1.6 - .5) * saturate(1 - (H - v) / 5));
+    if (_Joints > 0)
+    {
+        float2 j = abs(frac(float2(s / (bay * .5), (v - base) / (fh * .5))) - .5) * float2(bay, fh) * .5;
+        float2 w = (.25 * float2(bay, fh) - j);
+        float line1 = 1 - saturate(min(w.x, w.y) / max(.012, max(px.x, px.y)));
+        alb *= 1 - .55 * _Joints * line1 * saturate(1 - max(px.x, px.y) * 9);
+    }
+    half3 wn = normalize(T * nts.x + B * nts.y + N * nts.z);
+    half ao = orm.r;
+    if (reveal) { wn = revealN; ao *= .72; alb *= .9; }
+    // Contact shading just outside and inside the opening.
+    ao *= lerp(1, .8, inside * saturate(1 - min(e.x, e.y) * 5) * detail);
+
+    // Glass, frames and spandrels.
+    float2 paneSize = float2((hi.x - lo.x) / (shop ? 2 : max(_Panes, 1)), shop ? 3.0 : (hi.y - lo.y));
+    float2 pq = g - lo; float2 pane = floor(pq / paneSize); float2 pf = pq - pane * paneSize;
+    float2 pe = min(pf, paneSize - pf);
+    float frame = 1 - saturate((min(pe.x, pe.y) - (shop ? .05 : _Mullion)) / max(px.x, px.y) + .5);
+    float spandrel = shop ? 0 : step(g.y - lo.y, _Spandrel * fh);
+    float3 rnd = Hash3(cell * 7.3 + seed * 3.1), prnd = Hash3(cell * 5.1 + pane * 17.7 + seed);
+
+    // Interior mapping: a room one bay wide behind each window.
+    float3 room = float3(bay, fh, shop ? 7 : 4.5 + 2 * rnd.z);
+    float3 o3 = float3(g, 0);
+    float3 inv = 1 / (abs(d) < 1e-4 ? 1e-4 : d);
+    float3 k3 = (float3(d.x > 0 ? room.x : 0, d.y > 0 ? room.y : 0, -room.z) - o3) * inv;
+    float k = min(k3.x, min(k3.y, k3.z));
+    float3 hit = o3 + d * k;
+    half3 inner = k == k3.y ? (d.y > 0 ? half3(.82, .82, .8) : half3(.22, .19, .17)) : k == k3.z ? lerp(half3(.55, .52, .47), half3(.42, .46, .5), rnd.x) : half3(.5, .48, .45);
+    float fall = exp(hit.z * .28);
+    float lampOn = shop ? 1 : step(.62, rnd.y);
+    float lamps = k == k3.y && d.y > 0 ? 3.5 * step(.42, frac(hit.x * .55)) * step(.5, frac(hit.z * .5)) : 0;
+    if (k == k3.z) inner *= .55 + .45 * step(.5, frac(hit.x * .8 + rnd.z)) * step(hit.y, fh * .62);
+    if (shop)
+    {
+        float3 h3 = Hash3(floor(float2(hit.x * 2.6, hit.y * 2.4)) + cell * 3.1 + seed);
+        half3 brand = lerp(half3(.46, .4, .33), .25 + .4 * rnd, .22);
+        if (k == k3.z) inner = lerp(brand, lerp(dot(h3, .333), h3, .45) * .6 + .04, step(.3, hit.y) * step(hit.y, 2.4) * step(.18, frac(hit.y * 2.4)) * step(.12, frac(hit.x * 2.6)));
+        else if (k == k3.x) inner = brand * (.7 + .3 * step(.2, frac(hit.z * 1.3)));
+        // Low displays standing just behind the glass.
+        float kd = (-1.1) * inv.z; float2 hd = g + d.xy * kd;
+        if (kd > 0 && kd < k && hd.y < .55 + .55 * Hash1(float2(floor(hd.x * 1.4), seed + cell.x)) && frac(hd.x * 1.4) > .22) { inner = lerp(.2, Hash3(float2(floor(hd.x * 1.4), cell.x + seed)), .4) * .45 + .04; hit.z = -1.1; }
+    }
+    half3 ambient = SampleSH(half3(0, 1, 0));
+    half3 light = ambient * .30 * fall + lampOn * half3(1, .84, .62) * (shop ? .55 : .26) * (1 + lamps);
+    half3 interior = inner * light;
+    float blind = shop ? 0 : step(1 - frac(rnd.x * 7.7) * .75, (g.y - lo.y) / (hi.y - lo.y)) * step(.62, rnd.z);
+    interior = lerp(interior, half3(.72, .7, .66) * (ambient * .55 + .03), blind * .9);
+
+    half3 gn = normalize(N + T * (prnd.x - .5) * .012 + B * (prnd.y - .5) * .01);
+    half3 V3 = view;
+    half fres = _Reflect + (1 - _Reflect) * pow(1 - saturate(dot(gn, V3)), 5);
+    if (shop) fres = .06 + .94 * pow(1 - saturate(dot(gn, V3)), 5);
+    float2 suv = GetNormalizedScreenSpaceUV(i.p);
+    half3 refl = StreetReflection(i.ws, reflect(-V3, gn), .03, suv, seed, ambient);
+    Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+    half3 hv = normalize(sun.direction + V3);
+    half spec = pow(saturate(dot(gn, hv)), 900) * 28 * sun.shadowAttenuation;
+    // Towers differ: silver, near black, bronze or green glass.
+    float gk = frac(seed * .377);
+    half3 gv = gk < .35 ? half3(1.15, 1.12, 1.08) : gk < .6 ? half3(.55, .53, .5) : gk < .78 ? half3(1.25, 1.0, .72) : half3(.95, 1.1, 1.0);
+    half3 glassTint = shop ? half3(.85, .9, .88) : _Glass.rgb * gv;
+    interior = lerp(interior, glassTint * ambient * .16, spandrel);
+    half3 glass = interior * glassTint * (1 - fres) + refl * lerp(1, glassTint, .5) * fres + sun.color * spec * fres;
+
+    // Compose. Frames and walls go through the standard lighting model.
+    float glassMask = inside * detail * (reveal ? 0 : 1) * (1 - frame);
+    float frameMask = inside * detail * (reveal ? 0 : 1) * frame;
+    float share = has * saturate((hi.x - lo.x) / bay * (hi.y - lo.y) / fh);
+    float blur = has * (1 - saturate(1.6 - 2.2 * max(px.x / bay, px.y / fh)));
+    alb = lerp(alb, _Frame.rgb, frameMask);
+    half smooth = lerp((1 - orm.g) * _WallSmooth, .55, frameMask);
+    InputData inp = SixInput(i.ws, i.p, lerp(wn, N, frameMask), i.fog);
+    AmbientOcclusionFactor occ = GetScreenSpaceAmbientOcclusion(inp.normalizedScreenSpaceUV);
+    half4 lit = UniversalFragmentPBR(inp, SixSurface(alb, 0, smooth, ao));
+    half3 c = lerp(lit.rgb, glass, saturate(glassMask + share * blur));
+    c = MixFog(c, i.fog);
+    return half4(c, 1);
+}

@@ -49,10 +49,16 @@ namespace SixCity.Editor
             var extra = go.GetComponent<UniversalAdditionalCameraData>();
             extra.renderPostProcessing = true;
             extra.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // Captures judge the look, so they are supersampled and ignore the device upscaler.
+            var asset = (UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            var scale = asset.renderScale; asset.renderScale = 1;
+            var small = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var rt = new RenderTexture(w * 2, h * 2, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;
             for (var i = 0; i < 3; i++) cam.Render();
-            RenderTexture.active = rt;
+            Graphics.Blit(rt, small);
+            asset.renderScale = scale;
+            RenderTexture.active = small;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
             File.WriteAllBytes(file, tex.EncodeToPNG());
@@ -60,6 +66,7 @@ namespace SixCity.Editor
             cam.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(go);
             UnityEngine.Object.DestroyImmediate(rt);
+            UnityEngine.Object.DestroyImmediate(small);
             UnityEngine.Object.DestroyImmediate(tex);
         }
     }

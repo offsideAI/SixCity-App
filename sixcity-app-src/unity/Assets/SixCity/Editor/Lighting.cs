@@ -13,8 +13,8 @@ namespace SixCity.Editor
             sun.type = LightType.Directional;
             // 21 August, about 16:45 in Toronto: azimuth 252 degrees, elevation 34 degrees.
             sun.transform.rotation = Quaternion.Euler(34f, 252f - 180f, 0f);
-            sun.color = Mathf.CorrelatedColorTemperatureToRGB(5100f);
-            sun.intensity = 2.6f;
+            sun.color = new Color(1f, .945f, .87f);
+            sun.intensity = 3.1f;
             sun.shadows = LightShadows.Soft;
             sun.shadowBias = 0.6f;
             sun.shadowNormalBias = 0.6f;
@@ -23,9 +23,14 @@ namespace SixCity.Editor
             var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!sky)
             {
-                sky = new Material(Shader.Find("Skybox/Procedural"));
+                sky = new Material(Shader.Find("SixCity/Sky"));
                 AssetDatabase.CreateAsset(sky, path);
             }
+            sky.shader = Shader.Find("SixCity/Sky");
+            sky.SetTexture("_Tex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/SixCity/Art/Textures/sky.hdr"));
+            sky.SetFloat("_Turn", -0.1004f); // puts the photographed sun at the light's azimuth
+            sky.SetFloat("_Exposure", 2.1f);
+            EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Skybox;

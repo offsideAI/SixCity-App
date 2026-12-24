@@ -49,7 +49,7 @@ def city_layer(path, area, **kw):
     import geopandas as gpd
     box = gpd.GeoSeries([d], crs=CRS).to_crs(crs).total_bounds
     g = pyogrio.read_dataframe(path, bbox=tuple(box), **kw).to_crs(CRS)
-    g.geometry = shapely.transform(g.geometry.values, lambda c: c - (OX, OY))
+    g.geometry = shapely.transform(g.geometry.values, lambda c: c - (OX, OY, 0), include_z=True)
     return g
 
 

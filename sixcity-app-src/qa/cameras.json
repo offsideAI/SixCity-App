@@ -1,1 +1,94 @@
-{"shots":[{"name":"toolchain","scene":"QA_Toolchain","pos":[9,4,-7],"look":[2,1.2,1],"fov":45}]}
+{
+ "shots": [
+  {
+   "name": "toolchain",
+   "scene": "QA_Toolchain",
+   "pos": [
+    9,
+    4,
+    -7
+   ],
+   "look": [
+    2,
+    1.2,
+    1
+   ],
+   "fov": 45
+  },
+  {
+   "name": "king_bay_west",
+   "scene": "QA_KingBay",
+   "pos": [
+    52,
+    9.6,
+    385
+   ],
+   "look": [
+    -60,
+    15,
+    345
+   ],
+   "fov": 62
+  },
+  {
+   "name": "bay_north",
+   "scene": "QA_KingBay",
+   "pos": [
+    30,
+    9.8,
+    345
+   ],
+   "look": [
+    -20,
+    24,
+    500
+   ],
+   "fov": 62
+  },
+  {
+   "name": "king_bay_up",
+   "scene": "QA_KingBay",
+   "pos": [
+    20,
+    9.8,
+    374
+   ],
+   "look": [
+    100,
+    45,
+    400
+   ],
+   "fov": 70
+  },
+  {
+   "name": "king_bay_air",
+   "scene": "QA_KingBay",
+   "pos": [
+    330,
+    190,
+    130
+   ],
+   "look": [
+    -60,
+    60,
+    520
+   ],
+   "fov": 55
+  },
+  {
+   "name": "skyline_lake",
+   "scene": "QA_KingBay",
+   "pos": [
+    -300,
+    60,
+    -1500
+   ],
+   "look": [
+    -100,
+    90,
+    0
+   ],
+   "fov": 50
+  }
+ ]
+}
