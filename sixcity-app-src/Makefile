@@ -3,15 +3,17 @@ BLENDER ?= blender
 PY := .venv/bin/python
 U := ./pipeline/unity.sh
 C := ./pipeline/unity_clone.sh
-.PHONY: setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
+.PHONY: sounds setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
 export UNITY BLENDER
 setup: ; $(BLENDER) -b --factory-startup --python-exit-code 1 -P pipeline/blender/axis_test.py -- $(CURDIR)/unity/Assets/SixCity/Art/QA/axis_test.fbx && $(U) setup -quit -executeMethod SixCity.Editor.ProjectSetup.Run
 data: ; $(PY) -m pipeline.sixcity.fetch && $(PY) -m pipeline.sixcity.fetch_art && $(PY) -m pipeline.sixcity.osm && $(PY) -m pipeline.sixcity.city && $(PY) -m pipeline.sixcity.signs && $(PY) -m pipeline.sixcity.gamemap
+sounds: ; $(PY) -m pipeline.sixcity.sounds make
 tiles: ; $(PY) -m pipeline.sixcity.tile boundary
 import: ; $(U) import -quit -executeMethod SixCity.Editor.CityBuilder.All
 city: ; $(U) city -quit -executeMethod SixCity.Editor.CityBuilder.Run
 look: ; $(U) look -quit -executeMethod SixCity.Editor.CityScenes.Look
-bake: ; $(U) bake -quit -executeMethod SixCity.Editor.Bake.Run
+# Light probes are not baked yet; the city is lit by the sun, sky and shaders.
+bake: ; @echo 'BAKE_NOT_IMPLEMENTED: no baked light probes yet, see docs/reports'; exit 1
 validate: ; $(PY) -m pipeline.sixcity.validate
 capture: ; $(C) capture -quit -executeMethod SixCity.Editor.Capture.Run
 # Suites run side by side on separate clones; results.py fails if any test failed or none ran.

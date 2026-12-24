@@ -53,7 +53,7 @@ The loop is drive, discover, collect, then fly. This storyboard is a first propo
 | 6. Lift-off | The first full page triggers a special flight scene at the CN Tower. | A story moment that rewards exploring. Flight itself is never locked. |
 | 7. Free roam | No timer and no fail state. Rooftop landing pads (all open from the start), a photo mode, and the passport to finish. | The game stays open. |
 
-**Passport pages.** Harbourfront, Financial District, Entertainment District, St. Lawrence and Old Town, Distillery District, Yonge–Dundas, Queen’s Park and the university, Church–Wellesley, Yorkville, Summerhill, Yonge–St. Clair, Davisville, Yonge–Eglinton. The wider map also needs pages for the added eastern areas; `docs/plan.md` proposes them. Their outlines live in `data/neighbourhoods.geojson`, drawn by hand over the map.
+**Passport pages.** Harbourfront, Financial District, Entertainment District, St. Lawrence and Old Town, Distillery District, Yonge–Dundas, Queen’s Park and the university, Church–Wellesley, Yorkville, Summerhill, Yonge–St. Clair, Davisville, Yonge–Eglinton, Cabbagetown, Regent Park, Rosedale, Moore Park. Their outlines live in `data/neighbourhoods.geojson`, drawn by hand over the map.
 
 ## Visual direction
 
@@ -200,7 +200,7 @@ Every platform has a fixed frame rate, and detail is cut to hold it. These are s
 | Shadows | 4 cascades | 2 cascades | 2 cascades |
 | Reflections | Probes plus screen-space | Probes | Probes |
 
-The game must hold its frame rate for 20 minutes without overheating, not only for a short test. Older and unlisted devices are not supported. Minimum systems are iOS and iPadOS 18, tvOS 18.4 and visionOS 2.4; the last two are the earliest versions that take the [Background Assets download setting](https://developer.apple.com/documentation/bundleresources/information-property-list/bamaxinstallsize.md).
+The game must hold its frame rate for 20 minutes without overheating, not only for a short test. Older and unlisted devices are not supported. Minimum systems are iOS, iPadOS, tvOS and visionOS 26, which Apple's managed asset packs need.
 
 ## Milestones
 
@@ -240,13 +240,14 @@ The largest risk is art, not code: photoreal quality on one block may not scale 
 - Price: paid up front.
 - Sound: original effects and ambience in v1, no music for now.
 - Bundle ID: `ai.offside.thesix`.
+- Minimum systems: version 26 on all four platforms.
+- Passport: four pages added for the eastern areas (Cabbagetown, Regent Park, Rosedale, Moore Park).
+- Sound generation: the ElevenLabs Starter plan, US$6 a month, used only at build time.
 - Repository: private. Build folders are in `sixcity-app-src/`; `docs/` is at the root.
 
 **Open questions**
 
-- [ ] Minimum systems: Apple’s managed asset packs need OS 26, but this PRD says iOS 18, tvOS 18.4 and visionOS 2.4. See `docs/plan.md`.
 - [ ] Unity Pro for the immersive Vision Pro version: decide before M7.
-- [ ] Passport pages for the added eastern areas. See `docs/plan.md`.
 
 **Sources**
 

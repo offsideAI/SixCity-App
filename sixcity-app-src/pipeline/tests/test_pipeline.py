@@ -79,3 +79,23 @@ def test_sloped_roof_follows_its_direction():
     from pipeline.sixcity.tile import top_at
     b = dict(h=10, rh=4, roof="skillion", rdir=90, geom=box(0, 0, 8, 8))   # faces east, so low in the east
     assert top_at(b, 0, 4) == 10 and top_at(b, 8, 4) == 6
+
+
+def test_every_sound_the_game_plays_has_a_prompt():
+    import re
+    from pipeline.sixcity import sounds
+    used = set()
+    for f in (ROOT / "unity/Assets/SixCity/Runtime").rglob("*.cs"):
+        used |= set(re.findall(r'(?:Game\.Play|\bPlay|Loop|Clip)\("([a-z_]+)"\)', f.read_text()))
+    assert used == set(sounds.SOUNDS)
+    assert all(0.5 <= s <= 30 for s, _, _ in sounds.SOUNDS.values())
+
+
+def test_sound_is_saved_as_mono_wav(tmp_path, monkeypatch):
+    import subprocess, wave
+    from pipeline.sixcity import sounds
+    monkeypatch.setattr(sounds, "OUT", tmp_path)
+    tone = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "-c:a", "libopus", "-f", "ogg", "pipe:1"], capture_output=True, check=True).stdout
+    sounds.save("horn", tone)
+    with wave.open(str(tmp_path / "horn.wav")) as w:
+        assert w.getnchannels() == 1 and w.getframerate() == 48000 and abs(w.getnframes() / 48000 - 1) < 0.05
