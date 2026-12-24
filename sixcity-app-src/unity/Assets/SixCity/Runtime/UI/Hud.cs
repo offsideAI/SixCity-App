@@ -21,6 +21,9 @@ namespace SixCity.UI
         Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip;
         Button fly, shoot;
         readonly List<(VisualElement box, List<VisualElement> stamps, Label count)> pageViews = new();
+        // The settings sheet doubles as the menu for a remote or controller: one item is highlighted, confirm presses it.
+        readonly List<(Button button, System.Action act)> menu = new();
+        int chosen; bool moved;
         float hintUntil, slow;
         int shownSpeed = -1; string shownStreet; bool shownFlying, shownLanding;
 
@@ -156,19 +159,46 @@ namespace SixCity.UI
             bigMap.Setup(mapPicture, true);
             view.pickingMode = PickingMode.Position;
             view.RegisterCallback<PointerMoveEvent>(e => { if (e.pressedButtons != 0) bigMap.Drag(e.deltaPosition); });
+            view.RegisterCallback<GeometryChangedEvent>(_ => bigMap.Apply()); // it has no size until first shown
             view.RegisterCallback<WheelEvent>(e => bigMap.Zoom(e.delta.y > 0 ? .9f : 1.1f));
             Text(body, "card-kind", Words.Get("credit"));
         }
 
         void BuildSettings()
         {
+            menu.Clear();
             settings = Sheet("settings", out var body);
+            var go = Add<VisualElement>(body, "row");
+            Item(go, "passport", () => Game.Show(Panel.Passport));
+            Item(go, "map", () => Game.Show(Panel.Map));
+            Item(go, "photo", () => Game.Show(Panel.Photo));
             Toggle(body, "set.motion", () => SaveGame.Current.data.reduceMotion, v => SaveGame.Current.data.reduceMotion = v);
             Toggle(body, "set.volume", () => SaveGame.Current.data.volume > 0, v => AudioListener.volume = SaveGame.Current.data.volume = v ? 1 : 0);
             var row = Add<VisualElement>(body, "row");
-            Press(row, "", "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
-            Press(row, "", "reset", () => { Game.Show(Panel.None); Cart.Current.ResetToRoad(); });
+            Item(row, "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
+            Item(row, "reset", () => { Game.Show(Panel.None); Cart.Current.ResetToRoad(); });
             Text(body, "card-kind", Words.Get("credit"));
+        }
+
+        Button Item(VisualElement row, string key, System.Action act)
+        {
+            var b = Press(row, "", key, act);
+            menu.Add((b, act));
+            return b;
+        }
+
+        void Choose(int i)
+        {
+            chosen = (i + menu.Count) % menu.Count;
+            for (var k = 0; k < menu.Count; k++) menu[k].button.EnableInClassList("chosen", k == chosen && !Controls.Touching);
+        }
+
+        void Menu(in DriveInput c)
+        {
+            var step = c.pan.x > .5f || c.pan.y < -.5f ? 1 : c.pan.x < -.5f || c.pan.y > .5f ? -1 : 0;
+            if (step != 0 && !moved) Choose(chosen + step);
+            moved = step != 0;
+            if (c.confirm) { Game.Play("tap"); menu[chosen].act(); }
         }
 
         void Toggle(VisualElement body, string key, System.Func<bool> get, System.Action<bool> set)
@@ -176,7 +206,7 @@ namespace SixCity.UI
             var row = Add<VisualElement>(body, "row");
             Text(row, "grow", Words.Get(key));
             Button b = null;
-            b = Press(row, "", "set.on", () => { set(!get()); SaveGame.Current.Write(); b.text = Words.Get(get() ? "set.on" : "set.off"); });
+            b = Item(row, "set.on", () => { set(!get()); SaveGame.Current.Write(); b.text = Words.Get(get() ? "set.on" : "set.off"); });
             b.text = Words.Get(get() ? "set.on" : "set.off");
         }
 
@@ -196,6 +226,7 @@ namespace SixCity.UI
         {
             Shown(passport, s == Panel.Passport); Shown(map, s == Panel.Map); Shown(photo, s == Panel.Photo); Shown(settings, s == Panel.Settings);
             if (s == Panel.Passport) FillPassport();
+            if (s == Panel.Settings) { moved = true; Choose(0); }
             if (s == Panel.Map) bigMap.Centre(Cart.Current.transform.position);
             Refresh();
         }
@@ -257,6 +288,7 @@ namespace SixCity.UI
             if (Game.Panel != Panel.None)
             {
                 if (Game.Panel == Panel.Photo && c.confirm) Shoot();
+                if (Game.Panel == Panel.Settings) { Menu(c); if (Game.Panel != Panel.Settings) return; }
                 if (c.back || c.map && Game.Panel == Panel.Map || c.passport && Game.Panel == Panel.Passport || c.photo && Game.Panel == Panel.Photo) Game.Show(Panel.None);
             }
             else if (c.map) Game.Show(Panel.Map);
@@ -325,7 +357,7 @@ namespace SixCity.UI
         public void Drag(Vector2 d) { if (d == Vector2.zero) return; at -= d / scale; Apply(); }
         public void Zoom(float k) { if (Mathf.Approximately(k, 1)) return; scale = Mathf.Clamp(scale * k, .18f, 2.6f); Apply(); }
 
-        void Apply()
+        public void Apply()
         {
             at.x = Mathf.Clamp(at.x, 0, w); at.y = Mathf.Clamp(at.y, 0, h);
             var r = parent.contentRect;

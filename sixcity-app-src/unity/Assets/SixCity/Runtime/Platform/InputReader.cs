@@ -44,11 +44,11 @@ namespace SixCity.Platform
             horn = Make("horn", InputActionType.Button, "<Gamepad>/leftStickPress", "<Keyboard>/h");
             confirm = Make("confirm", InputActionType.Button, "<Gamepad>/buttonSouth", "<Keyboard>/enter", "<Keyboard>/space");
             fly = Make("fly", InputActionType.Button, "<Gamepad>/buttonWest", "<Keyboard>/f");
-            reset = Make("reset", InputActionType.Button, "<Gamepad>/dpad/down", "<Keyboard>/r");
+            reset = Make("reset", InputActionType.Button, "<Gamepad>/select", "<Keyboard>/r");
             view = Make("view", InputActionType.Button, "<Gamepad>/rightShoulder", "<Keyboard>/c");
             map = Make("map", InputActionType.Button, "<Gamepad>/buttonNorth", "<Keyboard>/m");
             passport = Make("passport", InputActionType.Button, "<Gamepad>/leftShoulder", "<Keyboard>/p");
-            photo = Make("photo", InputActionType.Button, "<Gamepad>/dpad/up", "<Keyboard>/o");
+            photo = Make("photo", InputActionType.Button, "<Gamepad>/rightStickPress", "<Keyboard>/o");
             back = Make("back", InputActionType.Button, "<Gamepad>/buttonEast", "<Gamepad>/start", "<Keyboard>/escape");
             foreach (var a in new[] { steer, drive, press, look, pan, zoom, horn, confirm, fly, reset, view, map, passport, photo, back }) a.Enable();
         }
@@ -67,6 +67,7 @@ namespace SixCity.Platform
             };
             // The remote has no triggers: its click means go. On a controller A does the same, which is easier for some players.
             if (Game.CanDrive && c.drive == 0) c.drive = press.ReadValue<float>();
+            if (c.confirm || c.back || c.pan != Vector2.zero) Controls.Touching = false;
             ReadTouch(ref c);
             Controls.Now = c;
         }
@@ -77,7 +78,7 @@ namespace SixCity.Platform
             var thumbs = new Vector4(-1, -1, -1, -1);
             foreach (var t in Touch.activeTouches)
             {
-                UsingTouch = true;
+                UsingTouch = Controls.Touching = true;
                 var id = t.touchId;
                 if (t.phase == UnityEngine.InputSystem.TouchPhase.Began)
                 {

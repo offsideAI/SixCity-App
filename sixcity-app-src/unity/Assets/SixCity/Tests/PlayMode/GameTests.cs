@@ -8,6 +8,8 @@ using SixCity.Street;
 using SixCity.Vehicle;
 using SixCity.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -162,6 +164,79 @@ namespace SixCity.Tests.PlayMode
             Assert.LessOrEqual(top, cart.ceiling + 5);
             Assert.LessOrEqual(peak, 49);
             Assert.AreEqual(0, cart.Falls);
+        }
+
+        static IEnumerator Click(Gamepad remote, GamepadButton b)
+        {
+            InputSystem.QueueStateEvent(remote, new GamepadState().WithButton(b)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(remote, new GamepadState()); yield return null; yield return null;
+        }
+
+        /// <summary>Uses only what a Siri Remote has: four directions, click, play/pause and menu.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Remote_AlonePlaysTheGame()
+        {
+            InputSettings.BackgroundBehavior behaviour = InputSystem.settings.backgroundBehavior;
+            var editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var remote = InputSystem.AddDevice<Gamepad>();
+            const GamepadButton click = GamepadButton.South, play = GamepadButton.West, menu = GamepadButton.East;
+            try
+            {
+                yield return Open(false);
+                Controls.Scripted = false;
+                yield return new WaitForSeconds(1);
+                yield return Click(remote, click);
+                yield return Until(() => Game.Phase == Phase.Rental, 20, "the kiosk");
+                yield return Click(remote, click);
+                yield return Until(() => Game.Phase == Phase.FirstDrive, 5, "the rental");
+                var cart = Cart.Current;
+                yield return new WaitForSeconds(1);
+
+                InputSystem.QueueStateEvent(remote, new GamepadState().WithButton(click));
+                yield return Until(() => cart.Speed > 3, 10, "the cart to drive off");
+                var yaw = cart.Yaw;
+                InputSystem.QueueStateEvent(remote, new GamepadState().WithButton(click).WithButton(GamepadButton.DpadRight));
+                yield return new WaitForSeconds(1);
+                Assert.Greater(Mathf.DeltaAngle(yaw, cart.Yaw), 5, "it should turn right");
+                InputSystem.QueueStateEvent(remote, new GamepadState()); yield return null; yield return null;
+
+                foreach (var b in new[] { GamepadButton.DpadUp, GamepadButton.DpadDown })
+                {
+                    var at = cart.transform.position;
+                    yield return Click(remote, b);
+                    Assert.AreEqual(Panel.None, Game.Panel, "a swipe must not open anything");
+                    Assert.Less((cart.transform.position - at).magnitude, 3, "a swipe must not reset the cart");
+                }
+
+                var want = new[] { Panel.Passport, Panel.Map, Panel.Photo };
+                for (var i = 0; i < want.Length; i++)
+                {
+                    yield return Click(remote, menu);
+                    Assert.AreEqual(Panel.Settings, Game.Panel);
+                    for (var k = 0; k < i; k++) yield return Click(remote, GamepadButton.DpadRight);
+                    yield return Click(remote, click);
+                    Assert.AreEqual(want[i], Game.Panel);
+                    yield return Click(remote, menu);
+                    Assert.AreEqual(Panel.None, Game.Panel);
+                }
+
+                yield return Click(remote, play);
+                Assert.IsTrue(cart.Flying);
+                InputSystem.QueueStateEvent(remote, new GamepadState().WithButton(click));
+                yield return Until(() => cart.Altitude > 15, 15, "the climb");
+                InputSystem.QueueStateEvent(remote, new GamepadState()); yield return null; yield return null;
+                yield return Click(remote, play);
+                yield return Until(() => !cart.Flying, 40, "the landing");
+                Debug.Log("REMOTE_REPORT finished with four directions, click, play/pause and menu");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(remote);
+                InputSystem.settings.backgroundBehavior = behaviour;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
         }
 
         [UnityTest, Timeout(90000)]

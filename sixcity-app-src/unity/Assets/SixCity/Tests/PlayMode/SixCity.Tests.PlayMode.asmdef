@@ -13,7 +13,8 @@
     "SixCity.UI",
     "UnityEngine.TestRunner",
     "Unity.Addressables",
-    "Unity.ResourceManager"
+    "Unity.ResourceManager",
+    "Unity.InputSystem"
   ],
   "autoReferenced": true,
   "includePlatforms": [],

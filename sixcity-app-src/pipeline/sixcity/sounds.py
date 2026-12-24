@@ -21,6 +21,8 @@ SOUNDS = {
     "tram": (10, True, "Modern electric streetcar rolling on steel rails, low hum and soft wheel rumble, steady, no bell, no voices"),
     "horn": (2, True, "Friendly small golf cart horn held steadily, single mid pitch tone"),
     "tap": (0.5, False, "Single soft wooden interface tap, short, dry"),
+    "ui_open": (0.5, False, "Soft paper page turning open, short, light"),
+    "ui_close": (0.5, False, "Soft paper booklet closing, short, light"),
     "shutter": (0.6, False, "Single camera shutter click, crisp, short"),
     "stamp": (0.9, False, "Rubber stamp pressed firmly onto a paper passport page, single thud"),
     "rent": (1.4, False, "Key turning and a small electric cart switching on with a soft rising chirp"),

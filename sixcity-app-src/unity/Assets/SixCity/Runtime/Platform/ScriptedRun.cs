@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace SixCity.Platform
 {
-    /// <summary>Device check: started with "-sixcity-run drive|fly", it plays a fixed route and writes frame times to run-{name}.json.</summary>
+    /// <summary>Device check: started with "-sixcity-run drive|fly|screens", it plays a fixed route and writes frame times to run-{name}.json.</summary>
     public sealed class ScriptedRun : MonoBehaviour
     {
         [Serializable] class Report { public string run, device, tier, screen; public int frames, falls, tilesPeak; public float seconds, meanMs, p95Ms, p99Ms, worstMs, memoryMb; }
@@ -25,6 +25,19 @@ namespace SixCity.Platform
             var cart = Cart.Current;
             Controls.Scripted = true;
             yield return new WaitForSeconds(5);
+            if (name == "screens")
+            {
+                foreach (Panel p in Enum.GetValues(typeof(Panel)))
+                {
+                    Game.Show(p);
+                    yield return new WaitForSeconds(1);
+                    ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, $"screen-{p}.png"));
+                    yield return new WaitForSeconds(1);
+                }
+                Debug.Log("SCREENS_OK");
+                Application.Quit();
+                yield break;
+            }
             var times = new List<float>(20000);
             var start = Time.realtimeSinceStartup;
             var peak = 0;

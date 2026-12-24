@@ -86,7 +86,8 @@ def test_every_sound_the_game_plays_has_a_prompt():
     from pipeline.sixcity import sounds
     used = set()
     for f in (ROOT / "unity/Assets/SixCity/Runtime").rglob("*.cs"):
-        used |= set(re.findall(r'(?:Game\.Play|\bPlay|Loop|Clip)\("([a-z_]+)"\)', f.read_text()))
+        for call in re.findall(r"\b(?:Play|Loop|Clip)\(([^;]*)\);", f.read_text()):
+            used |= set(re.findall(r'"([a-z_]+)"', call))
     assert used == set(sounds.SOUNDS)
     assert all(0.5 <= s <= 30 for s, _, _ in sounds.SOUNDS.values())
 

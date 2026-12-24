@@ -90,6 +90,7 @@ namespace SixCity.Story
             CameraRig.Current.Shot(path[^1], aim[^1], 52);
             Game.Go(Phase.Rental);
             rent = false;
+            yield return null; // the press that skipped the arrival must not also rent the cart
             while (!rent) { if (Controls.Now.confirm) rent = true; yield return null; }
             var save = SaveGame.Current;
             save.data.rented = true;
