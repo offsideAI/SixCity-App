@@ -74,5 +74,71 @@
   "h": 5.0,
   "src": "override",
   "note": "canopy; city polygon is the stadium dome"
+ },
+ "parent:65484076": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "55535086": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "55535088": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "55535090": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008682": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008684": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008686": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008688": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008690": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "587815030": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "397001522": {
+  "style": "limestone",
+  "note": "City Hall podium"
+ },
+ "parent:6233": {
+  "style": "limestone",
+  "copper": true,
+  "note": "Old City Hall"
+ },
+ "parent:30179972": {
+  "style": "limestone",
+  "note": "Legislature: sandstone"
+ },
+ "parent:29488982": {
+  "style": "limestone",
+  "note": "Union Station"
+ },
+ "parent:601768428": {
+  "style": "brick",
+  "copper": true,
+  "note": "Gooderham Building"
+ },
+ "49253538": {
+  "style": "brick",
+  "note": "St. Lawrence Market"
  }
 }

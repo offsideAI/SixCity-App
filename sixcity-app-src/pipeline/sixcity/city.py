@@ -93,23 +93,36 @@ def polygons(g):
     return [p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 6] if g.geom_type != "Polygon" else ([g] if g.area > 6 else [])
 
 
+SLOPED = ("skillion", "pyramidal", "hipped", "gabled", "dome", "round", "mansard")
+
+
 def buildings(osm, area):
     """OSM footprints, or their mapped 3D parts where those exist, each with a height and where it came from."""
     outlines, parts = [], []
     for oid, t, g in osm["areas"]:
         if "building:part" in t and t["building:part"] != "no":
             parts += [(oid, t, p) for p in polygons(g)]
-        elif t.get("building", "no") != "no" and t.get("location") != "underground" and num(t.get("layer")) != -1:
+        # Some outlines are tagged as a part as well, so this is not an "else".
+        if t.get("building", "no") != "no" and t.get("location") != "underground" and num(t.get("layer")) != -1:
             outlines += [(oid, t, p) for p in polygons(g)]
     ptree = STRtree([p[2] for p in parts])
-    rows = []
+    rows, used = [], set()
     for oid, t, g in outlines:
         idx = [i for i in ptree.query(g) if parts[i][2].representative_point().within(g)]
+        used.update(idx)
         covered = shapely.union_all([parts[i][2] for i in idx]).area / g.area if idx else 0
         if covered > 0.6:
             rows += [(parts[i][0], {**{k: v for k, v in t.items() if k in ("name", "building", "start_date")}, **parts[i][1]}, parts[i][2], oid) for i in idx]
         else:
             rows.append((oid, t, g, oid))
+    # Parts nobody outlined still stand, unless they lie under something already kept.
+    lone = [i for i in range(len(parts)) if i not in used]
+    if lone:
+        kept = STRtree([r[2] for r in rows])
+        hit = set(kept.query(np.array([parts[i][2].representative_point() for i in lone]), predicate="within")[0].tolist())
+        lone = [i for k, i in enumerate(lone) if k not in hit and parts[i][2].area > 4]
+        rows += [(parts[i][0], parts[i][1], parts[i][2], parts[i][0]) for i in lone]
+    print("PART_REPORT parts without an outline, now kept:", len(lone))
 
     mass = city_layer(BUILD / "raw/3dmassingshapefile_2026_wgs84/3DMassingShapefile_2026_WGS84.shp", area, columns=["buildingid", "bldgheight"])
     mass = mass[mass.bldgheight.astype(float) > 2]
@@ -155,16 +168,44 @@ def buildings(osm, area):
         b = dict(id=int(oid), parent=int(parent), h=round(max(h, 2.6), 1), base=round(b0, 1), src=src, geom=shapely.normalize(g.simplify(0.25)),
                  use=t.get("building", "yes"), year=int((re.search(r"\d{4}", t.get("start_date", "")) or [0])[0]), name=t.get("name", ""),
                  roof=t.get("roof:shape", ""), material=t.get("building:material", ""), seed=seed(oid, round(g.centroid.x), round(g.centroid.y)))
+        rh = num(t.get("roof:height"))
+        if rh and b["roof"] in SLOPED and rh > 0.6 and h - b0 - rh > -0.5:
+            b["rh"], b["rdir"] = round(min(rh, h - b0 - 0.1), 2), num(t.get("roof:direction"))
+            if b["roof"] == "skillion" and b["rdir"] is None:
+                del b["rh"], b["rdir"]
+        b["copper"] = t.get("roof:material") == "copper"
+        b["levels"] = lv
         if src == "city":
-            b["complex"], b["levels"] = str(mid[part[0]]), lv
+            b["complex"] = str(mid[part[0]])
             b["shapes"] = [geo[i] for i in part if 450 < shapely.area(geo[i]) < 2600] if h > 40 and g.area > 3400 else []
         elif len(part):
             b["complex"] = str(mid[part[0]])
         b["style"] = style(b)
-        b.update(over.get(str(oid), {}))
+        b.update({**over.get(f"parent:{parent}", {}), **over.get(str(oid), {})})
         if not b.get("skip"):
             out.append(b)
-    return podiums(out)
+    return matched(podiums(out), over)
+
+
+def matched(blds, over):
+    """All mapped parts of one building share the style of its largest part, unless a material is mapped."""
+    groups = {}
+    for b in blds:
+        groups.setdefault(b["parent"], []).append(b)
+    for parent, g in groups.items():
+        if len(g) > 1:
+            st = over.get(f"parent:{parent}", {}).get("style") or max(g, key=lambda b: b["geom"].area * (b["h"] - b["base"]))["style"]
+            tint = min(b["seed"] for b in g)
+            for b in g:
+                b["seed"] = b["seed"] & ~0xFFFF | tint & 0xFFFF
+                if not b["material"]:
+                    b["style"] = st
+    return blds
+
+
+def low_rise(b):
+    """Mapped with far fewer floors than the city height would need."""
+    return bool(b["levels"]) and b["levels"] * 6 + 10 < b["h"]
 
 
 def podiums(blds):
@@ -178,15 +219,19 @@ def podiums(blds):
         if not mine:
             continue
         top = max(b["h"] for b in mine)
-        known = any(b["src"] == "osm" and b["h"] > 0.75 * top for b in g)
-        towers = [b for b in mine if 350 < b["geom"].area < 3400] if not known else []
+        # A part mapped as starting high up is the tower itself, so it is never lowered.
+        known = any((b["src"] == "osm" or b["base"] > 5) and b["h"] > 0.75 * top for b in g)
+        mine = [b for b in mine if b["base"] <= 5]
+        if not mine:
+            continue
+        towers = [b for b in mine if 350 < b["geom"].area < 3400 and not low_rise(b)] if not known else []
         for b in mine:
-            if any(b is t for t in towers) or len(g) == 1 and b["geom"].area < 3400:
+            if any(b is t for t in towers) or len(g) == 1 and b["geom"].area < 3400 and not low_rise(b):
                 continue
             full, b["src"] = b["h"], "podium"
             b["h"] = round(min(b["levels"] * 4.0 + 1, full) if b["levels"] and b["levels"] < 12 else 13.0 + b["seed"] % 9, 1)
             low += 1
-            if not known and not towers and b["geom"].area > 3400:
+            if not known and not towers and (b["geom"].area > 3400 or b is max(mine, key=lambda b: b["geom"].area) and b["geom"].area > 1400):
                 # Only the podium is outlined: stand the tower where the city model has a tower-sized part.
                 inside = [q for q in b["shapes"] if q.geom_type == "Polygon" and q.intersection(b["geom"]).area > 0.85 * q.area and 4 * np.pi * q.area / q.length ** 2 > 0.45]
                 t = max(inside, key=lambda q: q.area) if inside else b["geom"].minimum_rotated_rectangle
@@ -331,6 +376,29 @@ def roads(osm):
     return out, tracks, rail
 
 
+# Hand-modelled landmarks: anchor in local metres, and the mapped outlines the model is built on.
+LANDMARK_PARTS = {
+    "city_hall": ((-289, 905), dict(east=55535088, east_glass=1927008684, west=55535086, west_glass=1927008682, saucer=55535090)),
+    "union_columns": ((-6, 8), dict(loggia=1902656662)),
+    "old_city_hall_clock": ((-108, 774), dict(tower=1939387196)),
+    "flatiron_cone": ((498, 352), dict(body=601768428)),
+}
+
+
+def landmarks(osm, ground):
+    shapes = {oid: g for oid, _, g in osm["areas"]}
+    out = {}
+    for name, ((ax, ay), parts) in LANDMARK_PARTS.items():
+        rings = {}
+        for k, oid in parts.items():
+            p = shapely.geometry.polygon.orient(max(polygons(shapes[oid]), key=lambda q: q.area).simplify(0.15))
+            rings[k] = [[round(x - ax, 3), round(y - ay, 3)] for x, y in p.exterior.coords[:-1]]
+        xy = np.array([q for r in rings.values() for q in r]) + (ax, ay)
+        out[name] = dict(x=ax, y=round(float(ground(xy[:, 0], xy[:, 1]).min()), 2), z=ay, rings=rings)
+    (BUILD / "landmarks.json").write_text(json.dumps(out, indent=1))
+    print("LANDMARK_REPORT", {k: (v["x"], v["y"], v["z"]) for k, v in out.items()})
+
+
 def main():
     t0 = time.time()
     osm = pickle.load(open(BUILD / "osm.pkl", "rb"))
@@ -358,6 +426,7 @@ def main():
         walk_area=[p for g in walk.geometry.values for p in polygons(shapely.force_2d(g))],
         green=green, water=water, trees=np.column_stack([xy, np.nan_to_num(tr.DERIVED_HE.astype(float).values, nan=7)]).astype("f4"),
         bikes=shapely.get_coordinates(bikes.geometry.values).astype("f4"))
+    landmarks(osm, Ground(h, o))
     pickle.dump(city, open(BUILD / "city.pkl", "wb"))
     src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "podium", "levels", "estimate", "override")}
     st = {s: sum(b["style"] == s for b in blds) for s in ("glass", "slab", "brick", "victorian", "limestone", "condo")}

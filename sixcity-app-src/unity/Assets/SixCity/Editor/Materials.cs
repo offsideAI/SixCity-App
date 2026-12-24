@@ -28,6 +28,7 @@ namespace SixCity.Editor
             Trim("trim_stone", "stone", 3f, new Color(.92f, .9f, .85f), .35f);
             Trim("trim_metal", "metal", 2.5f, new Color(.42f, .43f, .45f), .45f, .55f);
             Trim("roof_shingle", "roof", 1.6f, new Color(.36f, .33f, .32f), .2f);
+            Trim("roof_copper", "roof", 2.4f, new Color(.60f, .76f, .70f), .3f);
             Trim("rail", "stone", 2f, new Color(.42f, .47f, .55f), .95f, .85f);
             Trim("rail_gap", "asphalt", 2f, new Color(.08f, .08f, .08f), .1f);
             Trim("wire", "metal", 2f, new Color(.03f, .03f, .035f), .2f).SetFloat("_Cull", 0);

@@ -38,6 +38,14 @@ namespace SixCity.Editor
             Debug.Log("CITY_OK");
         }
 
+        /// <summary>Everything, then the fixed-camera captures, in one Editor session.</summary>
+        public static void AllAndLook()
+        {
+            All();
+            CityScenes.QA();
+            Capture.Run();
+        }
+
         public static void All() { TileBuilder.Run(); Run(); }
 
         static T Asset<T>(string path) where T : Object

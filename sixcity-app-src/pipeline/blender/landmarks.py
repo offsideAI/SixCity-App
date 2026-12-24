@@ -1,5 +1,5 @@
 """Hand-proportioned landmarks. Usage: blender -b -P landmarks.py -- <out folder> [names]. Heights are metres above local ground."""
-import math, pathlib, sys
+import json, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from common import Model, export, lathe, reset, tube
 
@@ -102,7 +102,121 @@ def stadium():
     return m
 
 
-for name, fn in {"cn_tower": cn_tower, "stadium": stadium}.items():
+MAP = json.loads((pathlib.Path(__file__).parents[2] / "data/build/landmarks.json").read_text())
+
+
+def prism(m, ring, z0, z1, mat, grow=0.0):
+    """Extrude a mapped outline (counter-clockwise), optionally pushed outwards."""
+    from mathutils.geometry import tessellate_polygon
+    from mathutils import Vector
+    n, pts = len(ring), []
+    for i, (x, y) in enumerate(ring):
+        (ax, ay), (bx, by) = ring[i - 1], ring[(i + 1) % n]
+        d = math.hypot(bx - ax, by - ay) or 1
+        pts.append((x + (by - ay) / d * grow, y - (bx - ax) / d * grow))
+    tri = tessellate_polygon([[Vector((x, y, 0)) for x, y in pts]])
+    v = [(x, y, z0) for x, y in pts] + [(x, y, z1) for x, y in pts]
+    f = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    m.add((v, f + [tuple(k + n for k in t) for t in tri] + [tuple(t[::-1]) for t in tri]), mat)
+
+
+def walls(ring, step):
+    """Evenly spaced points along an outline, with the wall's angle."""
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+        d = math.hypot(x1 - x0, y1 - y0)
+        for k in range(int(d / step)):
+            t = (k + .5) * step / d
+            yield x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, math.atan2(y1 - y0, x1 - x0)
+
+
+def city_hall():
+    """Two curved towers, blank ribbed concrete outside and glass inside, around a saucer-shaped chamber."""
+    m, r = Model("city_hall"), MAP["city_hall"]["rings"]
+    for side, top, floors in (("east", 99.5, 27), ("west", 79.4, 20)):
+        shell, glass = r[side], r[side + "_glass"]
+        prism(m, shell, 7.5, top, "lm_concrete")
+        prism(m, glass, 7.5, top - 1.2, "lm_glass", .05)
+        for k in range(floors + 1):
+            z = 8 + (top - 9) * k / floors
+            prism(m, glass, z - .28, z + .28, "lm_concrete", .42)
+        for x, y, a in walls(glass, 1.6):
+            m.box((x, y, (7.5 + top) / 2), (.12, .5, top - 8), "lm_dark", 0, (0, 0, a))
+        for x, y, a in walls(shell, 1.25):
+            m.box((x, y, (7.5 + top) / 2), (.34, .5, top - 8), "lm_concrete", 0, (0, 0, a))
+        prism(m, shell, top - .4, top + .9, "lm_concrete", .3)
+    cx = sum(p[0] for p in r["saucer"]) / len(r["saucer"])
+    cy = sum(p[1] for p in r["saucer"]) / len(r["saucer"])
+    s = lathe([(5.5, 7.5), (5.2, 12.2), (9, 12.8), (17, 14.2), (22.6, 16.2), (23.6, 17.0), (23.6, 17.5)], 72)
+    move = lambda q: ([(x + cx, y + cy, z) for x, y, z in q[0]], q[1])
+    m.add(move(s), "lm_concrete", True)
+    m.add(move(lathe([(23.1, 17.4), (22.7, 19.6)], 72)), "lm_glass")
+    m.add(move(lathe([(23.5, 19.5), (23.5, 20.1), (20, 21.8), (14, 23.7), (7, 24.8), (0, 25.1)], 72)), "lm_white", True)
+    for k in range(36):
+        a = k * math.tau / 36
+        m.box((cx + math.cos(a) * 22.95, cy + math.sin(a) * 22.95, 18.5), (.35, .22, 2.3), "lm_concrete", 0, (0, 0, a))
+    return m
+
+
+def union_columns():
+    """The row of 22 stone columns under the entrance block."""
+    m, r = Model("union_columns"), MAP["union_columns"]["rings"]["loggia"]
+    w = max(((a, b) for a, b in zip(r, r[1:] + r[:1])), key=lambda e: math.dist(*e))
+    lines = sorted(((a, b) for a, b in zip(r, r[1:] + r[:1]) if math.dist(a, b) > .6 * math.dist(*w)), key=lambda e: e[0][1] + e[1][1])
+    a, b = lines[-1]
+    if a[0] > b[0]:
+        a, b = b, a
+    L = math.dist(a, b)
+    u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    yaw = math.atan2(u[1], u[0])
+    for k in range(22):
+        s = 1.6 + (L - 3.2) * k / 21
+        x, y = a[0] + u[0] * s + u[1] * 1.35, a[1] + u[1] * s - u[0] * 1.35
+        c = lathe([(1.05, .5), (1.05, .8), (.86, 1.1), (.86, 1.2), (.84, 5), (.72, 12.6), (.72, 12.8), (.95, 13.3)], 20)
+        m.add(([(p[0] + x, p[1] + y, p[2]) for p in c[0]], c[1]), "lm_stone", True)
+        for z, h, q in ((.2, .7, 2.2), (13.6, .8, 2.0)):
+            m.box((x, y, z), (q, q, h), "lm_stone", 0, (0, 0, yaw))
+    return m
+
+
+def old_city_hall_clock():
+    """Four clock faces on the tower."""
+    m, r = Model("old_city_hall_clock"), MAP["old_city_hall_clock"]["rings"]["tower"]
+    for (x0, y0), (x1, y1) in zip(r, r[1:] + r[:1]):
+        d = math.hypot(x1 - x0, y1 - y0)
+        if d < 5:
+            continue
+        ux, uy, z = (x1 - x0) / d, (y1 - y0) / d, 83.4
+        nx, ny = uy, -ux
+        at = lambda s, h, o: ((x0 + x1) / 2 + ux * s + nx * o, (y0 + y1) / 2 + uy * s + ny * o, z + h)
+        for rad, o0, o1, mat in ((3.25, 0, .3, "lm_stone"), (2.85, .3, .36, "lm_white")):
+            ring = [(math.cos(k * math.tau / 40) * rad, math.sin(k * math.tau / 40) * rad) for k in range(40)]
+            v = [at(s, h, o0 - .1) for s, h in ring] + [at(s, h, o1) for s, h in ring]
+            m.add((v, [(k, (k + 1) % 40, (k + 1) % 40 + 40, k + 40) for k in range(40)] + [tuple(range(40, 80))]), mat)
+        bar = lambda s0, h0, s1, h1, w: m.add((lambda px, py: ([at(s0 - px, h0 - py, .37), at(s0 + px, h0 + py, .37), at(s1 + px, h1 + py, .37), at(s1 - px, h1 - py, .37),
+                                                               at(s0 - px, h0 - py, .46), at(s0 + px, h0 + py, .46), at(s1 + px, h1 + py, .46), at(s1 - px, h1 - py, .46)],
+                                                              [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))(
+            -(h1 - h0) / math.hypot(s1 - s0, h1 - h0) * w / 2, (s1 - s0) / math.hypot(s1 - s0, h1 - h0) * w / 2), "lm_dark")
+        for k in range(12):
+            a = k * math.tau / 12
+            bar(math.sin(a) * 2.3, math.cos(a) * 2.3, math.sin(a) * 2.7, math.cos(a) * 2.7, .16)
+        bar(0, 0, -1.25, 1.0, .26)
+        bar(0, 0, .9, 2.0, .18)
+    return m
+
+
+def flatiron_cone():
+    """Copper cone over the rounded corner at the narrow end."""
+    m, r = Model("flatiron_cone"), MAP["flatiron_cone"]["rings"]["body"]
+    x, y = max(r, key=lambda p: math.hypot(*p))
+    d = math.hypot(x, y)
+    x, y = x - x / d * 2.6, y - y / d * 2.6
+    c = lathe([(2.7, 17.2), (3.2, 17.4), (3.2, 17.9), (2.9, 18), (2.9, 21.6), (3.5, 21.9), (3.5, 22.2), (1.6, 26.5), (.12, 30.4), (.12, 32.4), (0, 32.4)], 28)
+    m.add(([(p[0] + x, p[1] + y, p[2]) for p in c[0]], c[1]), "roof_copper", True)
+    return m
+
+
+for name, fn in {"cn_tower": cn_tower, "stadium": stadium, "city_hall": city_hall, "union_columns": union_columns,
+                 "old_city_hall_clock": old_city_hall_clock, "flatiron_cone": flatiron_cone}.items():
     if ONLY and name not in ONLY:
         continue
     reset()

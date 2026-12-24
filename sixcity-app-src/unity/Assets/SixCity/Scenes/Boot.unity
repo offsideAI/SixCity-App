@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1308601445
+--- !u!1 &1033466432
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,37 +127,34 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1308601447}
-  - component: {fileID: 1308601446}
+  - component: {fileID: 1033466434}
+  - component: {fileID: 1033466433}
   m_Layer: 0
-  m_Name: Boot
+  m_Name: Loader
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1308601446
+--- !u!114 &1033466433
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1308601445}
+  m_GameObject: {fileID: 1033466432}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 649979e1aa9cc4bfab55cbc642d6ba78, type: 3}
+  m_Script: {fileID: 11500000, guid: a3dcdb45034594815951aa3443eda0e2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SixCity.Platform::SixCity.Platform.Boot
-  high: {fileID: 11400000, guid: 3df7c3b367a7544c2b1fe76fd346a421, type: 2}
-  standard: {fileID: 11400000, guid: e303c4b708b25461491ea1931b005e1c, type: 2}
-  vision: {fileID: 11400000, guid: 98bc501c1a3804d44a042d935ae4a3e7, type: 2}
---- !u!4 &1308601447
+  m_EditorClassIdentifier: SixCity.Platform::SixCity.Platform.Loader
+--- !u!4 &1033466434
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1308601445}
+  m_GameObject: {fileID: 1033466432}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -166,7 +163,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2093834875
+--- !u!1 &1080459779
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -174,8 +171,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2093834877}
-  - component: {fileID: 2093834876}
+  - component: {fileID: 1080459781}
+  - component: {fileID: 1080459780}
   m_Layer: 0
   m_Name: Camera
   m_TagString: Untagged
@@ -183,13 +180,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &2093834876
+--- !u!20 &1080459780
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2093834875}
+  m_GameObject: {fileID: 1080459779}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -234,13 +231,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &2093834877
+--- !u!4 &1080459781
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2093834875}
+  m_GameObject: {fileID: 1080459779}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -249,7 +246,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2111399466
+--- !u!1 &1384484275
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -257,34 +254,37 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2111399468}
-  - component: {fileID: 2111399467}
+  - component: {fileID: 1384484277}
+  - component: {fileID: 1384484276}
   m_Layer: 0
-  m_Name: Loader
+  m_Name: Boot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2111399467
+--- !u!114 &1384484276
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2111399466}
+  m_GameObject: {fileID: 1384484275}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a3dcdb45034594815951aa3443eda0e2, type: 3}
+  m_Script: {fileID: 11500000, guid: 649979e1aa9cc4bfab55cbc642d6ba78, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SixCity.Platform::SixCity.Platform.Loader
---- !u!4 &2111399468
+  m_EditorClassIdentifier: SixCity.Platform::SixCity.Platform.Boot
+  high: {fileID: 11400000, guid: 3df7c3b367a7544c2b1fe76fd346a421, type: 2}
+  standard: {fileID: 11400000, guid: e303c4b708b25461491ea1931b005e1c, type: 2}
+  vision: {fileID: 11400000, guid: 98bc501c1a3804d44a042d935ae4a3e7, type: 2}
+--- !u!4 &1384484277
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2111399466}
+  m_GameObject: {fileID: 1384484275}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -297,6 +297,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1308601447}
-  - {fileID: 2093834877}
-  - {fileID: 2111399468}
+  - {fileID: 1384484277}
+  - {fileID: 1080459781}
+  - {fileID: 1033466434}

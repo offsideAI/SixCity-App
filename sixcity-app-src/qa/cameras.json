@@ -149,6 +149,96 @@
     800
    ],
    "fov": 60
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "city_hall",
+   "pos": [
+    -235,
+    18,
+    735
+   ],
+   "look": [
+    -287,
+    48,
+    905
+   ],
+   "fov": 62
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "old_city_hall",
+   "pos": [
+    -103,
+    14.2,
+    712
+   ],
+   "look": [
+    -108,
+    55,
+    774
+   ],
+   "fov": 68
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "union_front",
+   "pos": [
+    -14,
+    6.1,
+    46
+   ],
+   "look": [
+    2,
+    15,
+    0
+   ],
+   "fov": 75
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "flatiron",
+   "pos": [
+    572,
+    7.6,
+    392
+   ],
+   "look": [
+    498,
+    18,
+    352
+   ],
+   "fov": 50
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "legislature",
+   "pos": [
+    -860,
+    31.9,
+    1700
+   ],
+   "look": [
+    -925,
+    62,
+    1890
+   ],
+   "fov": 45
+  },
+  {
+   "scene": "QA_KingBay",
+   "name": "downtown_air",
+   "pos": [
+    -420,
+    170,
+    480
+   ],
+   "look": [
+    -170,
+    40,
+    900
+   ],
+   "fov": 55
   }
  ]
 }

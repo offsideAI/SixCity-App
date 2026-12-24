@@ -174,6 +174,60 @@ def runs(ring):
     return out
 
 
+def top_at(b, x, y):
+    """Height of the wall top above ground at a point; only a one-way slope varies."""
+    e = b["h"] - b.get("rh", 0)
+    if b.get("rh") and b["roof"] == "skillion":
+        if "span" not in b:
+            c, a = shapely.get_coordinates(b["geom"].exterior), math.radians(b["rdir"])
+            q = c @ (math.sin(a), math.cos(a))
+            b["span"] = (math.sin(a), math.cos(a), float(q.min()), max(float(np.ptp(q)), .01))
+        dx, dy, lo, d = b["span"]
+        return e + b["rh"] * (1 - np.clip((x * dx + y * dy - lo) / d, 0, 1))
+    return e + 0 * x
+
+
+def sloped(b, poly, ground, bufs):
+    """Skillion, pyramid, dome, hipped and gabled roofs from their mapped height."""
+    xy, kind, z = shapely.get_coordinates(poly.exterior)[:-1], b["roof"], ground + b["h"] - b["rh"]
+    faces = []
+    if kind == "skillion":
+        t = shapely.get_coordinates(shapely.constrained_delaunay_triangles(poly)).reshape(-1, 4, 2)[:, :3]
+        faces = [np.column_stack([q, ground + top_at(b, q[:, 0], q[:, 1])]) for q in t]
+    else:
+        c = np.array(poly.centroid.coords[0])
+        if kind in ("hipped", "gabled", "round", "mansard"):
+            r = shapely.get_coordinates(shapely.minimum_rotated_rectangle(poly))[:4]
+            if np.hypot(*(r[1] - r[0])) < np.hypot(*(r[2] - r[1])):
+                r = np.roll(r, -1, 0)
+            a, half = r[1] - r[0], np.hypot(*(r[2] - r[1])) / 2
+            L = np.hypot(*a)
+            a, c = a / L, r.mean(0)
+            reach = L / 2 if kind in ("gabled", "round") else max(L / 2 - half, 0)
+            inner = c + np.outer(np.clip((xy - c) @ a, -reach, reach), a)
+        else:
+            inner = np.broadcast_to(c, xy.shape)
+        steps = [(math.cos(k * math.pi / 12), math.sin(k * math.pi / 12)) for k in range(7)] if kind in ("dome", "round") else [(1, 0), (0, 1)]
+        rings = [np.column_stack([inner + (xy - inner) * s, np.full(len(xy), z + b["rh"] * u)]) for s, u in steps]
+        for p, q in zip(rings, rings[1:]):
+            for i in range(len(xy)):
+                j = (i + 1) % len(xy)
+                faces += [np.array([p[i], p[j], q[j]]), np.array([p[i], q[j], q[i]])]
+    for t in faces:
+        n = np.cross(t[1] - t[0], t[2] - t[0])
+        L = np.linalg.norm(n)
+        if L < 1e-4:
+            continue
+        if n[2] < 0:
+            t, n = t[::-1], -n
+        n = n / L
+        u = np.array([-n[1], n[0], 0]) if abs(n[2]) < .999 else np.array([1., 0, 0])
+        u = u / np.linalg.norm(u)
+        v = np.cross(n, u)
+        for buf in bufs:
+            buf.add(t, n, np.column_stack([t @ u, t @ v]), [(0, 1, 2)])
+
+
 def building(ctx, b, near, far, col, places):
     g, poly = ctx.g, shapely.geometry.polygon.orient(b["geom"])
     if poly.geom_type != "Polygon" or poly.area < 8:
@@ -185,7 +239,7 @@ def building(ctx, b, near, far, col, places):
     z1 = ground + h
     tint = b["seed"] >> 8 & 255
     house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
-    pitched = house and len(poly.exterior.coords) < 14
+    pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
     W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian") else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
@@ -197,22 +251,24 @@ def building(ctx, b, near, far, col, places):
             nx, ny = e[m][1] / L[m], -e[m][0] / L[m]
             mid = xy[m] + e[m] / 2
             probe = Point(mid[0] + nx * 0.5, mid[1] + ny * 0.5)
-            blocked = max((ctx.city["buildings"][i]["h"] for i in neigh if ctx.bg[i].contains(probe)), default=0)
-            if blocked >= h - 0.5:
+            blocked = max((float(top_at(ctx.city["buildings"][i], probe.x, probe.y)) for i in neigh if ctx.city["buildings"][i]["base"] < b["base"] + 1 and ctx.bg[i].contains(probe)), default=0)
+            tops = np.array([[top_at(b, *xy[k]), top_at(b, *(xy[k] + e[k]))] for k in idx], "f8")
+            mine = float(tops.max())
+            if blocked >= mine - 0.5 or mine - b["base"] < 0.1:
                 continue
             front = 0
             if b["base"] < 0.5 and blocked == 0 and total > 3:
                 far_pt = Point(mid[0] + nx * 16, mid[1] + ny * 16)
                 front = 1 if len(ctx.t["road"].query(LineString([mid, far_pt.coords[0]]), predicate="intersects")) else 0
-            flags = (b["seed"] & 255, tint, 255 if front and not house else 0, int(255 * min(blocked / h, 1)) if blocked > 3 else 0)
+            flags = (b["seed"] & 255, tint, 255 if front and not house else 0, int(255 * min(blocked / mine, 1)) if blocked > 3 else 0)
             s = 0.0
-            for k in idx:
+            for k, (ta, tc) in zip(idx, tops):
                 a, c = xy[k], xy[k] + e[k]
                 n = (e[k][1] / L[k], -e[k][0] / L[k], 0)
-                q = ((*a, z0), (*c, z0), (*c, z1), (*a, z1))
-                uv = ((s, z0 - ground), (s + L[k], z0 - ground), (s + L[k], h), (s, h))
+                q = ((*a, z0), (*c, z0), (*c, ground + tc), (*a, ground + ta))
+                uv = ((s, z0 - ground), (s + L[k], z0 - ground), (s + L[k], tc), (s, ta))
                 for buf in (W, F):
-                    buf.quad(*q, n, uv, (total, h), flags)
+                    buf.quad(*q, n, uv, (total, mine), flags)
                 col.quad(*q, n, uv)
                 s += L[k]
             if len(idx) > 1 and total / len(idx) < 4 or blocked:
@@ -230,7 +286,8 @@ def building(ctx, b, near, far, col, places):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
                     T.box(o + ax * c, ax, ay, 0.48, 0.22, ground - 0.4, ground + 4.15)
                 T.box(o, ax, ay, LL, 0.34, ground + 4.15, ground + 4.75, bottom=True)
-            if st in ("limestone", "brick", "victorian") and h < 60 and not pitched and LL > 2:
+            if st in ("limestone", "brick", "victorian") and h < 60 and not pitched and LL > 2 and np.ptp(tops) < .05:
+                z1 = ground + mine
                 T.box(o - ax * 0.25, ax, ay, LL + 0.5, 0.45, z1 - 0.7, z1 + 0.12, bottom=True)
                 T.box(o - ax * 0.1, ax, ay, LL + 0.2, 0.2, z1 - 1.25, z1 - 0.7, bottom=True)
             if st == "condo" and LL > 9 and h - b["base"] > 12:
@@ -250,6 +307,10 @@ def building(ctx, b, near, far, col, places):
             continue
         hang.append(q)
         sign(near["signs"], q, n, max(ground, float(g(*q)) - .3) + (4.2 if h > 5.2 and not house else 2.75), ctx.sign_cell[p["name"]])
+    if b.get("rh"):
+        sloped(b, poly, ground, (near["roof_copper" if b["copper"] else "roof_shingle"], far["roof"], col))
+        return
+    z1 = ground + h
     roof(b, poly, ground, z1, near, far, col, pitched, st, b["id"] in ctx.pads)
     if b["id"] in ctx.pads:
         pad(near, ctx.pads[b["id"]])
@@ -496,7 +557,7 @@ def build(key):
     cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in range(0, TILE, CELL) for j in range(0, TILE, CELL)]
     mats = lambda *k: {m: Buf() for m in k}
     near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
-                "trim_stone", "trim_metal", "balcony_glass", "roof", "roof_shingle", "signs", "guide")
+                "trim_stone", "trim_metal", "balcony_glass", "roof", "roof_shingle", "roof_copper", "signs", "guide")
     far = mats("asphalt", "ground", "grass", "deck", "roof", *[f"facade_{s}" for s in FLOOR])
     col_g, col_b, place = Buf(), Buf(), {}
     g = ctx.g

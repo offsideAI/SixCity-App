@@ -27,6 +27,9 @@ namespace SixCity.Editor
         static readonly (string name, float x, float y, float z, float yaw)[] LandmarkList =
         {
             ("cn_tower", -518.6f, 4.5f, -309.7f, 17f), ("stadium", -682f, 4.5f, -432f, 17f),
+            // Anchors and ground heights are printed by city.py (LANDMARK_REPORT).
+            ("city_hall", -289f, 14.33f, 905f, 0f), ("union_columns", -6f, 4.38f, 8f, 0f),
+            ("old_city_hall_clock", -108f, 13.56f, 774f, 0f), ("flatiron_cone", 498f, 3.78f, 352f, 0f),
         };
 
         /// <summary>Hand-modelled landmarks are part of the scene, because they are visible from everywhere.</summary>
@@ -34,6 +37,7 @@ namespace SixCity.Editor
         {
             Materials.Trim("lm_concrete", "stone", 6f, new Color(.9f, .88f, .83f), .3f);
             Materials.Trim("lm_white", "stone", 9f, new Color(1.45f, 1.45f, 1.43f), .5f);
+            Materials.Trim("lm_stone", "stone", 4f, new Color(.95f, .9f, .8f), .3f);
             Materials.Trim("lm_dark", "metal", 3f, new Color(.16f, .17f, .18f), .5f, .4f);
             var glass = Materials.Make("lm_glass", "Universal Render Pipeline/Lit");
             glass.SetColor("_BaseColor", new Color(.03f, .04f, .045f)); glass.SetFloat("_Smoothness", .94f); glass.SetFloat("_Metallic", .1f);

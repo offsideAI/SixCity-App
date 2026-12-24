@@ -101,7 +101,7 @@ def pads(blds, area):
     """Flat roofs with room for a 7 m landing circle, spread out across the map."""
     good = []
     for b in blds:
-        if b["base"] < 0.5 and 18 < b["h"] < 240 and b["geom"].area > 700 and area.contains(b["geom"].centroid):
+        if not b.get("rh") and b["base"] < 0.5 and 18 < b["h"] < 240 and b["geom"].area > 700 and area.contains(b["geom"].centroid):
             core = b["geom"].buffer(-9.5)
             if not core.is_empty:
                 p = core.representative_point()

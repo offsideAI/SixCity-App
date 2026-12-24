@@ -1,0 +1,81 @@
+import json, pathlib, pickle
+import numpy as np
+import pytest
+from pipeline.sixcity import config, meshio, validate
+
+ROOT = pathlib.Path(__file__).parents[2]
+
+
+@pytest.fixture(scope="module")
+def city():
+    p = ROOT / "data/build/city.pkl"
+    if not p.exists():
+        pytest.skip("run make data first")
+    return pickle.load(open(p, "rb"))
+
+
+def test_union_station_is_the_origin():
+    x, y = config.local(-79.3806, 43.6453)
+    assert abs(x) < 60 and abs(y) < 60
+
+
+def test_one_unit_is_one_metre():
+    (x0, y0), (x1, y1) = config.local(-79.38, 43.65), config.local(-79.38, 43.66)
+    assert np.hypot(x1 - x0, y1 - y0) == pytest.approx(1111, abs=2)
+
+
+def test_tile_file_round_trip(tmp_path):
+    b = meshio.Buf()
+    b.quad((250, 0, 5), (260, 0, 5), (260, 10, 5), (250, 10, 5), (0, 0, 1))
+    meshio.write_tile(tmp_path / "a.tile", dict(x=1, y=0), dict(near={"roof": b}), 250, 0)
+    _, m = validate.read(tmp_path / "a.tile")
+    p, t = m["near"]["p"], m["near"]["i"][0]
+    assert p[:, 0].max() == 10 and (p[:, 1] == 5).all()      # local to the tile, y up
+    assert np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])[1] > 0   # faces up in Unity's left-handed axes
+
+
+def test_gap_check_sees_steps_and_holes():
+    a = np.zeros(250)
+    b = a.copy()
+    b[:10], b[20:25] = 1, np.nan
+    assert validate.gaps(a, b) == (10, 5) and validate.gaps(a, a) == (0, 0)
+
+
+def test_mapped_buildings_survive(city):
+    """Every sizeable building in the source map must stand in the city, or be skipped on purpose."""
+    import shapely
+    osm = pickle.load(open(ROOT / "data/build/osm.pkl", "rb"))
+    over = json.loads((ROOT / "data/overrides.json").read_text())
+    skip = {int(k) for k, v in json.loads((ROOT / "data/overrides.json").read_text()).items() if v.get("skip") and not k.startswith("parent:")}
+    tree = shapely.STRtree([b["geom"] for b in city["buildings"]])
+    area = config.region("boundary")
+    lost = []
+    for oid, t, g in osm["areas"]:
+        if t.get("building", "no") == "no" or t.get("location") == "underground" or str(t.get("layer", "0")).startswith("-") or g.area < 400 or oid in skip or f"parent:{oid}" in over:
+            continue
+        if area.contains(g) and not len(tree.query(g, predicate="intersects")):
+            lost.append((oid, t.get("name"), round(g.area)))
+    assert not lost
+
+
+def test_heights_are_plausible(city):
+    h = np.array([b["h"] for b in city["buildings"]])
+    assert h.min() > 2 and h.max() < 360
+    assert all(b["base"] < b["h"] for b in city["buildings"])
+
+
+def test_signs_are_generic():
+    from pipeline.sixcity import signs
+    assert len(signs.names()) >= 40 and len(signs.names()) <= 84
+
+
+def test_parts_of_one_building_match(city):
+    hall = {b["style"] for b in city["buildings"] if b["parent"] == 6233}
+    assert hall == {"limestone"}
+
+
+def test_sloped_roof_follows_its_direction():
+    from shapely.geometry import box
+    from pipeline.sixcity.tile import top_at
+    b = dict(h=10, rh=4, roof="skillion", rdir=90, geom=box(0, 0, 8, 8))   # faces east, so low in the east
+    assert top_at(b, 0, 4) == 10 and top_at(b, 8, 4) == 6
