@@ -40,7 +40,7 @@ def tube(pts, radius, n=8, caps=True):
     v, f, up = [], [], None
     for i, p in enumerate(pts):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        a = d.cross(up).normalized() if up and abs(d.dot(up)) < .99 else d.orthogonal().normalized()
+        a = up.cross(d).normalized() if up and abs(d.dot(up)) < .99 else d.orthogonal().normalized()
         b = d.cross(a).normalized()
         up = b
         for k in range(n):

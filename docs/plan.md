@@ -20,7 +20,7 @@ Five findings change the plan:
 | --- | --- | --- |
 | 1 | Unity Personal rejects `com.unity.xr.visionos` and PolySpatial. In my test they logged that they are only for Pro, Enterprise and Industry and "will be uninstalled", and asset import kept failing. The same project without them ran cleanly. | These packages stay out of the project until OffsideAI has Pro. The Vision Pro window uses only Unity's visionOS module. |
 | 2 | Unity's docs disagree on whether Personal may build windowed visionOS apps. The platform page limits only immersive apps; the package page limits all "visionOS support". | M0 tries a windowed build on Personal. If it is refused, Vision Pro waits for the Pro decision. iPhone, iPad and Apple TV are not affected. |
-| 3 | Apple's managed asset packs need OS 26 (confirmed in the Xcode 27 SDK). The PRD minimums are iOS 18, tvOS 18.4 and visionOS 2.4. | **Decision needed**, section 11. |
+| 3 | Apple's managed asset packs need OS 26 (confirmed in the Xcode 27 SDK). The PRD first asked for iOS 18, tvOS 18.4 and visionOS 2.4. | Decided: the minimum is OS 26 everywhere. |
 | 4 | The city's street-tree inventory has no stated licence. | Use the city's tree points from aerial survey instead, which are under the Open Government Licence. |
 | 5 | Baked light probes cannot stream from disk when they ship through Addressables. | Probe memory must be budgeted and tested early, in M1. |
 

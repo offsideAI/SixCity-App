@@ -35,11 +35,11 @@ namespace SixCity.Tests
         [Test]
         public void EveryTile_HasItsLight()
         {
-            var tiles = System.IO.Directory.GetFiles("Assets/Generated/Tiles", "*_near.asset");
+            var tiles = System.IO.Directory.GetFiles("../data/build/tiles", "*.tile");
             Assert.Greater(tiles.Length, 500);
             foreach (var n in tiles)
                 foreach (var part in new[] { "sky", "dir", "ground" })
-                    Assert.IsTrue(System.IO.File.Exists(n.Replace("_near", "_" + part)), $"{n} has no {part}");
+                    Assert.IsTrue(System.IO.File.Exists($"Assets/Generated/Tiles/{System.IO.Path.GetFileNameWithoutExtension(n)}_{part}.asset"), $"{n} has no {part}");
         }
     }
 }

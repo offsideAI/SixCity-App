@@ -85,7 +85,7 @@ def test_signs_are_generic():
 
 def test_parts_of_one_building_match(city):
     hall = {b["style"] for b in city["buildings"] if b["parent"] == 6233}
-    assert hall == {"limestone"}
+    assert hall == {"sandstone"}
 
 
 def test_sloped_roof_follows_its_direction():

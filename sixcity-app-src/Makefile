@@ -14,8 +14,8 @@ tiles: ; $(PY) -m pipeline.sixcity.tile boundary
 import: ; $(U) import -quit -executeMethod SixCity.Editor.CityBuilder.All
 city: ; $(U) city -quit -executeMethod SixCity.Editor.CityBuilder.Run
 look: ; $(U) look -quit -executeMethod SixCity.Editor.CityScenes.Look
-# Light probes are not baked yet; the city is lit by the sun, sky and shaders.
-bake: ; @echo 'BAKE_NOT_IMPLEMENTED: no baked light probes yet, see docs/reports'; exit 1
+# Rebakes the light grid of every tile. import does this too.
+bake: ; $(U) bake -quit -executeMethod SixCity.Editor.LightBaker.All
 # Quick look at King and Bay only: rebuilds 25 tiles, their light and the matched cameras.
 block: ; $(U) block -quit -executeMethod SixCity.Editor.CityScenes.Block -tiles $(BLOCK) -shots $(SHOTS) $(BLOCK_ARGS) && $(PY) -m pipeline.compare
 validate: ; $(PY) -m pipeline.sixcity.validate

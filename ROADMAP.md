@@ -24,15 +24,15 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | Epic | Status | Tasks completed | What is left |
 | --- | --- | --- | --- |
 | M0 Toolchain | ⛔ | 9 of 14 | Apple modules, signing and the first device runs |
-| M1 Photoreal block | 🔨 | 9 of 23 | Reference photos, better cars and windows, light comparison, approval |
+| M1 Photoreal block | 🔨 | 15 of 23 | Better cars and reflections, motion blur, device light comparison, approval |
 | M2 Slice data | 🔨 | 8 of 10 | The height gate was missed; 20-building photo check |
-| M3 Slice tiles | 🔨 | 5 of 11 | Baked light, roof detail, side-by-side check |
+| M3 Slice tiles | 🔨 | 6 of 11 | Roof detail, side-by-side check |
 | M4 Drive | 🔨 | 7 of 12 | Touch by hand, frame rate on iPhone and iPad |
 | M5 Game | 🔨 | 15 of 21 | Sound, iCloud sync, TestFlight |
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 0 of 11 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| **Total** | | **57 of 127** | |
+| **Total** | | **64 of 127** | |
 
 ## What OffsideAI needs to do now
 
@@ -77,44 +77,44 @@ One pinned Unity project that builds, tests and captures from the command line.
 
 King and Bay at final quality, approved by OffsideAI before it sets the bar for the city.
 
-### 🔨 Story M1.1: Reference photos and cameras
+### ✅ Story M1.1: Reference photos and cameras
 
-- 🚧 **M1.1.1** Collect openly licensed summer photos of King and Bay
-- 🚧 **M1.1.2** Write the shot list for OffsideAI's own photos
-- 🔨 **M1.1.3** Five fixed cameras matched to the photos (cameras exist, not matched)
+- ✅ **M1.1.1** Nine openly licensed summer photos of King and Bay
+- ✅ **M1.1.2** Shot list for OffsideAI's own photos
+- ✅ **M1.1.3** Five fixed cameras matched to the photos
 
-### 🔨 Story M1.2: Streets and materials
+### ✅ Story M1.2: Streets and materials
 
 - 🔀 **M1.2.1** King and Bay block (built by the pipeline, not placed by hand)
 - ✅ **M1.2.2** Scanned brick, stone, asphalt, paving and grass
 - ✅ **M1.2.3** Curbs, lane paint, crossings and streetcar tracks
-- 🚧 **M1.2.4** Decals: cracks, patches, manholes and stains
+- 🔀 **M1.2.4** Cracks, patches, manholes and stains (drawn by the road shader, not decals)
 
 ### 🔨 Story M1.3: Facades and glass
 
 - 🔀 **M1.3.1** Building styles with window depth (one shader, not about 40 modelled modules)
 - ✅ **M1.3.2** Rooms visible behind windows
-- 🚧 **M1.3.3** Fix repeated windows and matching beige blinds
+- ✅ **M1.3.3** Blinds, lamps and room depth vary from window to window
 - 🚧 **M1.3.4** Reflection probe on each block
 
 ### 🔨 Story M1.4: Trees, props and cars
 
 - ✅ **M1.4.1** Five tree models with wind
 - ✅ **M1.4.2** Lamps, signals, wires, benches, bins, planters, hydrants and bike rings
-- 🔨 **M1.4.3** Parked cars (five simple models; need more detail)
+- 🔨 **M1.4.3** Parked cars (five models with pillars, trim, lights and clear coat; still not photoreal)
 - 🚧 **M1.4.4** Patios and hydro poles
 
 ### 🔨 Story M1.5: Light and grading
 
 - ✅ **M1.5.1** Late-afternoon sun, sky, haze and soft shadows
-- ✅ **M1.5.2** Exposure, colour, bloom and vignette
+- ✅ **M1.5.2** Exposure, colour, bloom and vignette (were silently switched off until 24 December)
 - 🚧 **M1.5.3** Mild motion blur
-- 🚧 **M1.5.4** Baked light probes, including the memory and seam test
+- 🔨 **M1.5.4** Baked light: our own grid in every tile, not Unity probes; memory and seam test still to do
 - 🚧 **M1.5.5** Surface Cache GI, compared with baked probes on iPhone and iPad
 
-### 🚧 Story M1.6: Gate
+### 🔨 Story M1.6: Gate
 
-- 🚧 **M1.6.1** Five captures beside their reference photos
+- ✅ **M1.6.1** Five captures beside their reference photos
 - 🚧 **M1.6.2** 60 fps on iPad for 5 minutes, and frame times on iPhone
 - 🚧 **M1.6.3** OffsideAI approves the look
 
@@ -155,11 +155,11 @@ Data turned into streamed Unity tiles. All 524 tiles of the full map are built, 
 - 🚧 **M3.1.3** Roof detail such as vents and plant rooms
 - 🚧 **M3.1.4** Better pond water
 
-### 🔨 Story M3.2: Unity import
+### ✅ Story M3.2: Unity import
 
 - 🔀 **M3.2.1** Near tiles, far tiles and collision (prefabs, not scenes)
 - ✅ **M3.2.2** Props drawn at three levels of detail
-- 🚧 **M3.2.3** Light probes baked per tile (`make bake` is not written)
+- 🔀 **M3.2.3** Light baked per tile (our own light grid, `make bake`)
 
 ### 🔨 Story M3.3: Gate
 

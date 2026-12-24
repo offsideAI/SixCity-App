@@ -12,7 +12,7 @@ from .meshio import Buf, write_tile
 
 CELL, CURB = 25, 0.15
 OUT = BUILD / "tiles"
-FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7)
+FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8)
 CARS = 5
 C = None  # per-process context
 
@@ -241,7 +241,7 @@ def building(ctx, b, near, far, col, places):
     house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
-    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier") else "dark" if st == "steel" else "metal")]
+    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone") else "dark" if st == "steel" else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
         for idx, xy, e, L in runs(ring):
             total = float(L[idx].sum())
@@ -286,7 +286,7 @@ def building(ctx, b, near, far, col, places):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
                     T.box(o + ax * c, ax, ay, 0.48, 0.22, ground - 0.4, ground + 4.15)
                 T.box(o, ax, ay, LL, 0.34, ground + 4.15, ground + 4.75, bottom=True)
-            if st in ("limestone", "brick", "victorian") and h < 60 and not pitched and LL > 2 and np.ptp(tops) < .05:
+            if st in ("limestone", "sandstone", "brick", "victorian") and h < 60 and not pitched and LL > 2 and np.ptp(tops) < .05:
                 z1 = ground + mine
                 T.box(o - ax * 0.25, ax, ay, LL + 0.5, 0.45, z1 - 0.7, z1 + 0.12, bottom=True)
                 T.box(o - ax * 0.1, ax, ay, LL + 0.2, 0.2, z1 - 1.25, z1 - 0.7, bottom=True)

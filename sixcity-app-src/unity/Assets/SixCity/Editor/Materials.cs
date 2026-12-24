@@ -23,7 +23,7 @@ namespace SixCity.Editor
             Ground("trackbed", "sidewalk", 5f, new Color(.70f, .73f, .77f), .6f, smooth: .35f).SetFloat("_Bias", -2);
             Ground("sidewalk", "sidewalk", 4.2f, new Color(.98f, 1.04f, 1.1f), .4f, smooth: .5f);
             Ground("ground", "sidewalk", 6f, new Color(.84f, .88f, .92f), .5f, smooth: .5f);
-            Ground("grass", "grass", 3.2f, new Color(.52f, .78f, .34f), .6f, smooth: .25f);
+            Ground("grass", "grass", 3.2f, new Color(.55f, .62f, .42f), .6f, smooth: .25f);
             Ground("deck", "stone", 6f, new Color(.72f, .72f, .7f), .5f, smooth: .3f);
             Ground("roof", "roof", 5f, new Color(.6f, .66f, .74f), .7f, smooth: .3f);
             Trim("curb", "stone", 2f, new Color(.86f, .85f, .82f), .3f);
@@ -47,6 +47,8 @@ namespace SixCity.Editor
                 glass: new Color(.6f, .66f, .66f), reflect: .1f, spandrel: 0, frame: new Color(.5f, .5f, .5f));
             Facade("limestone", "stone", 2.6f, .86f, 1.12f, .92f, .35f, bay: 2.9f, floor: 3.8f, w: .5f, sill: .2f, head: .14f, depth: .34f, panes: 2, mullion: .05f,
                 glass: new Color(.6f, .66f, .64f), reflect: .1f, spandrel: 0, frame: new Color(.12f, .11f, .1f), joints: .7f);
+            Facade("sandstone", "stone", 2.6f, .74f, .98f, .58f, .3f, bay: 2.9f, floor: 3.8f, w: .5f, sill: .2f, head: .14f, depth: .36f, panes: 2, mullion: .05f,
+                glass: new Color(.6f, .64f, .6f), reflect: .1f, spandrel: 0, frame: new Color(.1f, .08f, .07f), joints: .8f);
             Facade("brick", "brick", 1.6f, .7f, 1.05f, .95f, .3f, bay: 3f, floor: 3.7f, w: .52f, sill: .22f, head: .16f, depth: .28f, panes: 3, mullion: .045f,
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.13f, .14f, .13f));
             Facade("victorian", "brick_orange", 2.2f, .62f, 1.0f, .92f, .25f, bay: 2.6f, floor: 3.3f, w: .4f, sill: .24f, head: .16f, depth: .2f, panes: 1, mullion: .06f,

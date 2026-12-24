@@ -6,6 +6,7 @@ Shader "SixCity/Prop"
         _BaseColor ("Colour", Color) = (1,1,1,1)
         _Smoothness ("Smoothness", Range(0,1)) = 0.5
         _Metallic ("Metallic", Range(0,1)) = 0
+        _Coat ("Clear coat", Range(0,2)) = 0
         [HDR] _EmissionColor ("Glow", Color) = (0,0,0,0)
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
@@ -15,7 +16,7 @@ Shader "SixCity/Prop"
         HLSLINCLUDE
         #include "SixCityCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        half4 _BaseColor, _EmissionColor; float _Smoothness, _Metallic, _Cull;
+        half4 _BaseColor, _EmissionColor; float _Smoothness, _Metallic, _Cull, _Coat;
         CBUFFER_END
         ENDHLSL
         Pass
@@ -46,6 +47,16 @@ Shader "SixCity/Prop"
                 UNITY_SETUP_INSTANCE_ID(i);
                 InputData inp = SixInput(i.ws, i.p, i.n, i.fog);
                 half4 c = UniversalFragmentPBR(inp, SixSurface(_BaseColor.rgb, _Metallic, _Smoothness, 1));
+                if (_Coat > 0)
+                {
+                    // Lacquer and glass mirror the street: open sky above, dark buildings and road below.
+                    half3 R = reflect(-inp.viewDirectionWS, inp.normalWS);
+                    half F = .045 + .955 * pow(1 - saturate(dot(inp.normalWS, inp.viewDirectionWS)), 5);
+                    half3 sky = GlossyEnvironmentReflection(half3(R.x, abs(R.y), R.z), i.ws, .06, 1, inp.normalizedScreenSpaceUV);
+                    half3 street = inp.bakedGI * sixOpen * .3;
+                    half3 seen = lerp(street, sky, smoothstep(lerp(.5, .02, sixOpen), lerp(.8, .3, sixOpen), R.y));
+                    c.rgb = c.rgb * (1 - F * .8) * (_Coat > 1 ? .3 : 1) + seen * F * _Coat;
+                }
                 return half4(MixFog(c.rgb + _EmissionColor.rgb, i.fog), 1);
             }
             ENDHLSL

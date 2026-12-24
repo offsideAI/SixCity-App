@@ -25,7 +25,8 @@ namespace SixCity.Editor
             Lit("prop_plate", new Color(.75f, .77f, .8f), .5f);
             Lit("prop_tyre", new Color(.022f, .022f, .023f), .2f);
             Lit("prop_rim", new Color(.55f, .56f, .58f), .72f, .9f);
-            Lit("prop_glass", new Color(.02f, .025f, .028f), .95f);
+            Lit("prop_glass", new Color(.012f, .015f, .016f), .6f).SetFloat("_Coat", 1.3f);
+            Materials.Make("contact", "SixCity/Contact");
             Lit("prop_flower", new Color(.62f, .1f, .16f), .2f);
             Lit("prop_leaf", new Color(.1f, .2f, .05f), .25f);
             Glow("prop_headlight", new Color(.8f, .82f, .85f), .1f, .9f);
@@ -34,11 +35,11 @@ namespace SixCity.Editor
             Glow("light_red", new Color(.9f, .05f, .03f), 3f, .5f);
             Glow("light_amber", new Color(.16f, .08f, .01f), 0, .5f);
             Glow("light_green", new Color(.01f, .12f, .05f), 0, .5f);
-            Lit("paint_black", new Color(.045f, .047f, .052f), .88f, .45f);
-            Lit("paint_white", new Color(.78f, .79f, .8f), .9f);
-            Lit("paint_grey", new Color(.17f, .18f, .19f), .9f, .5f);
-            Lit("paint_blue", new Color(.42f, .44f, .46f), .9f, .55f);
-            Lit("paint_red", new Color(.32f, .02f, .02f), .92f, .2f);
+            Lit("paint_black", new Color(.02f, .021f, .024f), .5f, .3f).SetFloat("_Coat", 1);
+            Lit("paint_white", new Color(.78f, .79f, .8f), .45f, 0).SetFloat("_Coat", 1);
+            Lit("paint_grey", new Color(.15f, .16f, .17f), .55f, .6f).SetFloat("_Coat", 1);
+            Lit("paint_blue", new Color(.42f, .44f, .46f), .58f, .7f).SetFloat("_Coat", 1);
+            Lit("paint_red", new Color(.3f, .015f, .018f), .5f, .2f).SetFloat("_Coat", 1);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
             Lit("skin", new Color(.5f, .32f, .23f), .35f);
@@ -57,7 +58,7 @@ namespace SixCity.Editor
         static Material Lit(string name, Color c, float smooth, float metal = 0)
         {
             var m = Materials.Make(name, "SixCity/Prop");
-            m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
+            m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal); m.SetFloat("_Coat", 0);
             return m;
         }
 
@@ -100,7 +101,7 @@ namespace SixCity.Editor
                     lods.Add(new PropLibrary.Lod { mesh = mesh, materials = mats, distance = reach[Mathf.Min(lods.Count, 2)] });
                 }
                 var size = lods[0].mesh.bounds;
-                Debug.Log($"PROP_REPORT {name} lods={lods.Count} tris={string.Join("/", lods.Select(l => l.mesh.triangles.Length / 3))} min={size.min} max={size.max}");
+                Debug.Log($"PROP_REPORT {name} lods={lods.Count} tris={string.Join("/", lods.Select(l => l.mesh.triangles.Length / 3))} verts={lods[0].mesh.vertexCount} min={size.min} max={size.max}");
                 lib.kinds.Add(new PropLibrary.Kind { name = name, lods = lods.ToArray(), byHeight = tree, height = tree ? Trees[name] : 1 });
                 Object.DestroyImmediate(root);
             }
@@ -112,8 +113,12 @@ namespace SixCity.Editor
         static Mesh Bake(MeshFilter f, string name)
         {
             var src = f.sharedMesh;
-            var mesh = new Mesh { name = name, indexFormat = src.indexFormat };
-            mesh.CombineMeshes(Enumerable.Range(0, src.subMeshCount).Select(i => new CombineInstance { mesh = src, subMeshIndex = i, transform = f.transform.localToWorldMatrix }).ToArray(), false, true);
+            // CombineMeshes would store every vertex once per material, so the copy is moved into place by hand.
+            var mesh = Object.Instantiate(src); mesh.name = name;
+            var m = f.transform.localToWorldMatrix; var turn = m.inverse.transpose;
+            mesh.vertices = src.vertices.Select(v => m.MultiplyPoint3x4(v)).ToArray();
+            mesh.normals = src.normals.Select(v => turn.MultiplyVector(v).normalized).ToArray();
+            if (m.determinant < 0) for (var i = 0; i < mesh.subMeshCount; i++) mesh.SetTriangles(mesh.GetTriangles(i).Reverse().ToArray(), i);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             MeshUtility.Optimize(mesh);

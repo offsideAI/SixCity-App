@@ -21,6 +21,8 @@ namespace SixCity.Editor
         const int Rays = 64, N = LightGrid.Cells, L = LightGrid.Layers;
         const float Step = Tile.Size / N, Reach = 450;
 
+        public static void All() => Run(Directory.GetFiles("../data/build/tiles", "*.tile").Select(Path.GetFileNameWithoutExtension).ToArray());
+
         public static void Run(string[] names)
         {
             var t0 = DateTime.Now;

@@ -53,6 +53,6 @@ Material:
     - _VertexTint: 0
     - _World: 1
     m_Colors:
-    - _Color: {r: 0.52, g: 0.78, b: 0.34, a: 1}
+    - _Color: {r: 0.55, g: 0.62, b: 0.42, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
