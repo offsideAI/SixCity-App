@@ -11,7 +11,7 @@ namespace SixCity.Editor
     /// <summary>Renders the fixed cameras in qa/cameras.json. Args: -shots name,name -out folder.</summary>
     public static class Capture
     {
-        [Serializable] public class Shot { public string name, scene; public float[] pos, look; public float fov = 50; }
+        [Serializable] public class Shot { public string name, scene; public float[] pos, look; public float fov = 50; public int w = 1600, h = 900; }
         [Serializable] public class ShotList { public List<Shot> shots; }
 
         public static string Arg(string key, string fallback = null)
@@ -36,7 +36,7 @@ namespace SixCity.Editor
                     var made = $"Assets/Generated/{open}.unity";
                     EditorSceneManager.OpenScene(File.Exists(made) ? made : $"{ProjectSetup.Scenes}/{open}.unity");
                 }
-                Render(new Vector3(s.pos[0], s.pos[1], s.pos[2]), new Vector3(s.look[0], s.look[1], s.look[2]), s.fov, $"{dir}/{s.name}.png");
+                Render(new Vector3(s.pos[0], s.pos[1], s.pos[2]), new Vector3(s.look[0], s.look[1], s.look[2]), s.fov, $"{dir}/{s.name}.png", s.w, s.h);
             }
             Debug.Log("CAPTURE_OK");
         }

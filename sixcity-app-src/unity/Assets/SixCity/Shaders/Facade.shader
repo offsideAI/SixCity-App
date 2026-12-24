@@ -21,6 +21,10 @@ Shader "SixCity/Facade"
         _Glass ("Glass colour", Color) = (0.55,0.65,0.7,1)
         _Reflect ("Glass reflectivity", Range(0,1)) = 0.12
         _Spandrel ("Spandrel glass share", Range(0,1)) = 0
+        _Span ("Spandrel colour, alpha = opaque", Color) = (0,0,0,0)
+        _Vary ("Glass varies by building", Range(0,1)) = 1
+        _Blinds ("Share of windows with blinds", Range(0,1)) = 0.35
+        _Lit ("Share of rooms lit", Range(0,1)) = 0.2
         _Joints ("Panel joints", Range(0,1)) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
@@ -31,8 +35,8 @@ Shader "SixCity/Facade"
         #include "SixCityCommon.hlsl"
         TEXTURE2D(_Wall); SAMPLER(sampler_Wall); TEXTURE2D(_WallN); TEXTURE2D(_WallM);
         CBUFFER_START(UnityPerMaterial)
-        half4 _TintA, _TintB, _Frame, _Glass;
-        float _WallScale, _WallSmooth, _Bay, _Floor, _WinW, _Sill, _Head, _Depth, _Panes, _Mullion, _Reflect, _Spandrel, _Joints, _Cull;
+        half4 _TintA, _TintB, _Frame, _Glass, _Span;
+        float _WallScale, _WallSmooth, _Bay, _Floor, _WinW, _Sill, _Head, _Depth, _Panes, _Mullion, _Reflect, _Spandrel, _Vary, _Blinds, _Lit, _Joints, _Cull;
         CBUFFER_END
         ENDHLSL
         Pass

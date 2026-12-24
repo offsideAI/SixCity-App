@@ -1,9 +1,11 @@
 UNITY ?= /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
 BLENDER ?= blender
 PY := .venv/bin/python
+BLOCK := $(shell for x in -2 -1 0 1 2; do for y in -1 0 1 2 3; do printf '%s_%s,' $$x $$y; done; done | sed 's/,$$//')
+SHOTS ?= ref_ne_corner,ref_sw_corner,ref_bay_north,ref_bay_front,ref_king_east,king_bay_west
 U := ./pipeline/unity.sh
 C := ./pipeline/unity_clone.sh
-.PHONY: compile sounds setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
+.PHONY: block compile sounds setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
 export UNITY BLENDER
 setup: ; $(BLENDER) -b --factory-startup --python-exit-code 1 -P pipeline/blender/axis_test.py -- $(CURDIR)/unity/Assets/SixCity/Art/QA/axis_test.fbx && $(U) setup -quit -executeMethod SixCity.Editor.ProjectSetup.Run
 data: ; $(PY) -m pipeline.sixcity.fetch && $(PY) -m pipeline.sixcity.fetch_art && $(PY) -m pipeline.sixcity.osm && $(PY) -m pipeline.sixcity.city && $(PY) -m pipeline.sixcity.signs && $(PY) -m pipeline.sixcity.gamemap
@@ -14,6 +16,8 @@ city: ; $(U) city -quit -executeMethod SixCity.Editor.CityBuilder.Run
 look: ; $(U) look -quit -executeMethod SixCity.Editor.CityScenes.Look
 # Light probes are not baked yet; the city is lit by the sun, sky and shaders.
 bake: ; @echo 'BAKE_NOT_IMPLEMENTED: no baked light probes yet, see docs/reports'; exit 1
+# Quick look at King and Bay only: rebuilds 25 tiles, their light and the matched cameras.
+block: ; $(U) block -quit -executeMethod SixCity.Editor.CityScenes.Block -tiles $(BLOCK) -shots $(SHOTS) $(BLOCK_ARGS) && $(PY) -m pipeline.compare
 validate: ; $(PY) -m pipeline.sixcity.validate
 capture: ; $(C) capture -quit -executeMethod SixCity.Editor.Capture.Run
 # Suites run side by side on separate clones; results.py fails if any test failed or none ran.

@@ -140,5 +140,71 @@
  "49253538": {
   "style": "brick",
   "note": "St. Lawrence Market"
+ },
+ "220332062": {
+  "style": "steel",
+  "h": 9.0,
+  "src": "override",
+  "note": "King and Bay southwest: single-storey black pavilion, height from photos"
+ },
+ "283387902": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower"
+ },
+ "283387456": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower"
+ },
+ "603472710": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower base"
+ },
+ "55535254": {
+  "style": "white",
+  "note": "King and Bay northwest: white tower"
+ },
+ "122859494": {
+  "style": "white",
+  "note": "King and Bay northwest: base of the white tower"
+ },
+ "55535256": {
+  "style": "band",
+  "note": "King and Bay southeast: tower with steel bands"
+ },
+ "parent:732468606": {
+  "style": "granite",
+  "note": "King and Bay northeast: red granite tower"
+ },
+ "284864350": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:1903670068": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:1903727050": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "284864348": {
+  "style": "brick",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "124669552": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "124114930": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:124114668": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "1903736054": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
  }
 }

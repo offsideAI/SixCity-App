@@ -24,6 +24,15 @@ namespace SixCity.Editor
             Capture.Run();
         }
 
+        /// <summary>The tiles given by -tiles, then the captures given by -shots.</summary>
+        public static void Block()
+        {
+            TileBuilder.Run();
+            ProjectSetup.Look();
+            QA();
+            Capture.Run();
+        }
+
         static readonly (string name, float x, float y, float z, float yaw)[] LandmarkList =
         {
             ("cn_tower", -518.6f, 4.5f, -309.7f, 17f), ("stadium", -682f, 4.5f, -432f, 17f),

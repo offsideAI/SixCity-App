@@ -15,6 +15,7 @@ Shader "SixCity/Surface"
         _Bump ("Normal strength", Range(0,2)) = 1
         _World ("World UV", Float) = 1
         _VertexTint ("Vertex tint", Float) = 0
+        _Road ("Road wear", Float) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
         _Bias ("Depth bias", Float) = 0
     }
@@ -26,7 +27,7 @@ Shader "SixCity/Surface"
         TEXTURE2D(_Map); SAMPLER(sampler_Map); TEXTURE2D(_MapN); TEXTURE2D(_MapM); TEXTURE2D(_Map2);
         CBUFFER_START(UnityPerMaterial)
         half4 _Color;
-        float _Mix2, _Scale, _Macro, _Smooth, _Metal, _Bump, _World, _VertexTint, _Cull, _Bias;
+        float _Mix2, _Scale, _Macro, _Smooth, _Metal, _Bump, _World, _VertexTint, _Cull, _Bias, _Road;
         CBUFFER_END
         ENDHLSL
         Pass
@@ -53,6 +54,36 @@ Shader "SixCity/Surface"
                 o.uv = i.uv; o.c = i.c; o.fog = ComputeFogFactor(o.p.z);
                 return o;
             }
+            // Patches, sealed cracks, manholes and worn tracks, laid out along the downtown street grid.
+            void Road(float2 ws, inout half3 a, inout half rough, inout half metal, inout half bump)
+            {
+                float2 p = float2(dot(ws, float2(.951, .309)), dot(ws, float2(-.309, .951)));
+                float px = max(fwidth(p.x), fwidth(p.y)), fade = saturate(1.4 - px * 6);
+                if (fade <= 0) return;
+                for (int k = 0; k < 2; k++)
+                {
+                    float2 size = k ? float2(3.4, 5.1) : float2(9.5, 16), q = p / size + k * 13.7, c = floor(q); float3 h = Hash3(c + k * 71);
+                    if (h.x > (k ? .16 : .3)) continue;
+                    float2 e = min(frac(q) - h.yz * .4, .55 + h.zy * .4 - frac(q)) * size; float d = min(e.x, e.y);
+                    float in01 = saturate(d / max(px, .02));
+                    a *= lerp(1, h.y > .45 ? .74 : 1.2, in01 * fade); bump *= lerp(1, .6, in01);
+                    a *= 1 - .5 * fade * saturate(1 - abs(d - .02) / max(px, .035));
+                }
+                float2 w = p + 1.6 * float2(Noise(p * .7), Noise(p * .7 + 19)) + .25 * float2(Noise(p * 4.1), Noise(p * 4.1 + 7));
+                float area = smoothstep(.48, .62, Fbm(p * .06 + 3));
+                float line1 = min(abs(Noise(w * .33) - .5) * 2.4, abs(Noise(w * .21 + 40) - .5) * 3.6);
+                a *= 1 - .6 * area * fade * saturate(1 - line1 / max(px * 1.4, .022));
+                float2 mq = p / float2(13, 19), mc = floor(mq); float3 mh = Hash3(mc + 211);
+                float r = length((frac(mq) - .25 - mh.yz * .5) * float2(13, 19));
+                if (mh.x < .5)
+                {
+                    a *= lerp(1, .8, saturate((.62 - r) / max(px, .05)) * fade);
+                    float lid = saturate((.36 - r) / max(px, .01)) * fade;
+                    float2 g = abs(frac(p * 11) - .5); float stud = lerp(step(.2, max(g.x, g.y)), .6, saturate(px * 40));
+                    a = lerp(a, half3(.075, .07, .065) * (.6 + .8 * stud), lid); rough = lerp(rough, .5, lid); metal = lerp(metal, .6, lid);
+                }
+                a *= lerp(1, .8, smoothstep(.55, .8, Noise(p * float2(.9, .07) + 5)) * fade) * lerp(1, .62, smoothstep(.8, .9, Noise(p * 1.3 + 90)) * fade);
+            }
             half4 Frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -69,10 +100,12 @@ Shader "SixCity/Surface"
                 a *= _Color.rgb * lerp(1, lerp(.72, 1.22, big * .65 + mid * .35), _Macro);
                 if (_VertexTint > .5) a *= i.c.rgb;
                 half3 orm = SAMPLE_TEXTURE2D(_MapM, sampler_Map, uv).rgb;
-                half3 n = UnpackNormalScale(SAMPLE_TEXTURE2D(_MapN, sampler_Map, uv), _Bump);
+                half metal = _Metal, bump = _Bump;
+                if (_Road > .5) Road(i.ws.xz, a, orm.g, metal, bump);
+                half3 n = UnpackNormalScale(SAMPLE_TEXTURE2D(_MapN, sampler_Map, uv), bump);
                 half3 wn = normalize(T * n.x + B * n.y + N * n.z);
                 InputData inp = SixInput(i.ws, i.p, wn, i.fog);
-                half4 c = UniversalFragmentPBR(inp, SixSurface(a, _Metal, saturate((1 - orm.g) * _Smooth), orm.r));
+                half4 c = UniversalFragmentPBR(inp, SixSurface(a, metal, saturate((1 - orm.g) * _Smooth), orm.r));
                 return half4(MixFog(c.rgb, i.fog), 1);
             }
             ENDHLSL

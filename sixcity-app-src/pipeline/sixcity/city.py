@@ -1,5 +1,5 @@
 """Stages 2 to 4: join OSM with City of Toronto layers, give buildings heights and styles, and name places."""
-import hashlib, json, pickle, re, time
+import collections, hashlib, json, pickle, re, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pyogrio, shapely, shapely.affinity
@@ -96,6 +96,11 @@ def polygons(g):
 SLOPED = ("skillion", "pyramidal", "hipped", "gabled", "dome", "round", "mansard")
 
 
+def mapped_height(t):
+    """The height a mapper gave, in metres, from the height or the floor count."""
+    return num(t.get("height")) or (num(t.get("building:levels")) or 0) * 3.4 or None
+
+
 def buildings(osm, area):
     """OSM footprints, or their mapped 3D parts where those exist, each with a height and where it came from."""
     outlines, parts = [], []
@@ -106,7 +111,7 @@ def buildings(osm, area):
         if t.get("building", "no") != "no" and t.get("location") != "underground" and num(t.get("layer")) != -1:
             outlines += [(oid, t, p) for p in polygons(g)]
     ptree = STRtree([p[2] for p in parts])
-    rows, used = [], set()
+    rows, used, towers = [], set(), 0
     for oid, t, g in outlines:
         idx = [i for i in ptree.query(g) if parts[i][2].representative_point().within(g)]
         used.update(idx)
@@ -115,6 +120,11 @@ def buildings(osm, area):
             rows += [(parts[i][0], {**{k: v for k, v in t.items() if k in ("name", "building", "start_date")}, **parts[i][1]}, parts[i][2], oid) for i in idx]
         else:
             rows.append((oid, t, g, oid))
+            # Only some of it is mapped in parts, such as a tower on a plain podium: those that rise above it still stand.
+            above = mapped_height(t) or 20
+            risen = [i for i in idx if (mapped_height(parts[i][1]) or 0) > above + 3 and parts[i][2].area > 40]
+            towers += len(risen)
+            rows += [(parts[i][0], {**{k: v for k, v in t.items() if k in ("name", "building", "start_date")}, **parts[i][1]}, parts[i][2], oid) for i in risen]
     # Parts nobody outlined still stand, unless they lie under something already kept.
     lone = [i for i in range(len(parts)) if i not in used]
     if lone:
@@ -122,7 +132,7 @@ def buildings(osm, area):
         hit = set(kept.query(np.array([parts[i][2].representative_point() for i in lone]), predicate="within")[0].tolist())
         lone = [i for k, i in enumerate(lone) if k not in hit and parts[i][2].area > 4]
         rows += [(parts[i][0], parts[i][1], parts[i][2], parts[i][0]) for i in lone]
-    print("PART_REPORT parts without an outline, now kept:", len(lone))
+    print("PART_REPORT parts without an outline, now kept:", len(lone), "- parts rising above their podium:", towers)
 
     mass = city_layer(BUILD / "raw/3dmassingshapefile_2026_wgs84/3DMassingShapefile_2026_WGS84.shp", area, columns=["buildingid", "bldgheight"])
     mass = mass[mass.bldgheight.astype(float) > 2]
@@ -183,6 +193,7 @@ def buildings(osm, area):
         b["style"] = style(b)
         b.update({**over.get(f"parent:{parent}", {}), **over.get(str(oid), {})})
         if not b.get("skip"):
+            b["fixed"] = b["style"] if {"style"} & {*over.get(f"parent:{parent}", {}), *over.get(str(oid), {})} else None
             out.append(b)
     return matched(podiums(out), over)
 
@@ -198,8 +209,10 @@ def matched(blds, over):
             tint = min(b["seed"] for b in g)
             for b in g:
                 b["seed"] = b["seed"] & ~0xFFFF | tint & 0xFFFF
-                if not b["material"]:
+                if not b["material"] and not b.get("fixed"):
                     b["style"] = st
+    for b in blds:
+        b.pop("fixed", None)
     return blds
 
 
@@ -253,22 +266,24 @@ def podiums(blds):
 
 
 def style(b):
-    """glass, slab, brick, victorian, limestone or condo."""
+    """One of the facade styles listed in tile.FLOOR."""
+    if b.get("fixed"):
+        return b["fixed"]
     h, area, r = b["h"], b["geom"].area, b["seed"] % 100
     x, y = b["geom"].centroid.coords[0]
     m, use, old = b["material"], b["use"], 0 < b["year"] < 1945
     core = -450 < x < 750 and -150 < y < 1100
     if m in ("glass", "mirror"):
         return "glass"
-    if m == "brick" and h < 40:
+    if m == "brick" and h < 130:
         return "brick" if area > 260 else "victorian"
     if m in ("stone", "limestone", "sandstone"):
-        return "limestone"
+        return "pier" if h > 60 else "limestone"
     if old:
         return "limestone" if core and h > 14 else "brick" if area > 350 else "victorian"
     if h > 60:
         if core:
-            return "glass" if r < 70 else "limestone" if r < 80 else "slab"
+            return next(s for k, s in ((44, "glass"), (56, "steel"), (68, "band"), (76, "white"), (84, "granite"), (93, "pier"), (100, "slab")) if r < k)
         return "condo" if r < 62 or y < 200 else "slab"
     if h > 24:
         return ("glass" if r < 45 else "limestone" if r < 70 else "slab") if core else ("condo" if r < 45 else "slab" if r < 80 else "brick")
@@ -429,7 +444,7 @@ def main():
     landmarks(osm, Ground(h, o))
     pickle.dump(city, open(BUILD / "city.pkl", "wb"))
     src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "podium", "levels", "estimate", "override")}
-    st = {s: sum(b["style"] == s for b in blds) for s in ("glass", "slab", "brick", "victorian", "limestone", "condo")}
+    st = dict(collections.Counter(b["style"] for b in blds))
     print("CITY_REPORT", {k: len(v) for k, v in city.items()}, "heights", src, "styles", st, f"{time.time() - t0:.0f}s")
 
 

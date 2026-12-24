@@ -39,7 +39,9 @@ namespace SixCity.Editor
         }
 
         /// <summary>Everything, then the fixed-camera captures, in one Editor session.</summary>
-        public static void AllAndLook()
+        public static void AllAndLook() { ProjectSetup.Look(); Everything(); }
+
+        static void Everything()
         {
             All();
             CityScenes.QA();
@@ -127,7 +129,7 @@ namespace SixCity.Editor
 
         static Material Lit(string name, Color c, float smooth, float metal = 0)
         {
-            var m = Materials.Make(name, "Universal Render Pipeline/Lit");
+            var m = Materials.Make(name, "SixCity/Prop");
             m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
             return m;
         }

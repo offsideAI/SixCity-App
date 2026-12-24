@@ -12,7 +12,7 @@ from .meshio import Buf, write_tile
 
 CELL, CURB = 25, 0.15
 OUT = BUILD / "tiles"
-FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0)
+FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7)
 CARS = 5
 C = None  # per-process context
 
@@ -241,7 +241,7 @@ def building(ctx, b, near, far, col, places):
     house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
-    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian") else "metal")]
+    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier") else "dark" if st == "steel" else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
         for idx, xy, e, L in runs(ring):
             total = float(L[idx].sum())
@@ -280,7 +280,7 @@ def building(ctx, b, near, far, col, places):
                 continue
             # Street-level depth: piers, a sign band and a base course.
             if front and not house and h > 5 and LL > 4:
-                bay = 5.2 if st in ("glass", "condo") else 4.4
+                bay = 5.2 if st in ("glass", "condo", "band", "steel") else 4.4
                 nb = max(int(round(LL / bay)), 1)
                 for j in range(nb + 1):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
@@ -412,6 +412,7 @@ def streets(ctx, area, core, near, place, rng, surf):
             ends.setdefault((round(q[0], 1), round(q[1], 1)), []).extend([r, r])
     junction = [k for k, v in ends.items() if len({x["name"] for x in v}) > 1 or len(v) > 2 and len({x["id"] for x in v}) > 2]
     jt = STRtree(shapely.points(junction)) if junction else None
+    zebras = []
     white, yellow = (236, 236, 228, 255), (232, 178, 60, 255)
 
     for r in rds:
@@ -449,7 +450,7 @@ def streets(ctx, area, core, near, place, rng, surf):
                     p = shapely.get_coordinates(shapely.line_interpolate_point(r["geom"], [d0, d0 + 3]))
                     if core(Point(p.mean(0))):
                         strip(paint, surf, offset(p, o), 0.05, 0.012, white)
-        # Zebra crossings and stop bars at named junctions.
+        # Zebra crossings and stop bars at named junctions. Divided roads meet several times, so close ones count once.
         for c in cut:
             for sign in (-1, 1):
                 d = c + sign * 9.5
@@ -457,6 +458,9 @@ def streets(ctx, area, core, near, place, rng, surf):
                     p, q = shapely.get_coordinates(shapely.line_interpolate_point(r["geom"], [d, min(d + 1, L)]))
                     if not core(Point(p)):
                         continue
+                    if any(np.hypot(*(p - z)) < 8 for z in zebras) or any(np.hypot(p[0] - z[0], p[1] - z[1]) < 7.5 for z in junction):
+                        continue
+                    zebras.append(p)
                     t = (q - p) / max(np.hypot(*(q - p)), 1e-6)
                     n = np.array([-t[1], t[0]])
                     w = min(lanes * 3.3 / 2 + 1.5, 9)
@@ -496,8 +500,9 @@ def streets(ctx, area, core, near, place, rng, surf):
             if ls.geom_type != "LineString" or ls.length < 0.5:
                 continue
             xy = shapely.get_coordinates(shapely.segmentize(ls, 4))
+            strip(near["trackbed"], surf, xy, 1.28, 0.006)
             for o in (-0.7475, 0.7475):
-                strip(near["rail"], surf, offset(xy, o), 0.045, 0.014)
+                strip(near["rail"], surf, offset(xy, o), 0.036, 0.012)
                 strip(near["rail_gap"], surf, offset(xy, o - math.copysign(.075, o)), 0.03, 0.013)
             z = g(xy[:, 0], xy[:, 1]) + 5.6
             for k in range(len(xy) - 1):
@@ -556,8 +561,8 @@ def build(key):
     core = lambda p: x0 <= p.x < x0 + TILE and y0 <= p.y < y0 + TILE
     cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in range(0, TILE, CELL) for j in range(0, TILE, CELL)]
     mats = lambda *k: {m: Buf() for m in k}
-    near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
-                "trim_stone", "trim_metal", "balcony_glass", "roof", "roof_shingle", "roof_copper", "signs", "guide")
+    near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "trackbed", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
+                "trim_stone", "trim_metal", "trim_dark", "balcony_glass", "roof", "roof_shingle", "roof_copper", "signs", "guide")
     far = mats("asphalt", "ground", "grass", "deck", "roof", *[f"facade_{s}" for s in FLOOR])
     col_g, col_b, place = Buf(), Buf(), {}
     g = ctx.g

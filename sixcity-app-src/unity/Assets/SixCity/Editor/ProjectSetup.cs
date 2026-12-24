@@ -68,6 +68,9 @@ namespace SixCity.Editor
                 ResourceReloader.ReloadAllNullIn(data, "Packages/com.unity.render-pipelines.universal");
             }
             data.renderingMode = RenderingMode.ForwardPlus;
+            // Without this, URP silently skips tone mapping, grading, bloom, temporal anti-aliasing and upscaling.
+            data.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            if (!data.postProcessData) Debug.LogError("[SixCity] post-processing data not found");
             if (name != "Vision" && !data.TryGetRendererFeature<ScreenSpaceAmbientOcclusion>(out _))
             {
                 var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
@@ -156,11 +159,11 @@ namespace SixCity.Editor
                 AssetDatabase.AddObjectToAsset(c, p);
                 return c;
             }
-            Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
+            Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
             var bloom = Add<Bloom>();
             bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f); bloom.scatter.Override(0.6f);
             var grade = Add<ColorAdjustments>();
-            grade.postExposure.Override(0.25f); grade.contrast.Override(6f); grade.saturation.Override(-4f);
+            grade.postExposure.Override(0.75f); grade.contrast.Override(14f); grade.saturation.Override(-4f);
             Add<WhiteBalance>().temperature.Override(3f);
             Add<Vignette>().intensity.Override(0.16f);
             EditorUtility.SetDirty(p);

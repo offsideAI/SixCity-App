@@ -19,6 +19,8 @@ namespace SixCity.Editor
             Directory.CreateDirectory(Dir);
             Textures();
             Ground("asphalt", "asphalt", 5f, new Color(.62f, .62f, .64f), .55f, smooth: .55f, second: "asphalt_worn", mix: .8f);
+            Get("asphalt").SetFloat("_Road", 1);
+            Ground("trackbed", "sidewalk", 5f, new Color(.70f, .73f, .77f), .6f, smooth: .35f).SetFloat("_Bias", -2);
             Ground("sidewalk", "sidewalk", 4.2f, new Color(.98f, 1.04f, 1.1f), .4f, smooth: .5f);
             Ground("ground", "sidewalk", 6f, new Color(.84f, .88f, .92f), .5f, smooth: .5f);
             Ground("grass", "grass", 3.2f, new Color(.52f, .78f, .34f), .6f, smooth: .25f);
@@ -27,6 +29,7 @@ namespace SixCity.Editor
             Trim("curb", "stone", 2f, new Color(.86f, .85f, .82f), .3f);
             Trim("trim_stone", "stone", 3f, new Color(.92f, .9f, .85f), .35f);
             Trim("trim_metal", "metal", 2.5f, new Color(.42f, .43f, .45f), .45f, .55f);
+            Trim("trim_dark", "metal", 2.5f, new Color(.05f, .05f, .052f), .45f, .2f);
             Trim("roof_shingle", "roof", 1.6f, new Color(.36f, .33f, .32f), .2f);
             Trim("roof_copper", "roof", 2.4f, new Color(.60f, .76f, .70f), .3f);
             Trim("rail", "stone", 2f, new Color(.42f, .47f, .55f), .95f, .85f);
@@ -48,6 +51,18 @@ namespace SixCity.Editor
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.13f, .14f, .13f));
             Facade("victorian", "brick_orange", 2.2f, .62f, 1.0f, .92f, .25f, bay: 2.6f, floor: 3.3f, w: .4f, sill: .24f, head: .16f, depth: .2f, panes: 1, mullion: .06f,
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.78f, .76f, .7f));
+
+            // Downtown towers, matched to photos of King and Bay.
+            Facade("steel", "granite", 2.4f, .12f, .16f, .95f, .4f, bay: 1.52f, floor: 3.7f, w: .9f, sill: 0, head: 0, depth: .12f, panes: 1, mullion: .04f,
+                glass: new Color(.46f, .43f, .39f), reflect: .16f, spandrel: .3f, frame: new Color(.022f, .022f, .023f), span: new Color(.022f, .022f, .023f, 1), vary: 0, blinds: .16f, lit: .3f);
+            Facade("white", "stone", 3f, 1.35f, 1.5f, .98f, .35f, bay: 3f, floor: 3.9f, w: .7f, sill: .3f, head: .14f, depth: .16f, panes: 2, mullion: .04f,
+                glass: new Color(.5f, .55f, .56f), reflect: .12f, spandrel: 0, frame: new Color(.1f, .1f, .1f), joints: .5f, vary: 0, blinds: .3f);
+            Facade("band", "metal", 3f, .9f, 1.05f, 1f, .5f, bay: 3f, floor: 3.8f, w: .99f, sill: 0, head: 0, depth: .08f, panes: 2, mullion: .03f,
+                glass: new Color(.42f, .47f, .49f), reflect: .14f, spandrel: .46f, frame: new Color(.45f, .46f, .47f), span: new Color(.5f, .51f, .52f, 1), vary: 0, blinds: .4f);
+            Facade("granite", "granite", 2.2f, .62f, .74f, .72f, .5f, bay: 2.1f, floor: 3.8f, w: .62f, sill: .26f, head: .16f, depth: .14f, panes: 1, mullion: .04f,
+                glass: new Color(.48f, .5f, .5f), reflect: .16f, spandrel: 0, frame: new Color(.06f, .05f, .05f), joints: .6f, vary: 0);
+            Facade("pier", "stone", 2.6f, .92f, 1.12f, .88f, .3f, bay: 2.5f, floor: 3.7f, w: .5f, sill: 0, head: 0, depth: .42f, panes: 2, mullion: .05f,
+                glass: new Color(.55f, .6f, .58f), reflect: .1f, spandrel: .46f, frame: new Color(.07f, .065f, .06f), joints: .5f, span: new Color(.2f, .185f, .16f, 1), blinds: .4f);
 
             var signs = Trim("signs", "stone", 1f, new Color(1f, 1f, 1f), .5f);
             signs.SetTexture("_Map", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Tex}/signs.png")); signs.SetTexture("_MapN", null); signs.SetTexture("_MapM", null); signs.SetFloat("_Macro", 0); signs.SetFloat("_Smooth", 0);
@@ -102,7 +117,7 @@ namespace SixCity.Editor
         static readonly Color Cool = new(.93f, 1f, 1.13f);
 
         static void Facade(string name, string tex, float scale, float a, float b, float warm, float smooth, float bay, float floor, float w, float sill, float head, float depth,
-            float panes, float mullion, Color glass, float reflect, float spandrel, Color frame, float joints = 0)
+            float panes, float mullion, Color glass, float reflect, float spandrel, Color frame, float joints = 0, Color span = default, float vary = 1, float blinds = .35f, float lit = .2f)
         {
             var m = Make("facade_" + name, "SixCity/Facade");
             m.SetTexture("_Wall", T(tex + "_d")); m.SetTexture("_WallN", T(tex + "_n")); m.SetTexture("_WallM", T(tex + "_m"));
@@ -112,6 +127,7 @@ namespace SixCity.Editor
             m.SetFloat("_WallSmooth", smooth); m.SetFloat("_Bay", bay); m.SetFloat("_Floor", floor); m.SetFloat("_WinW", w); m.SetFloat("_Sill", sill); m.SetFloat("_Head", head);
             m.SetFloat("_Depth", depth); m.SetFloat("_Panes", panes); m.SetFloat("_Mullion", mullion); m.SetColor("_Glass", glass); m.SetFloat("_Reflect", reflect);
             m.SetFloat("_Spandrel", spandrel); m.SetColor("_Frame", frame); m.SetFloat("_Joints", joints);
+            m.SetColor("_Span", span); m.SetFloat("_Vary", vary); m.SetFloat("_Blinds", blinds); m.SetFloat("_Lit", lit);
         }
 
         static void Textures()

@@ -38,22 +38,26 @@ Material:
     m_Ints: []
     m_Floats:
     - _Bay: 1.5
+    - _Blinds: 0.35
     - _Cull: 2
     - _Depth: 0.05
     - _Floor: 3.9
     - _Head: 0
     - _Joints: 0
+    - _Lit: 0.2
     - _Mullion: 0.035
     - _Panes: 1
     - _Reflect: 0.3
     - _Sill: 0
     - _Spandrel: 0.24
+    - _Vary: 1
     - _WallScale: 2.4
     - _WallSmooth: 0.5
     - _WinW: 0.97
     m_Colors:
     - _Frame: {r: 0.16, g: 0.17, b: 0.18, a: 1}
     - _Glass: {r: 0.62, g: 0.67, b: 0.69, a: 1}
+    - _Span: {r: 0, g: 0, b: 0, a: 0}
     - _TintA: {r: 0.34, g: 0.255, b: 0.17, a: 1}
     - _TintB: {r: 0.45, g: 0.3825, b: 0.315, a: 1}
   m_BuildTextureStacks: []

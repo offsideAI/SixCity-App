@@ -36,8 +36,8 @@ namespace SixCity.Editor
             Glow("light_green", new Color(.01f, .12f, .05f), 0, .5f);
             Lit("paint_black", new Color(.045f, .047f, .052f), .88f, .45f);
             Lit("paint_white", new Color(.78f, .79f, .8f), .9f);
-            Lit("paint_grey", new Color(.33f, .34f, .36f), .9f, .5f);
-            Lit("paint_blue", new Color(.06f, .1f, .17f), .92f, .3f);
+            Lit("paint_grey", new Color(.17f, .18f, .19f), .9f, .5f);
+            Lit("paint_blue", new Color(.42f, .44f, .46f), .9f, .55f);
             Lit("paint_red", new Color(.32f, .02f, .02f), .92f, .2f);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
@@ -56,7 +56,7 @@ namespace SixCity.Editor
 
         static Material Lit(string name, Color c, float smooth, float metal = 0)
         {
-            var m = Materials.Make(name, "Universal Render Pipeline/Lit");
+            var m = Materials.Make(name, "SixCity/Prop");
             m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
             return m;
         }

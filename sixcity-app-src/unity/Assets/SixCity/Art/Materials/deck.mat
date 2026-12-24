@@ -47,6 +47,7 @@ Material:
     - _Macro: 0.5
     - _Metal: 0
     - _Mix2: 0
+    - _Road: 0
     - _Scale: 6
     - _Smooth: 0.3
     - _VertexTint: 0

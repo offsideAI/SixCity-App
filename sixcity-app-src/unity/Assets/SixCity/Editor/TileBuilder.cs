@@ -42,6 +42,7 @@ namespace SixCity.Editor
             AssetDatabase.StartAssetEditing();
             try { foreach (var n in names) Meshes(n); }
             finally { AssetDatabase.StopAssetEditing(); }
+            if (!Environment.GetCommandLineArgs().Contains("-keeplight")) LightBaker.Run(names);
             AssetDatabase.StartAssetEditing();
             try { foreach (var n in names) Prefabs(n, lib); }
             finally { AssetDatabase.StopAssetEditing(); }
@@ -100,6 +101,7 @@ namespace SixCity.Editor
             Collider(root, name, "building_collider", "Building");
             var tile = root.AddComponent<Tile>();
             tile.x = info.x; tile.y = info.y; tile.library = lib;
+            tile.sky = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_sky.asset"); tile.dir = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_dir.asset"); tile.ground = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Out}/{name}_ground.asset");
             var o = root.transform.position;
             tile.props = info.props.Select(r => new PropGroup
             {

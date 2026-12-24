@@ -23,5 +23,23 @@ namespace SixCity.Tests
             Assert.That((max - new Vector3(4, 3, 2)).magnitude, Is.LessThan(1e-3f), $"max {max}");
             Assert.That(tallX, Is.EqualTo(1f).Within(1e-3f));
         }
+
+        [TestCase("High"), TestCase("Standard"), TestCase("Vision")]
+        public void Renderer_HasPostProcessing(string tier)
+        {
+            // When this reference is empty, URP skips tone mapping, grading and upscaling without a word.
+            var data = AssetDatabase.LoadMainAssetAtPath($"Assets/SixCity/Settings/{tier}_Renderer.asset");
+            Assert.IsTrue(new SerializedObject(data).FindProperty("postProcessData").objectReferenceValue);
+        }
+
+        [Test]
+        public void EveryTile_HasItsLight()
+        {
+            var tiles = System.IO.Directory.GetFiles("Assets/Generated/Tiles", "*_near.asset");
+            Assert.Greater(tiles.Length, 500);
+            foreach (var n in tiles)
+                foreach (var part in new[] { "sky", "dir", "ground" })
+                    Assert.IsTrue(System.IO.File.Exists(n.Replace("_near", "_" + part)), $"{n} has no {part}");
+        }
     }
 }

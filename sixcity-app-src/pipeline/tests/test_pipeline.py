@@ -58,6 +58,20 @@ def test_mapped_buildings_survive(city):
     assert not lost
 
 
+def test_towers_stand_on_their_podiums(city):
+    """A tower mapped as a small part of a wide podium was once dropped, leaving only the podium."""
+    from shapely.geometry import Point
+    for x, y, least in ((40, 428, 90), (120, 368, 100)):   # two stone towers at King and Bay
+        assert max(b["h"] for b in city["buildings"] if b["geom"].distance(Point(x, y)) < 12) > least
+
+
+def test_corrected_styles_are_kept(city):
+    over = json.loads((ROOT / "data/overrides.json").read_text())
+    want = {int(k): v["style"] for k, v in over.items() if v.get("style") and ":" not in k}
+    wrong = {b["id"]: b["style"] for b in city["buildings"] if want.get(b["id"], b["style"]) != b["style"]}
+    assert not wrong
+
+
 def test_heights_are_plausible(city):
     h = np.array([b["h"] for b in city["buildings"]])
     assert h.min() > 2 and h.max() < 360

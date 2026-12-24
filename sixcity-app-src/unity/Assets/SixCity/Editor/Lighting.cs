@@ -14,7 +14,7 @@ namespace SixCity.Editor
             // 21 August, about 16:45 in Toronto: azimuth 252 degrees, elevation 34 degrees.
             sun.transform.rotation = Quaternion.Euler(34f, 252f - 180f, 0f);
             sun.color = new Color(1f, .945f, .87f);
-            sun.intensity = 3.1f;
+            sun.intensity = 2.9f;
             sun.shadows = LightShadows.Soft;
             sun.shadowBias = 0.6f;
             sun.shadowNormalBias = 0.6f;
