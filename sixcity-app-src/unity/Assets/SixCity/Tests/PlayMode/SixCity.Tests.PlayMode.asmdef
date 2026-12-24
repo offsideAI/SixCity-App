@@ -16,9 +16,7 @@
     "Unity.ResourceManager"
   ],
   "autoReferenced": true,
-  "includePlatforms": [
-    "Editor"
-  ],
+  "includePlatforms": [],
   "overrideReferences": true,
   "precompiledReferences": [
     "nunit.framework.dll"

@@ -42,7 +42,7 @@ def tube(pts, radius, n=8, caps=True):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         a = d.cross(up).normalized() if up and abs(d.dot(up)) < .99 else d.orthogonal().normalized()
         b = d.cross(a).normalized()
-        up = a.cross(d) if False else b
+        up = b
         for k in range(n):
             t = 2 * math.pi * k / n
             v.append(tuple(p + (a * math.cos(t) + b * math.sin(t)) * r[i]))
@@ -141,6 +141,7 @@ def export(path):
 
     Unity normalises the FBX axis metadata and ends up facing the other way, so the data is turned half a circle."""
     turn = Matrix.Rotation(math.pi, 4, "Z")
+    bpy.context.view_layer.update()  # new objects have no world matrix until this runs
     for ob in bpy.context.scene.objects:
         if ob.parent is None:
             ob.matrix_world = turn @ ob.matrix_world

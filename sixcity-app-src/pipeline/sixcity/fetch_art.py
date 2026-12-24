@@ -34,7 +34,28 @@ def scan(item):
     return name
 
 
+FONTS = {"HankenGrotesk": ("ofl/hankengrotesk", "HankenGrotesk%5Bwght%5D.ttf", {"Medium": dict(wght=500), "Bold": dict(wght=700)}),
+         "Fraunces": ("ofl/fraunces", "Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf", {"SemiBold": dict(wght=600, opsz=72, SOFT=0, WONK=0)})}
+
+
+def fonts():
+    """The two typefaces the PRD names, cut to the weights the game uses."""
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    out = ROOT / "unity/Assets/SixCity/UI/Fonts"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, (path, file, cuts) in FONTS.items():
+        if all((out / f"{name}-{c}.ttf").exists() for c in cuts):
+            continue
+        base = f"https://raw.githubusercontent.com/google/fonts/main/{path}"
+        data = get(f"{base}/{file}")
+        (out / f"{name}-OFL.txt").write_bytes(get(f"{base}/OFL.txt"))
+        for cut, axes in cuts.items():
+            instantiateVariableFont(TTFont(io.BytesIO(data)), axes).save(out / f"{name}-{cut}.ttf")
+
+
 def main():
+    fonts()
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(6) as ex:
         print(list(ex.map(scan, SCANS.items())))
@@ -43,6 +64,7 @@ def main():
         sky.write_bytes(get(json.loads(get(f"https://api.polyhaven.com/files/{SKY}"))["hdri"]["4k"]["hdr"]["url"]))
     rows = [f"| `Textures/{n}_*.jpg` | [{p}](https://polyhaven.com/a/{p}) | CC0 1.0 |" for n, p in SCANS.items()]
     rows.append(f"| `Textures/sky.hdr` | [{SKY}](https://polyhaven.com/a/{SKY}) | CC0 1.0 |")
+    rows += [f"| `UI/Fonts/{n}-*.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/{v[0]}) | SIL Open Font License 1.1, named in the PRD |" for n, v in FONTS.items()]
     (ROOT / "art/LICENSES.md").write_text("# Third-party assets\n\nWritten by `pipeline/sixcity/fetch_art.py`. Everything not listed here is made by OffsideAI's own scripts.\n\n"
         "| File | Source | Licence |\n| --- | --- | --- |\n" + "\n".join(rows) + "\n\n## Data\n\nSee `data/sources.json`. Credits shown in the game: “© OpenStreetMap contributors” and "
         "“Contains information licensed under the Open Government Licence – Toronto.”\n")

@@ -64,9 +64,9 @@
    "name": "king_bay_air",
    "scene": "QA_KingBay",
    "pos": [
+    -20,
     330,
-    190,
-    130
+    -190
    ],
    "look": [
     -60,
@@ -89,6 +89,51 @@
     0
    ],
    "fov": 50
+  },
+  {
+   "name": "union_start",
+   "scene": "QA_KingBay",
+   "pos": [
+    40,
+    8,
+    52
+   ],
+   "look": [
+    118,
+    8,
+    85
+   ],
+   "fov": 60
+  },
+  {
+   "name": "queen_west",
+   "scene": "QA_KingBay",
+   "pos": [
+    -160,
+    16,
+    716
+   ],
+   "look": [
+    -300,
+    18,
+    670
+   ],
+   "fov": 60
+  },
+  {
+   "name": "old_town",
+   "scene": "QA_KingBay",
+   "pos": [
+    420,
+    9,
+    440
+   ],
+   "look": [
+    330,
+    12,
+    300
+   ],
+   "fov": 60
   }
  ]
 }

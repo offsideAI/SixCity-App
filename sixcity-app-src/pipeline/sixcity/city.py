@@ -25,8 +25,11 @@ GENERIC = {
     "dry_cleaning": ["Dry Cleaner"], "music": ["Record Shop"], "toys": ["Toy Shop"], "sports": ["Sporting Goods"], "nightclub": ["Dance Hall"],
     "fitness_centre": ["Gym"], "sports_centre": ["Sports Centre"], "marketplace": ["Market"], "confectionery": ["Sweets"], "tea": ["Tea House"],
     "greengrocer": ["Fruit Market"], "butcher": ["Butcher"], "copyshop": ["Print Shop"], "stationery": ["Stationery"], "pet": ["Pet Supplies"]}
-PUBLIC = {"park", "garden", "museum", "theatre", "arts_centre", "attraction", "viewpoint", "artwork", "townhall", "monument", "memorial",
-          "square", "university", "concert_hall", "library", "aquarium", "zoo"}
+PUBLIC = {"park", "garden", "museum", "theatre", "attraction", "viewpoint", "townhall", "square", "library", "aquarium", "zoo"}
+# Real names are kept only for parks, squares, public libraries and these landmarks. Everything else is generic.
+LANDMARKS = {"CN Tower", "Royal Ontario Museum", "Toronto Railway Museum", "Mackenzie House", "George Brown House", "Allan Gardens Conservatory", "Toronto City Hall",
+             "Harbourfront Centre", "Nathan Phillips Square", "Distillery District", "Evergreen Brick Works", "Simcoe Wave Deck", "Rees Wave Deck",
+             "Riverdale Farm", "Toronto Reference Library", "The Yorkville Rock", "St. Lawrence Market", "Aquarium", "Hart House Theatre"}
 SPONSORED = {r"rogers centre": "Stadium", r"scotiabank arena": "Arena", r"meridian hall": "Concert Hall", r"roy thomson hall": "Concert Hall",
              r"ripley": "Aquarium", r"coca.?cola|budweiser|bmo|td |rbc|cibc|scotia|rogers|bell |sony|telus|manulife|ed mirvish|princess of wales|royal alexandra|elgin": None}
 
@@ -200,8 +203,13 @@ def places(osm, area, blds):
             name, public = t["name"], True
             for pat, repl in SPONSORED.items():
                 if re.search(pat, name, re.I):
-                    name = repl or {"theatre": "Theatre", "museum": "Museum"}.get(kind)
+                    name = repl
                     break
+            keep = name in LANDMARKS or kind in ("park", "garden", "square") or kind == "library" and name.startswith("Toronto Public Library")
+            if name and re.search(r"health|hospital|church|school", name, re.I):
+                name = None
+            elif not keep:
+                name, public = {"theatre": "Theatre", "museum": "Museum", "library": "Library"}.get(kind), False
         elif shop:
             name = "Shop"
         if not name:

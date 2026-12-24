@@ -3,9 +3,10 @@
   "rootNamespace": "SixCity.Story",
   "references": [
     "SixCity.Core",
+    "SixCity.World",
     "SixCity.Vehicle",
     "SixCity.Places",
-    "SixCity.World"
+    "SixCity.Street"
   ],
   "autoReferenced": true
 }

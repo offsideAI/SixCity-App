@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -46,6 +47,10 @@ namespace SixCity.Editor
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.13f, .14f, .13f));
             Facade("victorian", "brick_orange", 2.2f, .62f, 1.0f, .92f, .25f, bay: 2.6f, floor: 3.3f, w: .4f, sill: .24f, head: .16f, depth: .2f, panes: 1, mullion: .06f,
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.78f, .76f, .7f));
+
+            var signs = Trim("signs", "stone", 1f, new Color(1f, 1f, 1f), .5f);
+            signs.SetTexture("_Map", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Tex}/signs.png")); signs.SetTexture("_MapN", null); signs.SetTexture("_MapM", null); signs.SetFloat("_Macro", 0); signs.SetFloat("_Smooth", 0);
+            Make("guide", "SixCity/Guide");
 
             var g = Make("balcony_glass", "Universal Render Pipeline/Lit");
             Transparent(g, new Color(.55f, .68f, .7f, .32f), .95f);
@@ -107,7 +112,7 @@ namespace SixCity.Editor
 
         static void Textures()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { Tex }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { Tex, "Assets/Generated/Map" }.Where(AssetDatabase.IsValidFolder).ToArray()))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is not TextureImporter ti) continue;
@@ -122,9 +127,10 @@ namespace SixCity.Editor
                 ti.streamingMipmaps = true;
                 ti.wrapMode = TextureWrapMode.Repeat;
                 if (sky) { ti.maxTextureSize = 4096; ti.mipmapEnabled = false; ti.wrapModeV = TextureWrapMode.Clamp; ti.streamingMipmaps = false; }
+                if (file == "map") { ti.maxTextureSize = 4096; ti.mipmapEnabled = true; ti.streamingMipmaps = false; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Clamp; }
                 if (file == "leaves") { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .4f; ti.wrapMode = TextureWrapMode.Clamp; }
                 foreach (var p in new[] { "iPhone", "tvOS", "VisionOS" })
-                    ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = p, overridden = true, maxTextureSize = sky ? 4096 : 2048, format = sky ? TextureImporterFormat.ASTC_HDR_6x6 : n ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6 });
+                    ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = p, overridden = true, maxTextureSize = sky || file == "map" ? 4096 : 2048, format = sky ? TextureImporterFormat.ASTC_HDR_6x6 : n ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6 });
                 ti.SaveAndReimport();
             }
         }

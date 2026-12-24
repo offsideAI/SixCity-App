@@ -1,0 +1,46 @@
+/* Dark translucent panels, warm off-white text, sun highlights, persimmon for the main action. */
+.root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: #F4EAD5; font-size: 22px; }
+.panel { background-color: rgba(22, 20, 17, 0.62); border-radius: 18px; }
+.fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #0E0D0B; }
+.title-box { position: absolute; left: 0; right: 0; top: 32%; align-items: center; }
+.title { font-size: 128px; letter-spacing: -3px; color: #F4EAD5; text-shadow: 0 3px 24px rgba(0, 0, 0, 0.55); }
+.title-sub { font-size: 28px; margin-top: -6px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
+.credit { position: absolute; left: 32px; right: 32px; bottom: 18px; font-size: 15px; -unity-text-align: middle-center; color: rgba(244, 234, 213, 0.85); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.street { position: absolute; top: 26px; left: 50%; translate: -50% 0; padding: 9px 24px; font-size: 24px; }
+.mini { position: absolute; left: 32px; top: 26px; width: 210px; height: 210px; border-radius: 105px; overflow: hidden; border-width: 3px; border-color: rgba(244, 234, 213, 0.5); background-color: #21343A; }
+.mini-map { position: absolute; }
+.arrow { position: absolute; }
+.speed { position: absolute; left: 50%; translate: -50% 0; bottom: 26px; flex-direction: row; align-items: flex-end; padding: 4px 26px 8px 26px; }
+.speed-value { font-size: 58px; min-width: 84px; -unity-text-align: lower-right; }
+.speed-unit { font-size: 20px; margin: 0 0 13px 8px; color: rgba(244, 234, 213, 0.75); }
+.buttons { position: absolute; right: 28px; top: 26px; flex-direction: row; }
+.button { min-width: 92px; height: 62px; margin-left: 12px; padding: 0 20px; border-width: 0; border-radius: 31px; background-color: rgba(22, 20, 17, 0.62); color: #F4EAD5; font-size: 21px; -unity-text-align: middle-center; transition: background-color 0.15s; }
+.button:hover { background-color: rgba(52, 47, 40, 0.8); }
+.button:active { background-color: rgba(90, 80, 66, 0.9); }
+.main { background-color: #E0633A; color: #FFF8EA; }
+.main:hover { background-color: #EB7048; }
+.fly { position: absolute; right: 32px; bottom: 210px; width: 108px; height: 108px; border-radius: 54px; font-size: 25px; }
+.hint { position: absolute; left: 50%; translate: -50% 0; bottom: 128px; padding: 14px 28px; font-size: 24px; max-width: 900px; white-space: normal; -unity-text-align: middle-center; transition: opacity 0.35s; }
+.card { position: absolute; left: 32px; bottom: 150px; width: 400px; padding: 22px 26px; transition: translate 0.35s ease-out, opacity 0.35s; }
+.card-off { translate: -470px 0; opacity: 0; }
+.card-name { font-size: 40px; white-space: normal; }
+.card-kind { font-size: 20px; color: rgba(244, 234, 213, 0.8); white-space: normal; }
+.card-stamp { font-size: 20px; margin-top: 12px; color: #F2B33D; white-space: normal; }
+.rental { position: absolute; right: 7%; top: 30%; width: 430px; padding: 34px; }
+.rental-head { font-size: 46px; white-space: normal; }
+.rental-body { font-size: 24px; margin: 10px 0 26px 0; white-space: normal; }
+.tag { position: absolute; right: 30px; top: 108px; padding: 9px 18px; background-color: #F4EAD5; color: #2A2620; border-radius: 6px; font-size: 17px; rotate: 2deg; }
+.sheet { position: absolute; left: 4%; right: 4%; top: 4%; bottom: 4%; padding: 28px 34px; background-color: rgba(22, 20, 17, 0.93); border-radius: 26px; }
+.sheet-top { flex-direction: row; align-items: center; margin-bottom: 14px; }
+.sheet-title { font-size: 48px; flex-grow: 1; }
+.pages { flex-direction: row; flex-wrap: wrap; }
+.page { width: 31.5%; margin: 0.7%; padding: 15px 20px; border-radius: 14px; background-color: rgba(244, 234, 213, 0.07); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.page-here { border-color: rgba(244, 234, 213, 0.45); }
+.page-full { background-color: rgba(242, 179, 61, 0.2); }
+.page-name { font-size: 23px; white-space: normal; min-height: 30px; }
+.stamps { flex-direction: row; margin-top: 9px; }
+.stamp { width: 24px; height: 24px; border-radius: 12px; margin-right: 7px; border-width: 2px; border-color: rgba(244, 234, 213, 0.35); }
+.stamp-on { background-color: #F2B33D; border-color: #F2B33D; }
+.map-view { flex-grow: 1; overflow: hidden; border-radius: 16px; background-color: #21343A; }
+.row { flex-direction: row; align-items: center; margin-bottom: 14px; }
+.grow { flex-grow: 1; }

@@ -24,3 +24,4 @@ scipy==1.18.1
 shapely==2.2.0
 tzdata==2026.6
 urllib3==2.8.1
+fonttools==4.61.1

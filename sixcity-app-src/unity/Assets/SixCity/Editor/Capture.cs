@@ -31,7 +31,11 @@ namespace SixCity.Editor
             foreach (var s in list.shots)
             {
                 if (only != null && Array.IndexOf(only, s.name) < 0) continue;
-                if (open != s.scene) EditorSceneManager.OpenScene($"{ProjectSetup.Scenes}/{open = s.scene}.unity");
+                if (open != s.scene) {
+                    open = s.scene;
+                    var made = $"Assets/Generated/{open}.unity";
+                    EditorSceneManager.OpenScene(File.Exists(made) ? made : $"{ProjectSetup.Scenes}/{open}.unity");
+                }
                 Render(new Vector3(s.pos[0], s.pos[1], s.pos[2]), new Vector3(s.look[0], s.look[1], s.look[2]), s.fov, $"{dir}/{s.name}.png");
             }
             Debug.Log("CAPTURE_OK");

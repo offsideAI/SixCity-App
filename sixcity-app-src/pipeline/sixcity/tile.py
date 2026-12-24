@@ -7,6 +7,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from .city import Ground, elevation, seed
 from .config import BUILD, DATA, TILE, region
+from . import signs
 from .meshio import Buf, write_tile
 
 CELL, CURB = 25, 0.15
@@ -35,6 +36,14 @@ class Context:
         self.tg = np.array([r["geom"] for r in c["tracks"]], dtype=object)
         self.tt = STRtree(self.tg)
         self.deck_all = shapely.union_all([p for p in self.high if p.area > 20000]) if self.high else Polygon()
+
+        m = pickle.load(open(BUILD / "map.pkl", "rb"))
+        self.guide, self.pads = LineString(m["guide"]), m["pads"]
+        self.sign_cell = {n: i for i, n in enumerate(signs.names())}
+        self.signs = {}
+        for p in c["places"]:
+            if not p["public"] and "sx" in p:
+                self.signs.setdefault(p["building"], []).append(p)
 
     def near(self, key, area):
         return getattr(self, key)[self.t[key].query(area, predicate="intersects")]
@@ -234,10 +243,49 @@ def building(ctx, b, near, far, col, places):
                     T.box(o + ax * inset, ax, ay, LL - 2 * inset, 1.5, z - 0.18, z, bottom=True)
                     p, q = o + ax * inset + ay * 1.46, o + ax * (LL - inset) + ay * 1.46
                     R.quad((*p, z), (*q, z), (*q, z + 1.07), (*p, z + 1.07), (*ay, 0), ((0, 0), (LL, 0), (LL, 1.07), (0, 1.07)))
-    roof(b, poly, ground, z1, near, far, col, pitched, st)
+    hang = []
+    for p in ctx.signs.get(b["id"], []) if b["base"] < 0.5 and h > 3.2 else []:
+        q, n = np.array([p["sx"], p["sy"]]), np.array([p["nx"], p["ny"]])
+        if any(np.hypot(*(q - o)) < 3.3 for o in hang):
+            continue
+        hang.append(q)
+        sign(near["signs"], q, n, max(ground, float(g(*q)) - .3) + (4.2 if h > 5.2 and not house else 2.75), ctx.sign_cell[p["name"]])
+    roof(b, poly, ground, z1, near, far, col, pitched, st, b["id"] in ctx.pads)
+    if b["id"] in ctx.pads:
+        pad(near, ctx.pads[b["id"]])
 
 
-def roof(b, poly, ground, z1, near, far, col, pitched, st):
+def sign(buf, q, n, z, cell, w=2.9, h=0.52, d=0.1, out=0.36):
+    """A lettered board standing just proud of the sign band. Its sides use the board's own edge colour."""
+    u0, v0, u1, v1 = signs.uv(cell)
+    t = np.array([-n[1], n[0]])  # to the reader's right, facing the wall
+    a, b = q + n * (out + d) - t * w / 2, q + n * (out + d) + t * w / 2
+    A, B = a - n * d, b - n * d
+    e = (u0 + .002, v0 + .001)
+    edge = (e, e, e, e)
+    buf.quad((*a, z), (*b, z), (*b, z + h), (*a, z + h), (*n, 0), ((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+    buf.quad((*b, z), (*B, z), (*B, z + h), (*b, z + h), (*t, 0), edge)
+    buf.quad((*A, z), (*a, z), (*a, z + h), (*A, z + h), (*-t, 0), edge)
+    buf.quad((*a, z + h), (*b, z + h), (*B, z + h), (*A, z + h), (0, 0, 1), edge)
+    buf.quad((*A, z), (*B, z), (*b, z), (*a, z), (0, 0, -1), edge)
+
+
+def pad(near, p):
+    """A painted landing circle with a cross of four corner marks."""
+    x, y, z = p
+    c, buf = np.array([x, y]), near["paint"]
+    up, white, amber = (0, 0, 1), (236, 236, 228, 255), (242, 179, 61, 255)
+    ang = np.linspace(0, 2 * np.pi, 49)
+    for r0, r1, col in ((6.4, 7.0, white), (3.0, 3.3, amber)):
+        for a, b in zip(ang, ang[1:]):
+            q = [(*(c + r * np.array([math.cos(t), math.sin(t)])), z + .03) for r, t in ((r0, a), (r1, a), (r1, b), (r0, b))]
+            buf.quad(*q, up, ((0, 0), (1, 0), (1, 1), (0, 1)), col=col)
+    for sx, sy, w, h in ((-1.3, 0, .5, 3.2), (1.3, 0, .5, 3.2), (0, 0, 2.2, .5)):
+        q = [(x + sx + i * w / 2, y + sy + j * h / 2, z + .03) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        buf.quad(*q, up, col=white)
+
+
+def roof(b, poly, ground, z1, near, far, col, pitched, st, clear=False):
     if pitched:
         r = shapely.minimum_rotated_rectangle(poly)
         c = shapely.get_coordinates(r)[:4]
@@ -267,7 +315,7 @@ def roof(b, poly, ground, z1, near, far, col, pitched, st):
     # Rooftop plant: a penthouse and a few units, so roofs do not read as blank lids from the air.
     rng = np.random.default_rng(b["seed"])
     inner = poly.buffer(-4)
-    if poly.area > 220 and not inner.is_empty:
+    if poly.area > 220 and not inner.is_empty and not clear:
         r = shapely.get_coordinates(shapely.minimum_rotated_rectangle(poly))[:4]
         ax = (r[1] - r[0]) / max(np.hypot(*(r[1] - r[0])), 1e-6)
         ay = np.array([-ax[1], ax[0]])
@@ -446,7 +494,7 @@ def build(key):
     cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in range(0, TILE, CELL) for j in range(0, TILE, CELL)]
     mats = lambda *k: {m: Buf() for m in k}
     near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
-                "trim_stone", "trim_metal", "balcony_glass", "roof", "roof_shingle")
+                "trim_stone", "trim_metal", "balcony_glass", "roof", "roof_shingle", "signs", "guide")
     far = mats("asphalt", "ground", "grass", "deck", "roof", *[f"facade_{s}" for s in FLOOR])
     col_g, col_b, place = Buf(), Buf(), {}
     g = ctx.g
@@ -499,7 +547,13 @@ def build(key):
         b = ctx.city["buildings"][i]
         src[b["src"]] = src.get(b["src"], 0) + 1
         building(ctx, b, near, far, col_b, place)
-    streets(ctx, area, core, near, place, rng, RoadSurface(near["asphalt"], g))
+    surf = RoadSurface(near["asphalt"], g)
+    streets(ctx, area, core, near, place, rng, surf)
+    if ctx.guide.intersects(area):
+        xy = offset(along(ctx.guide, 0, ctx.guide.length, 2.0), -1.7)
+        for i in range(len(xy) - 1):
+            if core(Point((xy[i] + xy[i + 1]) / 2)):
+                strip(near["guide"], surf, xy[i:i + 2], 0.16, 0.022)
 
     tr = ctx.city["trees"]
     sel = tr[(tr[:, 0] >= x0) & (tr[:, 0] < x0 + TILE) & (tr[:, 1] >= y0) & (tr[:, 1] < y0 + TILE)]

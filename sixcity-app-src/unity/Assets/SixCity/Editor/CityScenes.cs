@@ -77,7 +77,7 @@ namespace SixCity.Editor
                 var near = Mathf.Max(Mathf.Abs(p[0] - cx), Mathf.Abs(p[1] - cy)) <= radius;
                 PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(near ? $"{TileBuilder.Out}/{id}.prefab" : path));
             }
-            EditorSceneManager.SaveScene(scene, $"{ProjectSetup.Scenes}/{name}.unity");
+            EditorSceneManager.SaveScene(scene, $"Assets/Generated/{name}.unity");
         }
     }
 }

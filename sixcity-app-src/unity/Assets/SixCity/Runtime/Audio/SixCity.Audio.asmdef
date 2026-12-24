@@ -2,7 +2,9 @@
   "name": "SixCity.Audio",
   "rootNamespace": "SixCity.Audio",
   "references": [
-    "SixCity.Core"
+    "SixCity.Core",
+    "SixCity.Vehicle",
+    "SixCity.Street"
   ],
   "autoReferenced": true
 }

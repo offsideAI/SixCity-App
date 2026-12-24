@@ -7,6 +7,7 @@ mkdir -p Builds/logs Builds/clones; root="$PWD/Builds/clones/$name"
 rm -rf "$root"; mkdir -p "$root/Builds"; cp -Rc unity "$root/unity"; rm -rf "$root/unity/Temp"
 ln -s "$PWD/qa" "$root/qa"; ln -s "$PWD/data" "$root/data"
 log="$PWD/Builds/logs/$name.log"
+case $name in test-*) rm -f "qa/reports/$(echo "$name" | sed 's/test-\(.*\)/\1mode/').xml";; esac  # never show an older run's results
 "$UNITY" -batchmode -projectPath "$root/unity" -logFile "$log" "$@"; code=$?
 grep -E 'error CS|Shader error|_OK|BUILD_|_REPORT|Exception:|Aborting|\[SixCity\]' "$log" | sort -u | head -${LINES_MAX:-40}
 x="qa/reports/$(echo "$name" | sed 's/test-\(.*\)/\1mode/').xml"

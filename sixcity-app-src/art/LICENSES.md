@@ -17,6 +17,8 @@ Written by `pipeline/sixcity/fetch_art.py`. Everything not listed here is made b
 | `Textures/bark_*.jpg` | [trident_maple_bark](https://polyhaven.com/a/trident_maple_bark) | CC0 1.0 |
 | `Textures/metal_*.jpg` | [metal_plate](https://polyhaven.com/a/metal_plate) | CC0 1.0 |
 | `Textures/sky.hdr` | [kloofendal_38d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) | CC0 1.0 |
+| `UI/Fonts/HankenGrotesk-*.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/hankengrotesk) | SIL Open Font License 1.1, named in the PRD |
+| `UI/Fonts/Fraunces-*.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/fraunces) | SIL Open Font License 1.1, named in the PRD |
 
 ## Data
 

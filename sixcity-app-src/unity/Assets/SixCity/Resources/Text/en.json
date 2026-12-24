@@ -1,0 +1,160 @@
+{
+ "rows": [
+  {
+   "key": "title",
+   "text": "SixCity"
+  },
+  {
+   "key": "title.sub",
+   "text": "A late-summer afternoon in Toronto"
+  },
+  {
+   "key": "skip",
+   "text": "Skip"
+  },
+  {
+   "key": "rental.head",
+   "text": "Golf carts by the day"
+  },
+  {
+   "key": "rental.body",
+   "text": "Drive any street. Fly over all of them."
+  },
+  {
+   "key": "rental.go",
+   "text": "Rent a cart"
+  },
+  {
+   "key": "tag",
+   "text": "RENTAL {0}"
+  },
+  {
+   "key": "hint.drive",
+   "text": "Follow the painted line up Bay Street. Left thumb steers, right thumb drives."
+  },
+  {
+   "key": "hint.drive.pad",
+   "text": "Follow the painted line up Bay Street."
+  },
+  {
+   "key": "hint.places",
+   "text": "Stop beside a shop to stamp your passport."
+  },
+  {
+   "key": "hint.fly",
+   "text": "Press Fly whenever you like. The rotors fold out by themselves."
+  },
+  {
+   "key": "hint.map",
+   "text": "The map shows every place you have not visited."
+  },
+  {
+   "key": "hint.arrived",
+   "text": "Nathan Phillips Square. The city is yours."
+  },
+  {
+   "key": "hint.tower",
+   "text": "You have the controls. Land on any road or painted roof."
+  },
+  {
+   "key": "card.new",
+   "text": "Stamped"
+  },
+  {
+   "key": "card.old",
+   "text": "Already in your passport"
+  },
+  {
+   "key": "card.count",
+   "text": "{0} of {1} in {2}"
+  },
+  {
+   "key": "page.full",
+   "text": "{0}: page complete"
+  },
+  {
+   "key": "fly",
+   "text": "Fly"
+  },
+  {
+   "key": "land",
+   "text": "Land"
+  },
+  {
+   "key": "landing",
+   "text": "Landing"
+  },
+  {
+   "key": "map",
+   "text": "Map"
+  },
+  {
+   "key": "passport",
+   "text": "Passport"
+  },
+  {
+   "key": "photo",
+   "text": "Photo"
+  },
+  {
+   "key": "view",
+   "text": "View"
+  },
+  {
+   "key": "reset",
+   "text": "Reset"
+  },
+  {
+   "key": "close",
+   "text": "Close"
+  },
+  {
+   "key": "settings",
+   "text": "Settings"
+  },
+  {
+   "key": "shoot",
+   "text": "Save photo"
+  },
+  {
+   "key": "saved",
+   "text": "Photo saved"
+  },
+  {
+   "key": "km",
+   "text": "km/h"
+  },
+  {
+   "key": "m",
+   "text": "m"
+  },
+  {
+   "key": "passport.sub",
+   "text": "{0} places in {1} neighbourhoods"
+  },
+  {
+   "key": "passport.page",
+   "text": "{0} of {1} stamps"
+  },
+  {
+   "key": "set.motion",
+   "text": "Reduce motion"
+  },
+  {
+   "key": "set.volume",
+   "text": "Sound"
+  },
+  {
+   "key": "set.on",
+   "text": "On"
+  },
+  {
+   "key": "set.off",
+   "text": "Off"
+  },
+  {
+   "key": "credit",
+   "text": "© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto."
+  }
+ ]
+}

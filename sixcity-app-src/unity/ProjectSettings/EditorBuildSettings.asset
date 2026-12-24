@@ -4,5 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
-  m_configObjects: {}
+  m_Scenes:
+  - enabled: 1
+    path: Assets/SixCity/Scenes/Boot.unity
+    guid: 329f8fcfb451c46639380ea708c50de1
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 0e2276a3bcb1d49a39090bdd1aa63488, type: 2}

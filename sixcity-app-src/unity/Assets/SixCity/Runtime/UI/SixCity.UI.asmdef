@@ -3,10 +3,11 @@
   "rootNamespace": "SixCity.UI",
   "references": [
     "SixCity.Core",
+    "SixCity.World",
     "SixCity.Vehicle",
     "SixCity.Places",
-    "SixCity.World",
-    "SixCity.Story"
+    "SixCity.Story",
+    "Unity.InputSystem"
   ],
   "autoReferenced": true
 }
