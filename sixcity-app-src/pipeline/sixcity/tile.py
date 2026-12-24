@@ -449,6 +449,8 @@ def streets(ctx, area, core, near, place, rng, surf):
 
 def put(place, g, kind, x, y, yaw, scale=1.0, lift=None):
     """Yaw is the compass-free map angle in radians; Unity needs degrees clockwise from north."""
+    if C.guide.distance(Point(x, y)) < 4.2:
+        return  # the first drive is always clear
     z = float(g(x, y)) + (CURB if lift is None else lift)
     place.setdefault(kind, []).append([round(x, 2), round(z, 2), round(y, 2), round((90 - math.degrees(yaw)) % 360, 1), round(scale, 2)])
 

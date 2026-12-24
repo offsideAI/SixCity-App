@@ -34,10 +34,10 @@ namespace SixCity.Editor
             Glow("light_red", new Color(.9f, .05f, .03f), 3f, .5f);
             Glow("light_amber", new Color(.16f, .08f, .01f), 0, .5f);
             Glow("light_green", new Color(.01f, .12f, .05f), 0, .5f);
-            Lit("paint_black", new Color(.02f, .021f, .024f), .92f, .2f);
+            Lit("paint_black", new Color(.045f, .047f, .052f), .88f, .45f);
             Lit("paint_white", new Color(.78f, .79f, .8f), .9f);
-            Lit("paint_grey", new Color(.2f, .21f, .225f), .9f, .5f);
-            Lit("paint_blue", new Color(.03f, .08f, .2f), .92f, .3f);
+            Lit("paint_grey", new Color(.33f, .34f, .36f), .9f, .5f);
+            Lit("paint_blue", new Color(.06f, .1f, .17f), .92f, .3f);
             Lit("paint_red", new Color(.32f, .02f, .02f), .92f, .2f);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
@@ -51,6 +51,7 @@ namespace SixCity.Editor
             Materials.Trim("bark", "bark", 1f, new Color(.8f, .77f, .72f), .2f);
             var l = Materials.Make("leaves", "SixCity/Foliage");
             l.SetTexture("_Map", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/SixCity/Art/Textures/leaves.png"));
+            l.SetColor("_Color", new Color(.74f, .68f, .7f)); l.SetColor("_Trans", new Color(.5f, .58f, .22f));
         }
 
         static Material Lit(string name, Color c, float smooth, float metal = 0)

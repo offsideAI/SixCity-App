@@ -109,6 +109,7 @@ class Model:
         ob = mesh_object(self.name, self.v, self.f, self.mats, self.m)
         me = ob.data
         me.polygons.foreach_set("use_smooth", self.s)
+        me.set_sharp_from_angle(angle=math.radians(38))
         layer = me.uv_layers.new(name="UVMap")
         for p in me.polygons:  # box projection in metres
             n = p.normal

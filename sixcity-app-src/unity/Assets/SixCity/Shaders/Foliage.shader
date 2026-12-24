@@ -4,7 +4,7 @@ Shader "SixCity/Foliage"
     {
         _Map ("Leaves", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
-        _Trans ("Translucency", Color) = (0.6,0.8,0.2,1)
+        _Trans ("Translucency", Color) = (0.5,0.6,0.2,1)
         _Wind ("Wind", Float) = 0.08
         _Cutoff ("Cutoff", Range(0,1)) = 0.4
         [HideInInspector] _Cull ("Cull", Float) = 0
@@ -64,7 +64,7 @@ Shader "SixCity/Foliage"
                 Light sun = GetMainLight(inp.shadowCoord);
                 half ao = lerp(.35, 1, i.c.r);
                 half wrap = saturate(dot(inp.normalWS, sun.direction) * .6 + .4);
-                half back = pow(saturate(dot(-inp.viewDirectionWS, sun.direction)), 3) * .8 + .25 * saturate(dot(-inp.normalWS, sun.direction));
+                half back = pow(saturate(dot(-inp.viewDirectionWS, sun.direction)), 3) * .55 + .16 * saturate(dot(-inp.normalWS, sun.direction));
                 half3 c = a * (sun.color * sun.shadowAttenuation * wrap + inp.bakedGI * ao) + a * _Trans.rgb * sun.color * back * lerp(.25, 1, sun.shadowAttenuation) * ao;
                 return half4(MixFog(c, i.fog), 1);
             }

@@ -2,7 +2,7 @@
 import hashlib, json, pickle, re, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-import pyogrio, shapely
+import pyogrio, shapely, shapely.affinity
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
 from shapely import STRtree
@@ -117,6 +117,7 @@ def buildings(osm, area):
     key = np.round(np.column_stack([shapely.get_coordinates(shapely.centroid(geo)), shapely.area(geo), mass.bldgheight.astype(float)]), 1)
     _, keep = np.unique(key, axis=0, return_index=True)
     geo, mh = shapely.make_valid(geo[keep]), mass.bldgheight.astype(float).values[keep]
+    mid = mass.buildingid.values[keep]
     tree = STRtree(geo)
     foot = np.array([r[2] for r in rows], dtype=object)
     qi, mi = tree.query(foot, predicate="intersects")
@@ -131,13 +132,14 @@ def buildings(osm, area):
     over = json.loads((DATA / "overrides.json").read_text()) if (DATA / "overrides.json").exists() else {}
     for n, (oid, t, g, parent) in enumerate(rows):
         s = slice(starts[n], starts[n + 1])
-        city = None
+        city, part = None, []
         if inter[s].sum() > 0.25 * g.area:
             # The city data overlaps itself; take the height that covers most of the footprint.
             hs = np.round(mh[mi[s]], 0)
             u, inv = np.unique(hs, return_inverse=True)
             w = np.bincount(inv, np.minimum(inter[s], g.area))
             city = float(u[np.argmax(w)]) if len(u) else None
+            part = mi[s][hs == u[np.argmax(w)]]
         lv = num(t.get("building:levels"))
         if num(t.get("height")):
             h, src = num(t["height"]), "osm"
@@ -153,11 +155,56 @@ def buildings(osm, area):
         b = dict(id=int(oid), parent=int(parent), h=round(max(h, 2.6), 1), base=round(b0, 1), src=src, geom=shapely.normalize(g.simplify(0.25)),
                  use=t.get("building", "yes"), year=int((re.search(r"\d{4}", t.get("start_date", "")) or [0])[0]), name=t.get("name", ""),
                  roof=t.get("roof:shape", ""), material=t.get("building:material", ""), seed=seed(oid, round(g.centroid.x), round(g.centroid.y)))
+        if src == "city":
+            b["complex"], b["levels"] = str(mid[part[0]]), lv
+            b["shapes"] = [geo[i] for i in part if 450 < shapely.area(geo[i]) < 2600] if h > 40 and g.area > 3400 else []
+        elif len(part):
+            b["complex"] = str(mid[part[0]])
         b["style"] = style(b)
         b.update(over.get(str(oid), {}))
         if not b.get("skip"):
             out.append(b)
-    return out
+    return podiums(out)
+
+
+def podiums(blds):
+    """The city model gives every part of a complex the height of its tallest tower. Only tower-sized parts keep it."""
+    groups, extra, low = {}, [], 0
+    for b in blds:
+        if b.get("complex"):
+            groups.setdefault(b["complex"], []).append(b)
+    for g in groups.values():
+        mine = [b for b in g if b["src"] == "city" and b["h"] > 40]
+        if not mine:
+            continue
+        top = max(b["h"] for b in mine)
+        known = any(b["src"] == "osm" and b["h"] > 0.75 * top for b in g)
+        towers = [b for b in mine if 350 < b["geom"].area < 3400] if not known else []
+        for b in mine:
+            if any(b is t for t in towers) or len(g) == 1 and b["geom"].area < 3400:
+                continue
+            full, b["src"] = b["h"], "podium"
+            b["h"] = round(min(b["levels"] * 4.0 + 1, full) if b["levels"] and b["levels"] < 12 else 13.0 + b["seed"] % 9, 1)
+            low += 1
+            if not known and not towers and b["geom"].area > 3400:
+                # Only the podium is outlined: stand the tower where the city model has a tower-sized part.
+                inside = [q for q in b["shapes"] if q.geom_type == "Polygon" and q.intersection(b["geom"]).area > 0.85 * q.area and 4 * np.pi * q.area / q.length ** 2 > 0.45]
+                t = max(inside, key=lambda q: q.area) if inside else b["geom"].minimum_rotated_rectangle
+                if not inside:
+                    k = (1300 / t.area) ** 0.5
+                    c = b["geom"].representative_point()
+                    t = shapely.affinity.translate(shapely.affinity.scale(t, k, k), c.x - t.centroid.x, c.y - t.centroid.y)
+                n = {**b, "geom": shapely.normalize(shapely.geometry.Polygon(t.exterior).simplify(0.3)), "h": full, "base": b["h"] - 0.6, "id": b["id"] * 10 + 7, "src": "city", "seed": seed(b["id"], "tower")}
+                n["style"] = style(n)
+                extra.append(n)
+                towers.append(n)
+        for b in mine:
+            b["style"] = style(b)
+    for b in blds + extra:
+        for k in ("shapes", "complex", "levels"):
+            b.pop(k, None)
+    print("PODIUM_REPORT lowered", low, "towers added", len(extra))
+    return blds + extra
 
 
 def style(b):
@@ -187,7 +234,7 @@ def style(b):
     return "brick" if r < 62 else "limestone" if core and r < 80 else "slab" if r < 88 else "condo"
 
 
-def places(osm, area, blds):
+def places(osm, area, blds, road):
     """Generic names for businesses, real names for parks and public landmarks, nothing sensitive."""
     out, seen = [], set()
     for oid, t, g in osm["nodes"] + osm["areas"]:
@@ -221,19 +268,50 @@ def places(osm, area, blds):
         seen.add(key)
         out.append(dict(id=int(oid), name=name, kind=kind.replace("_", " "), public=public, x=p.x, y=p.y,
                         street=t.get("addr:street", ""), number=t.get("addr:housenumber", "")))
-    tree = STRtree([b["geom"].exterior for b in blds])
-    pts = shapely.points([p["x"] for p in out], [p["y"] for p in out])
-    near = tree.nearest(pts)
-    for p, pt, i in zip(out, pts, near):
-        e = blds[i]["geom"].exterior
-        d = e.distance(pt)
-        if not p["public"] and d < 40:
-            s = e.project(pt)
-            q, a, b = e.interpolate(s), e.interpolate(max(s - 0.5, 0)), e.interpolate(min(s + 0.5, e.length))
-            tx, ty = b.x - a.x, b.y - a.y
-            L = max((tx * tx + ty * ty) ** 0.5, 1e-6)
-            p.update(sx=q.x, sy=q.y, nx=ty / L, ny=-tx / L, building=blds[i]["id"])
+    frontages([p for p in out if not p["public"]], blds, road)
     return out
+
+
+def frontages(places, blds, road):
+    """Give each business the nearest stretch of its building's wall that faces a street and is not hidden by a neighbour."""
+    poly = np.array([b["geom"] for b in blds], dtype=object)
+    bt, rt = STRtree(poly), STRtree(road)
+    near = bt.nearest(shapely.points([p["x"] for p in places], [p["y"] for p in places]))
+    spots, nrm = {}, {}
+    for i in set(near.tolist()):
+        xy = shapely.get_coordinates(shapely.geometry.polygon.orient(poly[i]).exterior)
+        q, n = [], []
+        for a, b in zip(xy, xy[1:]):
+            L = np.hypot(*(b - a))
+            if L < 3.2:
+                continue
+            k = max(int(L / 2.5), 1)
+            t = (1.6 + (L - 3.2) * (np.arange(k) + .5) / k) / L
+            q.append(a + np.outer(t, b - a))
+            n.append(np.tile([(b - a)[1] / L, -(b - a)[0] / L], (k, 1)))
+        if q:
+            spots[i], nrm[i] = np.concatenate(q), np.concatenate(n)
+    ids = list(spots)
+    P, N = np.concatenate([spots[i] for i in ids]), np.concatenate([nrm[i] for i in ids])
+    hidden, street = np.zeros(len(P), bool), np.zeros(len(P), bool)
+    hidden[bt.query(shapely.points(P + N * 1.2), predicate="intersects")[0]] = True
+    rays = shapely.linestrings(np.stack([P + N * .5, P + N * 20], 1))
+    street[rt.query(rays, predicate="intersects")[0]] = True
+    ok, at, k = ~hidden & street, {}, 0
+    for i in ids:
+        at[i] = slice(k, k + len(spots[i]))
+        k += len(spots[i])
+    placed = 0
+    for p, i in zip(places, near):
+        if i not in at or not ok[at[i]].any():
+            continue
+        q, n = P[at[i]][ok[at[i]]], N[at[i]][ok[at[i]]]
+        d = np.hypot(q[:, 0] - p["x"], q[:, 1] - p["y"])
+        j = int(d.argmin())
+        if d[j] < 60:
+            p.update(sx=float(q[j, 0]), sy=float(q[j, 1]), nx=float(n[j, 0]), ny=float(n[j, 1]), building=blds[i]["id"])
+            placed += 1
+    print("SIGN_REPORT street-facing", placed, "of", len(places))
 
 
 def roads(osm):
@@ -273,14 +351,15 @@ def main():
         elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
             water += polygons(g)
     xy = shapely.get_coordinates(tr.geometry.values)
+    road = [(k, p) for k, g in zip(edge.SUBTYPE_DESC, edge.geometry.values) for p in polygons(shapely.force_2d(g))]
     city = dict(
-        buildings=blds, roads=rd, tracks=tracks, rail=rail, places=places(osm, area, blds),
-        road_area=[(k, p) for k, g in zip(edge.SUBTYPE_DESC, edge.geometry.values) for p in polygons(shapely.force_2d(g))],
+        buildings=blds, roads=rd, tracks=tracks, rail=rail, places=places(osm, area, blds, [p for _, p in road]),
+        road_area=road,
         walk_area=[p for g in walk.geometry.values for p in polygons(shapely.force_2d(g))],
         green=green, water=water, trees=np.column_stack([xy, np.nan_to_num(tr.DERIVED_HE.astype(float).values, nan=7)]).astype("f4"),
         bikes=shapely.get_coordinates(bikes.geometry.values).astype("f4"))
     pickle.dump(city, open(BUILD / "city.pkl", "wb"))
-    src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "levels", "estimate")}
+    src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "podium", "levels", "estimate", "override")}
     st = {s: sum(b["style"] == s for b in blds) for s in ("glass", "slab", "brick", "victorian", "limestone", "condo")}
     print("CITY_REPORT", {k: len(v) for k, v in city.items()}, "heights", src, "styles", st, f"{time.time() - t0:.0f}s")
 

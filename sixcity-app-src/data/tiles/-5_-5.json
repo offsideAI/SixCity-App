@@ -1,1 +1,1 @@
-{"version":1,"x":-5,"y":-5,"buildings":7,"heights":{"city":3,"osm":4},"water":0.785,"triangles":{"near":1885,"far":366,"ground_collider":671,"building_collider":246},"props":[{"kind":"tree1","items":[[-1246.83,0.77,-1226.93,260.0,13.48]]}],"places":[]}
+{"version":1,"x":-5,"y":-5,"buildings":7,"heights":{"city":1,"osm":4,"podium":2},"water":0.785,"triangles":{"near":2251,"far":372,"ground_collider":671,"building_collider":252},"props":[{"kind":"tree1","items":[[-1246.83,0.77,-1226.93,260.0,13.48]]}],"places":[]}

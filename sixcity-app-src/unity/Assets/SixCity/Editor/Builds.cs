@@ -23,6 +23,10 @@ namespace SixCity.Editor
                 EditorApplication.Exit(3);
                 return;
             }
+            // The tiles are addressable content and are built for this platform first.
+            UnityEditor.AddressableAssets.Settings.AddressableAssetSettings.BuildPlayerContent(out var content);
+            if (!string.IsNullOrEmpty(content.Error)) { Debug.LogError($"BUILD_CONTENT_FAILED {content.Error}"); EditorApplication.Exit(1); return; }
+            Debug.Log($"BUILD_CONTENT_OK {content.Duration:F0}s bundles={content.FileRegistry.GetFilePaths().Count(p => p.EndsWith(".bundle"))} MB={content.FileRegistry.GetFilePaths().Where(System.IO.File.Exists).Sum(p => new System.IO.FileInfo(p).Length) / 1e6:F0}");
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) scenes = new[] { $"{ProjectSetup.Scenes}/QA_Toolchain.unity" };
             var dev = Environment.GetCommandLineArgs().Contains("-release") ? BuildOptions.None : BuildOptions.Development;

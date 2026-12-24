@@ -54,7 +54,7 @@ Material:
     m_Colors:
     - _Frame: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _Glass: {r: 0.6, g: 0.66, b: 0.66, a: 1}
-    - _TintA: {r: 0.7, g: 0.67550004, b: 0.651, a: 1}
-    - _TintB: {r: 1, g: 0.979, b: 0.958, a: 1}
+    - _TintA: {r: 0.651, g: 0.67550004, b: 0.73563004, a: 1}
+    - _TintB: {r: 0.93, g: 0.979, b: 1.08254, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

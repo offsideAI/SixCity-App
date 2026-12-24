@@ -121,17 +121,32 @@
    "fov": 60
   },
   {
-   "name": "old_town",
+   "name": "sign_close",
    "scene": "QA_KingBay",
    "pos": [
-    420,
-    9,
-    440
+    66,
+    9.2,
+    338
    ],
    "look": [
-    330,
+    61,
+    11,
+    352
+   ],
+   "fov": 55
+  },
+  {
+   "name": "yonge",
+   "scene": "QA_KingBay",
+   "pos": [
+    196,
+    9,
+    470
+   ],
+   "look": [
+    100,
     12,
-    300
+    800
    ],
    "fov": 60
   }

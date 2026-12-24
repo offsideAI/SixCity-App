@@ -33,8 +33,11 @@ Shader "SixCity/Sky"
                 half3 c = SAMPLE_TEXTURE2D_LOD(_Tex, sampler_Tex, uv, 0).rgb;
                 // The sun itself is a light, so its disc is limited here to avoid counting it twice.
                 c = min(c, _Max);
+                c /= 1 + .16 * dot(c, half3(.21, .72, .07));
                 c = lerp(dot(c, half3(.21, .72, .07)).xxx, c, .8) * _Exposure;
-                c = lerp(c, _Ground.rgb, smoothstep(0, -.06, d.y));
+                half3 haze = half3(.62, .70, .78);
+                c = lerp(c, haze, .55 * smoothstep(.10, 0, d.y));
+                c = lerp(c, lerp(haze, _Ground.rgb, smoothstep(-.03, -.4, d.y)), smoothstep(0, -.012, d.y));
                 return half4(c, 1);
             }
             ENDHLSL

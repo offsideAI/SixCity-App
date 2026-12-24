@@ -23,17 +23,17 @@ namespace SixCity.Editor
             Ground("ground", "sidewalk", 6f, new Color(.84f, .88f, .92f), .5f, smooth: .5f);
             Ground("grass", "grass", 3.2f, new Color(.52f, .78f, .34f), .6f, smooth: .25f);
             Ground("deck", "stone", 6f, new Color(.72f, .72f, .7f), .5f, smooth: .3f);
-            Ground("roof", "roof", 5f, new Color(.72f, .7f, .68f), .7f, smooth: .3f);
+            Ground("roof", "roof", 5f, new Color(.6f, .66f, .74f), .7f, smooth: .3f);
             Trim("curb", "stone", 2f, new Color(.86f, .85f, .82f), .3f);
             Trim("trim_stone", "stone", 3f, new Color(.92f, .9f, .85f), .35f);
             Trim("trim_metal", "metal", 2.5f, new Color(.42f, .43f, .45f), .45f, .55f);
             Trim("roof_shingle", "roof", 1.6f, new Color(.36f, .33f, .32f), .2f);
-            Trim("rail", "stone", 2f, new Color(.62f, .62f, .63f), .95f, .85f);
+            Trim("rail", "stone", 2f, new Color(.42f, .47f, .55f), .95f, .85f);
             Trim("rail_gap", "asphalt", 2f, new Color(.08f, .08f, .08f), .1f);
             Trim("wire", "metal", 2f, new Color(.03f, .03f, .035f), .2f).SetFloat("_Cull", 0);
             var paint = Trim("paint", "asphalt", 1.2f, new Color(2.6f, 2.6f, 2.55f), .35f);
-            paint.SetFloat("_VertexTint", 1); paint.SetFloat("_Bias", -1); paint.SetFloat("_Macro", .5f);
-            foreach (var n in new[] { "rail", "rail_gap" }) Get(n).SetFloat("_Bias", -1);
+            paint.SetFloat("_VertexTint", 1); paint.SetFloat("_Bias", -6); paint.SetFloat("_Macro", .5f);
+            foreach (var n in new[] { "rail", "rail_gap" }) Get(n).SetFloat("_Bias", -4);
 
             Facade("glass", "granite", 2.4f, .34f, .45f, .5f, .5f, bay: 1.5f, floor: 3.9f, w: .97f, sill: 0, head: 0, depth: .05f, panes: 1, mullion: .035f,
                 glass: new Color(.62f, .67f, .69f), reflect: .3f, spandrel: .24f, frame: new Color(.16f, .17f, .18f));
@@ -93,10 +93,12 @@ namespace SixCity.Editor
         {
             var m = Make(name, "SixCity/Surface");
             m.SetTexture("_Map", T(tex + "_d")); m.SetTexture("_MapN", T(tex + "_n")); m.SetTexture("_MapM", T(tex + "_m"));
-            m.SetColor("_Color", c); m.SetFloat("_Scale", scale); m.SetFloat("_Smooth", smooth); m.SetFloat("_Metal", metal);
+            m.SetColor("_Color", tex == "stone" ? c * Cool : c); m.SetFloat("_Scale", scale); m.SetFloat("_Smooth", smooth); m.SetFloat("_Metal", metal);
             m.SetFloat("_World", 0); m.SetFloat("_Macro", .25f); m.SetFloat("_Mix2", 0);
             return m;
         }
+
+        static readonly Color Cool = new(.93f, 1f, 1.13f);
 
         static void Facade(string name, string tex, float scale, float a, float b, float warm, float smooth, float bay, float floor, float w, float sill, float head, float depth,
             float panes, float mullion, Color glass, float reflect, float spandrel, Color frame, float joints = 0)
@@ -104,7 +106,8 @@ namespace SixCity.Editor
             var m = Make("facade_" + name, "SixCity/Facade");
             m.SetTexture("_Wall", T(tex + "_d")); m.SetTexture("_WallN", T(tex + "_n")); m.SetTexture("_WallM", T(tex + "_m"));
             m.SetFloat("_WallScale", scale);
-            m.SetColor("_TintA", new Color(a, a * Mathf.Lerp(warm, 1, .5f), a * warm)); m.SetColor("_TintB", new Color(b, b * Mathf.Lerp(warm, 1, .7f), b * Mathf.Lerp(warm, 1, .4f)));
+            var cool = tex == "stone" ? Cool : Color.white;
+            m.SetColor("_TintA", new Color(a, a * Mathf.Lerp(warm, 1, .5f), a * warm) * cool); m.SetColor("_TintB", new Color(b, b * Mathf.Lerp(warm, 1, .7f), b * Mathf.Lerp(warm, 1, .4f)) * cool);
             m.SetFloat("_WallSmooth", smooth); m.SetFloat("_Bay", bay); m.SetFloat("_Floor", floor); m.SetFloat("_WinW", w); m.SetFloat("_Sill", sill); m.SetFloat("_Head", head);
             m.SetFloat("_Depth", depth); m.SetFloat("_Panes", panes); m.SetFloat("_Mullion", mullion); m.SetColor("_Glass", glass); m.SetFloat("_Reflect", reflect);
             m.SetFloat("_Spandrel", spandrel); m.SetColor("_Frame", frame); m.SetFloat("_Joints", joints);
