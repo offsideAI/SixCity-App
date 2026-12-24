@@ -74,6 +74,8 @@ namespace SixCity.Editor
             Transparent(g, new Color(.55f, .68f, .7f, .32f), .95f);
             var water = Make("water", "SixCity/Water");
             EditorUtility.SetDirty(water);
+            var pond = Make("pond", "SixCity/Water");
+            pond.SetFloat("_Pond", 1); pond.SetColor("_Deep", new Color(.05f, .085f, .08f)); pond.SetColor("_Shallow", new Color(.08f, .13f, .115f));
             AssetDatabase.SaveAssets();
         }
 

@@ -24,15 +24,15 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | Epic | Status | Tasks completed | What is left |
 | --- | --- | --- | --- |
 | M0 Toolchain | ⛔ | 9 of 14 | Apple modules, signing and the first device runs |
-| M1 Photoreal block | 🔨 | 15 of 23 | Better cars and reflections, motion blur, device light comparison, approval |
+| M1 Photoreal block | 🔨 | 17 of 23 | Light seam test, patios and hydro poles, device light comparison, 60 fps on iPad, approval |
 | M2 Slice data | 🔨 | 8 of 10 | The height gate was missed; 20-building photo check |
-| M3 Slice tiles | 🔨 | 6 of 11 | Roof detail, side-by-side check |
+| M3 Slice tiles | 🔨 | 7 of 11 | Roof detail, side-by-side check |
 | M4 Drive | 🔨 | 7 of 12 | Touch by hand, frame rate on iPhone and iPad |
 | M5 Game | 🔨 | 15 of 21 | Sound, iCloud sync, TestFlight |
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 0 of 11 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| **Total** | | **64 of 127** | |
+| **Total** | | **67 of 127** | |
 
 ## What OffsideAI needs to do now
 
@@ -90,25 +90,25 @@ King and Bay at final quality, approved by OffsideAI before it sets the bar for 
 - ✅ **M1.2.3** Curbs, lane paint, crossings and streetcar tracks
 - 🔀 **M1.2.4** Cracks, patches, manholes and stains (drawn by the road shader, not decals)
 
-### 🔨 Story M1.3: Facades and glass
+### ✅ Story M1.3: Facades and glass
 
 - 🔀 **M1.3.1** Building styles with window depth (one shader, not about 40 modelled modules)
 - ✅ **M1.3.2** Rooms visible behind windows
 - ✅ **M1.3.3** Blinds, lamps and room depth vary from window to window
-- 🚧 **M1.3.4** Reflection probe on each block
+- 🔀 **M1.3.4** Glass, car paint and water reflect the real buildings around them (traced through a map in each tile, not probes)
 
 ### 🔨 Story M1.4: Trees, props and cars
 
 - ✅ **M1.4.1** Five tree models with wind
 - ✅ **M1.4.2** Lamps, signals, wires, benches, bins, planters, hydrants and bike rings
-- 🔨 **M1.4.3** Parked cars (five models with pillars, trim, lights and clear coat; still not photoreal)
+- ✅ **M1.4.3** Parked cars: sedan, hatchback, SUV, minivan and pickup, modelled in Blender, in typical paint colours
 - 🚧 **M1.4.4** Patios and hydro poles
 
 ### 🔨 Story M1.5: Light and grading
 
 - ✅ **M1.5.1** Late-afternoon sun, sky, haze and soft shadows
 - ✅ **M1.5.2** Exposure, colour, bloom and vignette (were silently switched off until 24 December)
-- 🚧 **M1.5.3** Mild motion blur
+- 🧪 **M1.5.3** Mild motion blur, off on Vision Pro (needs a look on a phone)
 - 🔨 **M1.5.4** Baked light: our own grid in every tile, not Unity probes; memory and seam test still to do
 - 🚧 **M1.5.5** Surface Cache GI, compared with baked probes on iPhone and iPad
 
@@ -153,7 +153,7 @@ Data turned into streamed Unity tiles. All 524 tiles of the full map are built, 
 - 🔀 **M3.1.1** Roads, ground, buildings and roofs (written from Python, not Blender)
 - ✅ **M3.1.2** Sloped, domed and copper roofs
 - 🚧 **M3.1.3** Roof detail such as vents and plant rooms
-- 🚧 **M3.1.4** Better pond water
+- ✅ **M3.1.4** Ponds with real water and reflections
 
 ### ✅ Story M3.2: Unity import
 

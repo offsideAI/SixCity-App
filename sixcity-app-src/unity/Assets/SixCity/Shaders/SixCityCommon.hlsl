@@ -23,7 +23,7 @@ half3 SixAmbient(float3 ws, half3 n, out half open)
     // Without a grid (distant tiles): streets get darker and greyer towards the ground.
     half up = saturate(.35 + ws.y / 130);
     open = lerp(.45, 1, up);
-    half3 plain = lerp(dot(sky, half3(.3, .5, .2)) * half3(1.02, 1, .96), sky, up) * lerp(.6, 1, up);
+    half3 plain = lerp(dot(sky, half3(.3, .5, .2)) * half3(1.02, 1, .96), sky, up) * lerp(.6, 1, up) * 1.35;
     if (_SixLightOn < .5) return plain;
     float3 p = ws + n * 2.4;
     float2 cell = floor(p.xz / 250), slot = cell - 8 * floor(cell / 8);
@@ -34,8 +34,75 @@ half3 SixAmbient(float3 ws, half3 n, out half open)
     half3 mean = SAMPLE_TEXTURE3D_LOD(_SixSky, sampler_SixSky, at, 0).rgb;
     half4 d = SAMPLE_TEXTURE3D_LOD(_SixDir, sampler_SixSky, at, 0);
     open = saturate(d.w);
-    return mean * max(1 + 2 * dot(d.xyz, n), .08) * 1.9;
+    return mean * max(1 + 2 * dot(d.xyz, n), .08) * 2.4;
 }
+
+// Reflections of the real street: rays are traced through a map of roof heights round the player. See LightBaker.Roofs.
+TEXTURE2D(_SixRoofs); half4 _SixPalette[16]; float _SixRaySteps;
+
+half4 SixRoof(float2 xz) { float2 c = floor(xz * .5); return LOAD_TEXTURE2D_LOD(_SixRoofs, int2(c - 1000 * floor(c / 1000)), 0); }
+
+// The map repeats every 8 tiles, so a cell only counts if its tile is the one that is loaded there.
+bool SixOwned(float2 xz) { float2 c = floor(xz / 250); return all(LOAD_TEXTURE2D_LOD(_SixOwner, int2(c - 8 * floor(c / 8) + .5), 0).xy == c); }
+
+// base: height of the ground nearby. blur: 0 for a mirror, 1 for a soft smear.
+half3 SixReflect(float3 ws, half3 n, half3 r, float base, half blur, float2 suv)
+{
+    half3 sky = GlossyEnvironmentReflection(half3(r.x, max(r.y, .02), r.z), ws, lerp(.03, .5, blur), 1, suv);
+    sky /= 1 + .35 * dot(sky, half3(.21, .72, .07)); // keeps bright cloud from burning out in glass
+    if (_SixLightOn < .5 || !SixOwned(ws.xz)) return sky;
+    float3 o = ws + n * 2.6; float flat1 = max(length(r.xz), .05);
+    float down = r.y < -.004 ? max(o.y - base, 0) / -r.y : 1e5;
+    float reach = min(down, 420), t = .5, last = 0; bool hit = false; half4 m = 0;
+    int steps = _SixRaySteps > 0 ? (int)_SixRaySteps : 40;
+    [loop] for (int k = 0; k < steps && t < reach; k++)
+    {
+        float3 p = o + r * t; m = SixRoof(p.xz);
+        float h = m.r * m.r * 400, over = p.y - base - h;
+        if (h > 0 && over < 0 && t > 2)
+        {
+            if (!SixOwned(p.xz)) return sky;
+            hit = true; break;
+        }
+        last = t;
+        // Between buildings the map says how far is clear. Above a roof, move on by how high we are.
+        t += max(m.g * 63.75, h > 0 ? 2 + over * .3 : 1.2) / flat1;
+    }
+    Light sun = GetMainLight();
+    half open;
+    if (!hit)
+    {
+        if (down > 420) return sky;
+        float3 p = o + r * down;
+        half3 e = SixAmbient(p + float3(0, .5, 0), half3(0, 1, 0), open) + sun.color * saturate(sun.direction.y) * MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
+        return min(lerp(e * half3(.2, .197, .19) * lerp(1, .9 + .2 * Noise(p.xz * .6), 1 - blur), sky, saturate(down / 300 - .4)), 1.1);
+    }
+    for (int j = 0; j < 4; j++)
+    {
+        float mid = (last + t) * .5; float3 p = o + r * mid; half4 q = SixRoof(p.xz); float h = q.r * q.r * 400;
+        if (h > 0 && p.y - base < h) { t = mid; m = q; } else last = mid;
+    }
+    float3 p = o + r * t;
+    float a = m.a * HALF_PI; half2 u = half2(cos(a), sin(a)), v = half2(-u.y, u.x);
+    // The ray came in through whichever wall has open air just outside it.
+    half2 nu = -sign(dot(r.xz, u)) * u, nv = -sign(dot(r.xz, v)) * v;
+    half4 su = SixRoof(p.xz + nu * 3), sv = SixRoof(p.xz + nv * 3);
+    bool freeU = su.r * su.r * 400 < p.y - base, freeV = sv.r * sv.r * 400 < p.y - base;
+    half2 w = freeU == freeV ? (abs(dot(r.xz, u)) > abs(dot(r.xz, v)) ? nu : nv) : freeU ? nu : nv;
+    half3 wn = half3(w.x, 0, w.y);
+    uint id = (uint)(m.b * 255 + .5); half4 wall = _SixPalette[id >> 4]; half3 alb = wall.rgb * lerp(.8, 1.2, (id & 15) / 15.0);
+    half3 amb = SixAmbient(p, wn, open);
+    half3 c = alb * (amb + sun.color * saturate(dot(wn, sun.direction)) * MainLightRealtimeShadow(TransformWorldToShadowCoord(p + wn * .5)));
+    // Rows of windows, fading to their average with distance.
+    float s = dot(p.xz, float2(-w.y, w.x)), y = p.y - base; float2 g = float2(s / 3, y / 3.8), px = max(fwidth(g), 1e-3);
+    float2 f = abs(frac(g) - .5), wide = float2(.24 + .22 * wall.a, .2 + .14 * wall.a);
+    half sharp = saturate(1.5 - 2 * max(px.x, px.y)) * (1 - blur);
+    half win = lerp(4 * wide.x * wide.y, saturate((wide.x - f.x) / px.x + .5) * saturate((wide.y - f.y) / px.y + .5), sharp);
+    half3 pane = lerp(half3(.03, .035, .04), .25 + .3 * wall.a, open * .5) * lerp(amb, sky, .5) * lerp(1, .6 + .8 * Hash1(floor(g) + id), sharp);
+    return min(lerp(c, pane, win * .85), 1.1);
+}
+
+float SixGround(float3 ws) { return SAMPLE_TEXTURE2D_LOD(_SixGround, sampler_SixGround, ws.xz / 2000, 0).r; }
 
 InputData SixInput(float3 positionWS, float4 positionCS, half3 normalWS, half fog)
 {

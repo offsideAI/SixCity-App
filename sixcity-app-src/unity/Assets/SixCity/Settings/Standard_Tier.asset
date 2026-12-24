@@ -20,3 +20,4 @@ MonoBehaviour:
   moduleDistance: 170
   treeDistance: 420
   cinematicCamera: 1
+  raySteps: 20

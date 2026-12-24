@@ -114,3 +114,19 @@ def test_sound_is_saved_as_mono_wav(tmp_path, monkeypatch):
     sounds.save("horn", tone)
     with wave.open(str(tmp_path / "horn.wav")) as w:
         assert w.getnchannels() == 1 and w.getframerate() == 48000 and abs(w.getnframes() / 48000 - 1) < 0.05
+
+
+def test_reflection_colours_match_the_styles():
+    """Unity's palette is indexed by the order of FLOOR; a new style without a colour would reflect as plain grey."""
+    from pipeline.sixcity.tile import FLOOR
+    src = (ROOT / "unity/Assets/SixCity/Runtime/World/LightGrid.cs").read_text()
+    block = src[src.index("palette ="):src.index("};", src.index("palette ="))]
+    assert block.count("new(") == 16 and block.count("new(.5f, .5f, .5f, .3f)") == 15 - len(FLOOR)
+
+
+def test_ponds_have_water():
+    """Ponds above lake level were once holes that showed the lake far below."""
+    for name in ("-1_3", "4_17"):
+        mats = (ROOT / f"data/build/tiles/{name}_near.mats")
+        if mats.exists():
+            assert "pond" in mats.read_text().split(",")

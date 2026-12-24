@@ -38,7 +38,7 @@ namespace SixCity.Tests
             var tiles = System.IO.Directory.GetFiles("../data/build/tiles", "*.tile");
             Assert.Greater(tiles.Length, 500);
             foreach (var n in tiles)
-                foreach (var part in new[] { "sky", "dir", "ground" })
+                foreach (var part in new[] { "sky", "dir", "ground", "roofs" })
                     Assert.IsTrue(System.IO.File.Exists($"Assets/Generated/Tiles/{System.IO.Path.GetFileNameWithoutExtension(n)}_{part}.asset"), $"{n} has no {part}");
         }
     }

@@ -15,7 +15,7 @@ namespace SixCity.World
         public PropLibrary library;
         public PropGroup[] props = Array.Empty<PropGroup>();
         public Texture3D sky, dir;   // baked light, see LightGrid
-        public Texture2D ground;
+        public Texture2D ground, roofs;
 
         void OnEnable() { PropRenderer.Add(this); LightGrid.Add(this); }
         void OnDisable() { PropRenderer.Remove(this); LightGrid.Remove(this); }

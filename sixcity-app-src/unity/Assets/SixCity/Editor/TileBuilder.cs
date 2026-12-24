@@ -101,7 +101,7 @@ namespace SixCity.Editor
             Collider(root, name, "building_collider", "Building");
             var tile = root.AddComponent<Tile>();
             tile.x = info.x; tile.y = info.y; tile.library = lib;
-            tile.sky = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_sky.asset"); tile.dir = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_dir.asset"); tile.ground = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Out}/{name}_ground.asset");
+            tile.sky = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_sky.asset"); tile.dir = AssetDatabase.LoadAssetAtPath<Texture3D>($"{Out}/{name}_dir.asset"); tile.ground = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Out}/{name}_ground.asset"); tile.roofs = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Out}/{name}_roofs.asset");
             var o = root.transform.position;
             tile.props = info.props.Select(r => new PropGroup
             {

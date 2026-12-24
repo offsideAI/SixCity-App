@@ -31,15 +31,13 @@ namespace SixCity.Editor
             Lit("prop_leaf", new Color(.1f, .2f, .05f), .25f);
             Glow("prop_headlight", new Color(.8f, .82f, .85f), .1f, .9f);
             Glow("prop_lens", new Color(.8f, .8f, .75f), .1f, .6f);
-            Glow("prop_taillight", new Color(.35f, .01f, .01f), .25f, .85f);
+            Glow("prop_taillight", new Color(.35f, .01f, .01f), .25f, .85f); Materials.Get("prop_taillight").SetFloat("_Coat", 1);
             Glow("light_red", new Color(.9f, .05f, .03f), 3f, .5f);
             Glow("light_amber", new Color(.16f, .08f, .01f), 0, .5f);
             Glow("light_green", new Color(.01f, .12f, .05f), 0, .5f);
-            Lit("paint_black", new Color(.02f, .021f, .024f), .5f, .3f).SetFloat("_Coat", 1);
-            Lit("paint_white", new Color(.78f, .79f, .8f), .45f, 0).SetFloat("_Coat", 1);
-            Lit("paint_grey", new Color(.15f, .16f, .17f), .55f, .6f).SetFloat("_Coat", 1);
-            Lit("paint_blue", new Color(.42f, .44f, .46f), .58f, .7f).SetFloat("_Coat", 1);
-            Lit("paint_red", new Color(.3f, .015f, .018f), .5f, .2f).SetFloat("_Coat", 1);
+            var paint = Lit("paint_car", Color.white, .5f, .35f); // the shader picks each car's colour
+            paint.SetFloat("_Coat", 1); paint.SetFloat("_Palette", 1);
+            Lit("prop_lamp", new Color(.3f, .32f, .34f), .85f, .5f).SetFloat("_Coat", 1);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
             Lit("skin", new Color(.5f, .32f, .23f), .35f);
@@ -58,7 +56,7 @@ namespace SixCity.Editor
         static Material Lit(string name, Color c, float smooth, float metal = 0)
         {
             var m = Materials.Make(name, "SixCity/Prop");
-            m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal); m.SetFloat("_Coat", 0);
+            m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal); m.SetFloat("_Coat", 0); m.SetFloat("_Palette", 0);
             return m;
         }
 
@@ -91,7 +89,7 @@ namespace SixCity.Editor
                 var root = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
                 root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 var tree = Trees.ContainsKey(name);
-                var reach = tree ? new[] { 45f, 130f, 650f } : name.StartsWith("car") || name.StartsWith("tram") ? new[] { 35f, 110f, 420f } : new[] { 25f, 70f, 230f };
+                var reach = tree ? new[] { 45f, 130f, 650f } : name.StartsWith("car") ? new[] { 20f, 75f, 420f } : name.StartsWith("tram") ? new[] { 35f, 110f, 420f } : new[] { 25f, 70f, 230f };
                 var lods = new List<PropLibrary.Lod>();
                 foreach (var f in root.GetComponentsInChildren<MeshFilter>(true).OrderBy(f => f.name))
                 {

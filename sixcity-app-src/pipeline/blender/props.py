@@ -1,4 +1,4 @@
-"""Street furniture, parked cars, the streetcar and a walker. Usage: blender -b -P props.py -- <out folder> [names]"""
+"""Street furniture, the streetcar and a walker. Usage: blender -b -P props.py -- <out folder> [names]"""
 import math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from common import Model, export, lathe, lod, reset, tube
@@ -98,101 +98,6 @@ def wheel(m, x, y, r, w=.21):
         m.box((x + s * .085, y + math.cos(a) * r * .34, r + math.sin(a) * r * .34), (.03, r * .16, r * .5), "prop_rim", .01, (a - math.pi / 2, 0, 0))
 
 
-def car(paint, L, W, H, kind):
-    """Lofted body: a ring of points at each station from tail to nose."""
-    m = Model("car")
-    belt = {"sedan": .93, "hatch": .98, "suv": 1.1, "van": 1.12, "wagon": .95}[kind]
-    # station: y share, belt height share, roof height share (of H; 0 means no cabin), width share
-    st = {"sedan": [(0, .72, 0, .84), (.03, .95, 0, .95), (.16, 1.0, 0, 1), (.21, 1, .55, 1), (.33, 1, .97, 1), (.5, 1, 1, 1), (.6, 1, .97, 1), (.73, .98, .5, 1), (.78, .96, 0, 1), (.93, .86, 0, .98), (.985, .74, 0, .9), (1, .6, 0, .78)],
-          "hatch": [(0, .8, 0, .9), (.02, 1, .5, .95), (.09, 1, .93, .98), (.3, 1, 1, 1), (.52, 1, .98, 1), (.62, 1, .92, 1), (.76, .98, .4, 1), (.8, .95, 0, 1), (.93, .85, 0, .97), (.985, .72, 0, .9), (1, .58, 0, .78)],
-          "suv": [(0, .85, 0, .92), (.015, 1, .5, .96), (.06, 1, .95, .98), (.3, 1, 1, 1), (.55, 1, .985, 1), (.62, 1, .93, 1), (.74, .98, .45, 1), (.78, .96, 0, 1), (.94, .88, 0, .98), (.985, .78, 0, .92), (1, .62, 0, .82)],
-          "van": [(0, .9, 0, .95), (.01, 1, .6, .98), (.03, 1, .97, .99), (.4, 1, 1, 1), (.7, 1, .97, 1), (.75, 1, .9, 1), (.88, .96, .3, .99), (.9, .92, 0, .99), (.96, .82, 0, .97), (.99, .7, 0, .92), (1, .58, 0, .82)],
-          "wagon": [(0, .8, 0, .9), (.015, 1, .4, .95), (.07, 1, .9, .98), (.3, 1, .98, 1), (.5, 1, 1, 1), (.61, 1, .95, 1), (.74, .98, .45, 1), (.78, .96, 0, 1), (.93, .86, 0, .98), (.985, .74, 0, .9), (1, .6, 0, .78)]}[kind]
-    fine, src = [], []  # smooth curves through the stations; each strip remembers which stations it came from
-    for i in range(len(st) - 1):
-        a, b, c, d = st[max(i - 1, 0)], st[i], st[i + 1], st[min(i + 2, len(st) - 1)]
-        steps = 3 if c[0] - b[0] > .05 else 2 if c[0] - b[0] > .02 else 1
-        for k in range(steps):
-            u, row = k / steps, [b[0] + (c[0] - b[0]) * k / steps]
-            for q in (1, 2, 3):
-                h, lo, hi = c[q] - b[q], (b[q] - a[q]) / max(b[0] - a[0], 1e-6), (d[q] - c[q]) / max(d[0] - c[0], 1e-6)
-                g = h / (c[0] - b[0])
-                m0 = 0 if i == 0 or lo * g <= 0 else 2 * lo * g / (lo + g)
-                m1 = 0 if i == len(st) - 2 or hi * g <= 0 else 2 * hi * g / (hi + g)
-                w = c[0] - b[0]
-                row.append((2 * u**3 - 3 * u**2 + 1) * b[q] + (u**3 - 2 * u**2 + u) * w * m0 + (3 * u**2 - 2 * u**3) * c[q] + (u**3 - u**2) * w * m1)
-            fine.append(tuple(row))
-            src.append(i)
-    fine.append(st[-1])
-    ring, z0 = [], .2
-    for y, b, r, w in fine:
-        hw, zb = W / 2 * w, belt * b
-        zr = max(r * H, zb + .012)
-        cabin = max((zr - zb) / (H - belt), 0)
-        rw = hw * (1 - .2 * cabin) - .02
-        lift = .1 if y in (0, 1) else 0
-        mid = z0 + (zb - z0) * .6
-        ring.append([(0, z0 + lift), (hw * .86, z0 + lift), (hw * .965, z0 + .07 + lift), (hw * .975, z0 + (zb - z0) * .3), (hw, mid), (hw * .996, mid + (zb - mid) * .45), (hw * .972, zb - .05), (hw * .95, zb),
-                     (rw, zb + (zr - zb) * .93), (rw * .93, zb + (zr - zb) * .985), (rw * .6, zr + .012 * cabin), (0, zr + .02)])
-    n, G = len(ring[0]), 7  # the side glass runs from ring point G to G + 1
-    v = [(s * p[0], (fine[i][0] - .5) * L, p[1]) for i, q in enumerate(ring) for s in (1, -1) for p in q]
-    idx = lambda i, s, k: i * 2 * n + (0 if s > 0 else n) + k
-    body, glass, cabin = [], [], []
-    for i in range(len(fine) - 1):
-        r0, r1 = st[src[i]][2], st[src[i] + 1][2]
-        if max(r0, r1) > .3:
-            cabin.append(i)
-        for s in (1, -1):
-            for k in range(n - 1):
-                q = (idx(i, s, k), idx(i + 1, s, k), idx(i + 1, s, k + 1), idx(i, s, k + 1))
-                q = q if s > 0 else q[::-1]
-                side = k == G and min(r0, r1) > .3 and not (kind == "van" and fine[i][0] < .5)
-                screen = k > G and abs(r0 - r1) > .3 and max(r0, r1) > .3
-                corner = k == G and abs(r0 - r1) > .3
-                (glass if side or screen or corner else body).append(q)
-    body += [tuple(idx(0, 1, k) for k in range(n)) + tuple(idx(0, -1, k) for k in range(n - 1, -1, -1)), tuple(idx(len(fine) - 1, -1, k) for k in range(n)) + tuple(idx(len(fine) - 1, 1, k) for k in range(n - 1, -1, -1))]
-    m.add((v, body), paint, True).add((v, glass), "prop_glass", True)
-    at = lambda i, k: ((fine[i][0] - .5) * L, *ring[i][k])
-    span = range(cabin[0], cabin[-1] + 2)
-    for s in (1, -1):
-        # Roof edge running down into the front and rear pillars, and the black strip under the windows.
-        m.add(tube([(s * at(i, G + 1)[1], at(i, G + 1)[0], at(i, G + 1)[2]) for i in span], .042, 8), paint, True)
-        m.add(tube([(s * (at(i, G)[1] + .002), at(i, G)[0], at(i, G)[2] + .004) for i in span], .02, 6), "prop_black", True)
-        for share in (.46, .27) if kind in ("suv", "wagon", "sedan") else (.44,):  # pillars between the windows
-            i = min(span, key=lambda i: abs(fine[i][0] - share))
-            y, x0, h0 = at(i, G)
-            _, x1, h1 = at(i, G + 1)
-            m.add(([(s * (x0 + .006), y - .045, h0), (s * (x0 + .006), y + .045, h0), (s * (x1 + .006), y + .035, h1), (s * (x1 + .006), y - .035, h1)], [(0, 1, 2, 3)]), "prop_black")
-        m.box((s * W * .482, 0, .235), (.05, L * .4, .1), "prop_black", .015)
-    r = .33 if kind in ("sedan", "hatch", "wagon") else .37
-    for y in (-L * .29, L * .3):
-        for s in (1, -1):
-            a = [(s * (W / 2 + .004), y + math.cos(t) * (r + .055), r + math.sin(t) * (r + .055)) for t in [k * math.pi / 11 for k in range(-1, 13)]]
-            m.add((a, [tuple(range(len(a)))]), "prop_black")
-            m.add(tube([(s * (W / 2 - .004), y + math.cos(t) * (r + .06), r + math.sin(t) * (r + .06)) for t in [k * math.pi / 11 for k in range(0, 12)]], .032, 6), "prop_black" if kind == "suv" else paint, True)
-            wheel(m, s * (W / 2 - .075), y, r)
-    for s in (1, -1):
-        m.box((s * W * .345, L * .486, belt * .7), (W * .25, .1, .15), "prop_black", .03, (0, 0, -s * .3))
-        for k in (0, 1):
-            m.box((s * W * (.3 + .085 * k), L * (.4965 - .008 * k), belt * .7), (W * .075, .08, .085), "prop_headlight", .025, (0, 0, -s * .3))
-        m.box((s * W * .38, -L * .49, belt * .8), (W * .2, .07, .15), "prop_taillight", .02, (0, 0, s * .15))
-        m.box((s * (W / 2 + .06), L * .17, belt + .06), (.16, .09, .12), paint, .03)
-        for y in (-.04, -.24 if kind != "van" else -.2):
-            m.box((s * W * .497, L * y, belt - .16), (.02, .17, .025), "prop_dark", .006)
-        for y in (.13, -.09, -.27):  # door gaps
-            m.box((s * W * .4985, L * y, belt * .66), (.006, .008, belt * .62), "prop_black")
-    m.box((0, L * .4985, .42), (W * .5, .05, .15), "prop_black", .02)
-    m.box((0, L * .4985 + .03, .47), (.31, .012, .15), "prop_plate")
-    m.box((0, L * .497, belt * .68), (W * .44, .05, .13), "prop_black", .02)
-    m.box((0, L * .5, belt * .68), (W * .45, .05, .014), "prop_steel")
-    X, Y = W / 2 + .5, L / 2 + .5
-    m.add(([(-X, -Y, .015), (X, -Y, .015), (X, Y, .015), (-X, Y, .015)], [(0, 1, 2, 3)]), "contact")
-    m.box((0, L * .497, .3), (W * .8, .05, .07), "prop_black", .02)
-    m.box((0, -L * .497, .55), (.5, .02, .13), "prop_plate")
-    m.box((0, -L * .49, .33), (W * .82, .06, .12), "prop_black", .02)
-    return m
-
-
 def streetcar(front):
     m = Model("streetcar")
     L, W, zf, zt = 6.0, 2.54, .35, 3.35
@@ -263,9 +168,7 @@ def walker():
 
 
 JOBS = {"lamp": lamp, "signal": signal, "bench": bench, "bin": bin_, "planter": planter, "hydrant": hydrant, "bikering": bikering,
-        "car0": lambda: car("paint_black", 4.75, 1.9, 1.68, "suv"), "car1": lambda: car("paint_white", 4.7, 1.82, 1.44, "sedan"),
-        "car2": lambda: car("paint_grey", 4.25, 1.78, 1.47, "hatch"), "car3": lambda: car("paint_blue", 4.6, 1.86, 1.66, "suv"),
-        "car4": lambda: car("paint_red", 4.65, 1.82, 1.46, "wagon"), "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False)}
+        "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False)}
 for name, fn in JOBS.items():
     if ONLY and name not in ONLY:
         continue

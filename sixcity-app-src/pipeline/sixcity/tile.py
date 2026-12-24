@@ -28,6 +28,13 @@ class Context:
         self.road, self.walk = shapely.buffer(flat, 0), shapely.buffer(c["walk_area"], 0)
         self.green = shapely.buffer(c["green"], 0) if c["green"] else np.array([])
         self.water = shapely.buffer(c["water"], 0) if c["water"] else np.array([])
+        # Inland ponds and fountains sit well above the lake, so each gets its own flat surface.
+        self.pond = {}
+        for i, w in enumerate(self.water):
+            xy = shapely.get_coordinates(shapely.boundary(w))
+            z = self.g(xy[:, 0], xy[:, 1])
+            if np.median(z) > 2.5 and np.ptp(z) < 4.5:
+                self.pond[i] = float(np.percentile(z, 10)) - .12
         self.t = {k: STRtree(getattr(self, k)) for k in ("road", "walk", "green", "water")}
         self.bg = np.array([b["geom"] for b in c["buildings"]], dtype=object)
         self.bt, self.cent = STRtree(self.bg), shapely.get_coordinates(shapely.centroid(self.bg))
@@ -57,6 +64,28 @@ def deck(ctx, x, y):
 
 def flat_polys(g):
     return [p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 0.02]
+
+
+def roofs(ctx, x0, y0, path):
+    """Style, tint and wall angle of the building on every 2 m cell. Unity adds heights and packs it for reflections."""
+    n = TILE // 2
+    out = np.zeros((3, n, n), "u1")
+    c = np.arange(n) * 2 + 1.0
+    names = list(FLOOR)
+    ids = ctx.bt.query(box(x0, y0, x0 + TILE, y0 + TILE), predicate="intersects")
+    for i in sorted(ids, key=lambda i: ctx.city["buildings"][i]["h"]):
+        b, p = ctx.city["buildings"][i], ctx.bg[i]
+        ax, ay, bx, by = p.bounds
+        xs, ys = np.nonzero((x0 + c >= ax) & (x0 + c <= bx))[0], np.nonzero((y0 + c >= ay) & (y0 + c <= by))[0]
+        if not len(xs) or not len(ys):
+            continue
+        X, Y = np.meshgrid(xs, ys)
+        hit = shapely.contains_xy(p, x0 + c[X], y0 + c[Y])
+        e = np.diff(shapely.get_coordinates(p.exterior if p.geom_type == "Polygon" else p.convex_hull.exterior), axis=0)
+        L = np.hypot(*e.T)
+        turn = np.angle(np.sum(L * np.exp(4j * np.arctan2(e[:, 1], e[:, 0])))) / 4 % (math.pi / 2)
+        out[:, Y[hit], X[hit]] = np.array([names.index(b["style"]) + 1, b["seed"] >> 8 & 255, min(int(turn / (math.pi / 2) * 256), 255)])[:, None]
+    path.write_bytes(out.tobytes())
 
 
 def drape(buf, g, shape, cells, lift, col=None):
@@ -562,8 +591,8 @@ def build(key):
     cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in range(0, TILE, CELL) for j in range(0, TILE, CELL)]
     mats = lambda *k: {m: Buf() for m in k}
     near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "trackbed", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
-                "trim_stone", "trim_metal", "trim_dark", "balcony_glass", "roof", "roof_shingle", "roof_copper", "signs", "guide")
-    far = mats("asphalt", "ground", "grass", "deck", "roof", *[f"facade_{s}" for s in FLOOR])
+                "trim_stone", "trim_metal", "trim_dark", "balcony_glass", "pond", "roof", "roof_shingle", "roof_copper", "signs", "guide")
+    far = mats("asphalt", "ground", "grass", "pond", "deck", "roof", *[f"facade_{s}" for s in FLOOR])
     col_g, col_b, place = Buf(), Buf(), {}
     g = ctx.g
 
@@ -579,6 +608,25 @@ def build(key):
     coarse = [box(x0 + i, y0 + j, x0 + i + 125, y0 + j + 125) for i in (0, 125) for j in (0, 125)]
     for name, shape, lift in (("asphalt", road, -.05), ("grass", green, 0), ("ground", shapely.union_all([walk, rest]), -.02)):
         drape(far[name], g, shapely.make_valid(shape.simplify(1.2)).buffer(0), coarse, lift)
+    for i in ctx.t["water"].query(area, predicate="intersects"):
+        if i in ctx.pond:
+            s, level = shapely.intersection(ctx.water[i].buffer(.7), area, grid_size=0.001), ctx.pond[i]  # tucked under the bank
+            flat = lambda x, y, z=level: np.full(np.shape(x), z, "f8")
+            drape(near["pond"], flat, s, cells, 0)
+            drape(far["pond"], flat, s, coarse, 0)
+            drape(col_g, flat, s, cells, -.25)
+            for ls in shapely.get_parts(shapely.intersection(shapely.boundary(ctx.water[i]), area)):  # the bank
+                xy = shapely.get_coordinates(shapely.segmentize(ls, 8))
+                top = g(xy[:, 0], xy[:, 1]) + CURB if len(xy) > 1 else []
+                for k in range(len(xy) - 1):
+                    e = xy[k + 1] - xy[k]
+                    L = float(np.hypot(*e))
+                    if L < .02:
+                        continue
+                    q = [(*xy[k], level - .3), (*xy[k + 1], level - .3), (*xy[k + 1], top[k + 1]), (*xy[k], top[k])]
+                    for sgn in (1, -1):
+                        near["curb"].quad(*(q if sgn > 0 else q[::-1]), (sgn * e[1] / L, -sgn * e[0] / L, 0), ((0, 0), (L, 0), (L, .4), (0, .4)))
+    roofs(ctx, x0, y0, OUT / f"{tx}_{ty}.roofs")
     full = u("road")
     lines = [shapely.LineString(r.coords) for p in flat_polys(full) for r in [shapely.geometry.polygon.orient(p).exterior, *shapely.geometry.polygon.orient(p).interiors]]
     for ls in lines:

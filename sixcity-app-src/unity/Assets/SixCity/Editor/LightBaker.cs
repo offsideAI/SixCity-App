@@ -153,13 +153,52 @@ namespace SixCity.Editor
             dir.SetPixelData(dirData, 0); dir.Apply(false, true);
             var land = new Texture2D(N, N, LightGrid.GroundFormat, TextureCreationFlags.None) { name = $"{name}_ground" };
             land.SetPixelData(ground.Select(Mathf.FloatToHalf).ToArray(), 0); land.Apply(false, true);
-            foreach (var t in new Object[] { sky, dir, land })
+            foreach (var t in new Object[] { sky, dir, land, Roofs(name, o, ground) })
             {
                 var path = $"{TileBuilder.Out}/{t.name}.asset";
                 AssetDatabase.DeleteAsset(path);
                 AssetDatabase.CreateAsset(t, path);
             }
             return streets > 0 ? street / streets : 1;
+        }
+
+        /// <summary>
+        /// The map that reflections are traced through, 2 m a cell: roof height above ground, distance to the nearest building, style with tint, and wall angle.
+        /// </summary>
+        static Texture2D Roofs(string name, Vector3 o, float[] ground)
+        {
+            const int n = LightGrid.RoofCells, pad = 32, w = n + 2 * pad; const float cell = Tile.Size / n;
+            var tall = new float[w * w]; var far = new float[w * w];
+            using (var cmd = new NativeArray<RaycastCommand>(w * w, Allocator.TempJob))
+            using (var hit = new NativeArray<RaycastHit>(w * w, Allocator.TempJob))
+            {
+                var c = cmd;
+                for (var i = 0; i < c.Length; i++) c[i] = new RaycastCommand(o + new Vector3((i % w - pad + .5f) * cell, 600, (i / w - pad + .5f) * cell), Vector3.down, new QueryParameters(1), 700);
+                RaycastCommand.ScheduleBatch(cmd, hit, 256, 1).Complete();
+                for (var i = 0; i < c.Length; i++)
+                {
+                    int gx = Mathf.Clamp((int)((i % w - pad + .5f) * cell / Step), 0, N - 1), gy = Mathf.Clamp((int)((i / w - pad + .5f) * cell / Step), 0, N - 1);
+                    var h = hit[i].normal != Vector3.zero ? hit[i].point.y - ground[gy * N + gx] : 0;
+                    tall[i] = h > 1.5f ? h : 0; far[i] = h > 1.5f ? 0 : 1e3f;
+                }
+            }
+            const float diag = 1.4142f;
+            float At(int x, int y) => x < 0 || y < 0 || x >= w || y >= w ? 1e3f : far[y * w + x];
+            for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) far[y * w + x] = Mathf.Min(far[y * w + x], Mathf.Min(Mathf.Min(At(x - 1, y), At(x, y - 1)) + 1, Mathf.Min(At(x - 1, y - 1), At(x + 1, y - 1)) + diag));
+            for (var y = w - 1; y >= 0; y--) for (var x = w - 1; x >= 0; x--) far[y * w + x] = Mathf.Min(far[y * w + x], Mathf.Min(Mathf.Min(At(x + 1, y), At(x, y + 1)) + 1, Mathf.Min(At(x + 1, y + 1), At(x - 1, y + 1)) + diag));
+            var styles = File.ReadAllBytes($"../data/build/tiles/{name}.roofs"); var data = new byte[n * n * 4];
+            for (var i = 0; i < n * n; i++)
+            {
+                var j = (i / n + pad) * w + i % n + pad;
+                data[i * 4] = (byte)Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(tall[j] / 400) * 255), 0, 255);
+                // Chamfer distances run up to 8% long, and both cells have a width.
+                data[i * 4 + 1] = (byte)Mathf.Clamp((far[j] * .92f - 1) * cell * 4, 0, 255);
+                data[i * 4 + 2] = (byte)(styles[i] << 4 | styles[n * n + i] >> 4);
+                data[i * 4 + 3] = styles[2 * n * n + i];
+            }
+            var t = new Texture2D(n, n, LightGrid.RoofFormat, TextureCreationFlags.None) { name = $"{name}_roofs", filterMode = FilterMode.Point };
+            t.SetPixelData(data, 0); t.Apply(false, true);
+            return t;
         }
 
         /// <summary>Points inside buildings take the light of their nearest open neighbours, so walls never blend with black.</summary>

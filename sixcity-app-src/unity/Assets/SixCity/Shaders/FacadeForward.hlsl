@@ -139,7 +139,11 @@ half4 Frag(V i) : SV_Target
     if (shop) fres = .06 + .94 * pow(1 - saturate(dot(gn, V3)), 5);
     float2 suv = GetNormalizedScreenSpaceUV(i.p);
     Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-    half3 refl = StreetReflection(i.ws, reflect(-V3, gn), .03, suv, seed, ambient, open, sun);
+    half3 mirror = reflect(-V3, gn), refl;
+    // Nearby glass shows the actual street; the made-up one stands in far away, where nobody can tell.
+    float traced = saturate((420 - distance(i.ws, _WorldSpaceCameraPos)) / 90) * saturate(fres * 40) * step(.5, inside);
+    [branch] if (traced > 0) refl = SixReflect(i.ws, N, mirror, SixGround(i.ws + N * 3), 0, suv); else refl = 0;
+    [branch] if (traced < 1) refl = lerp(StreetReflection(i.ws, mirror, .03, suv, seed, ambient, open, sun), refl, traced);
     half3 hv = normalize(sun.direction + V3);
     half spec = pow(saturate(dot(gn, hv)), 900) * 28 * sun.shadowAttenuation;
     // Towers differ: silver, near black, bronze or green glass.

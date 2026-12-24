@@ -5,6 +5,7 @@ Shader "SixCity/Water"
         _Deep ("Deep colour", Color) = (0.02,0.075,0.09,1)
         _Shallow ("Scatter colour", Color) = (0.05,0.16,0.16,1)
         _Wave ("Wave strength", Float) = 0.55
+        _Pond ("Still water", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "SixCity/Water"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "SixCityCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            half4 _Deep, _Shallow; float _Wave;
+            half4 _Deep, _Shallow; float _Wave, _Pond;
             CBUFFER_END
             struct A { float4 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 p : SV_POSITION; float3 ws : TEXCOORD0; half fog : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
@@ -50,13 +51,14 @@ Shader "SixCity/Water"
             half4 Frag(V i) : SV_Target
             {
                 float dist = distance(i.ws, _WorldSpaceCameraPos);
-                float2 s = Slope(i.ws.xz, _Time.y) * _Wave / (1 + dist * .006);
+                float2 s = (_Pond > .5 ? (float2(Noise(i.ws.xz * 3.1 + _Time.y * .5), Noise(i.ws.xz * 3.1 - _Time.y * .4 + 31)) - .5) * .05 + (float2(Noise(i.ws.xz * .6 + _Time.y * .2), Noise(i.ws.xz * .6 + 17)) - .5) * .03 : Slope(i.ws.xz, _Time.y) * _Wave) / (1 + dist * .006);
                 half3 N = normalize(half3(-s.x, 1, -s.y));
                 half3 V3 = GetWorldSpaceNormalizeViewDir(i.ws);
                 half3 R = reflect(-V3, N); R.y = abs(R.y);
                 half F = .02 + .98 * pow(1 - saturate(dot(N, V3)), 5);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 half3 sky = GlossyEnvironmentReflection(R, i.ws, saturate(.08 + dist * .00012), 1, GetNormalizedScreenSpaceUV(i.p));
+                [branch] if (_Pond > .5 || dist < 500) { half3 near1 = SixReflect(i.ws, half3(0, .1, 0), R, i.ws.y - .1, .02, GetNormalizedScreenSpaceUV(i.p)); sky = lerp(near1, sky, _Pond > .5 ? 0 : saturate(dist / 100 - 4)); }
                 half3 body = lerp(_Deep.rgb, _Shallow.rgb, saturate(.4 + s.x * 2.5)) * (SampleSH(half3(0, 1, 0)) + sun.color * .25 * sun.shadowAttenuation);
                 half spec = pow(saturate(dot(N, normalize(sun.direction + V3))), 380) * 14 * sun.shadowAttenuation;
                 half3 c = lerp(body, sky, F * .86) + sun.color * spec;

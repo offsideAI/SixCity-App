@@ -29,7 +29,7 @@ namespace SixCity.Editor
             sky.shader = Shader.Find("SixCity/Sky");
             sky.SetTexture("_Tex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/SixCity/Art/Textures/sky.hdr"));
             sky.SetFloat("_Turn", -0.1004f); // puts the photographed sun at the light's azimuth
-            sky.SetFloat("_Exposure", 2.1f);
+            sky.SetFloat("_Exposure", 1.45f); sky.SetFloat("_Max", 1.35f);
             EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
@@ -38,7 +38,7 @@ namespace SixCity.Editor
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = 0.00022f;
-            RenderSettings.fogColor = new Color(0.68f, 0.76f, 0.84f);
+            RenderSettings.fogColor = new Color(0.44f, 0.52f, 0.62f);
 
             var vol = new GameObject("Look", typeof(Volume)).GetComponent<Volume>();
             vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{ProjectSetup.Settings}/Look.asset");

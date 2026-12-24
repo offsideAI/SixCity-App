@@ -14,6 +14,8 @@ The block is made by the pipeline, not placed by hand, so whatever works here wo
 
 After each step: capture the cameras, put them beside the photos, and list what looks most fake.
 
+**Reflections.** Instead of a probe on each block, every tile carries a small map: roof height, distance to the nearest building, style and wall angle, 2 m a cell. Shaders trace rays through it, so glass, car paint and water show the actual street. Trees, cars and people are not in the map.
+
 **Change from the plan.** Unity's Adaptive Probe Volumes belong to scenes and cannot stream from Addressables bundles. Our tiles are prefabs in bundles. The light grid is our own data, travels with its tile and has a fixed memory cost.
 
 **Gate:** OffsideAI approves five captures beside their photos; 60 fps on iPad for 5 minutes; frame times on iPhone. The device parts stay **unverified** until the Unity iOS module is installed. So does the comparison with Surface Cache GI, which only means something on a phone.

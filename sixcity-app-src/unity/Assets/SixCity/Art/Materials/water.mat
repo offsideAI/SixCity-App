@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Pond: 0
     - _Wave: 0.55
     m_Colors:
     - _Deep: {r: 0.02, g: 0.07499998, b: 0.089999996, a: 1}

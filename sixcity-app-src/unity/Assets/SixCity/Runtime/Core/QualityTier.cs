@@ -15,6 +15,7 @@ namespace SixCity.Core
         public float moduleDistance = 260f;
         public float treeDistance = 420f;
         public bool cinematicCamera = true;
+        public int raySteps = 40; // how far reflections are traced through the street
 
         public static QualityTier Active { get; private set; }
 
@@ -23,6 +24,7 @@ namespace SixCity.Core
             Active = this;
             QualitySettings.renderPipeline = pipeline;
             QualitySettings.vSyncCount = 0;
+            Shader.SetGlobalFloat("_SixRaySteps", raySteps);
             Application.targetFrameRate = targetFps;
         }
     }

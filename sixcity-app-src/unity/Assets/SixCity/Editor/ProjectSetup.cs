@@ -102,6 +102,7 @@ namespace SixCity.Editor
             Set(so, "m_ReflectionProbeBoxProjection", p => p.boolValue = true);
             Set(so, "m_UpscalingFilter", p => p.enumValueIndex = System.Array.IndexOf(p.enumNames, "STP") is var i && i >= 0 && name != "Vision" ? i : 0);
             so.ApplyModifiedPropertiesWithoutUndo();
+            pipe.volumeProfile = name == "Vision" ? null : Motion();
 
             var tierPath = $"{Settings}/{name}_Tier.asset";
             var tier = AssetDatabase.LoadAssetAtPath<QualityTier>(tierPath);
@@ -115,9 +116,22 @@ namespace SixCity.Editor
             tier.nearRadius = near;
             tier.walkers = walkers;
             tier.moduleDistance = modules;
+            tier.raySteps = name == "High" ? 40 : name == "Standard" ? 20 : 14;
             tier.cinematicCamera = name != "Vision";
             EditorUtility.SetDirty(tier);
             return tier;
+        }
+
+        /// <summary>Mild motion blur, given only to the tiers that want it.</summary>
+        static VolumeProfile Motion()
+        {
+            var path = $"{Settings}/Motion.asset";
+            var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (!p) { p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, path); }
+            if (!p.TryGet<MotionBlur>(out var blur)) { blur = p.Add<MotionBlur>(true); blur.name = nameof(MotionBlur); AssetDatabase.AddObjectToAsset(blur, p); }
+            blur.mode.Override(MotionBlurMode.CameraOnly); blur.quality.Override(MotionBlurQuality.Low); blur.intensity.Override(.12f); blur.clamp.Override(.025f);
+            EditorUtility.SetDirty(p); EditorUtility.SetDirty(blur);
+            return p;
         }
 
         static void Set(SerializedObject so, string name, System.Action<SerializedProperty> set)
@@ -159,11 +173,12 @@ namespace SixCity.Editor
                 AssetDatabase.AddObjectToAsset(c, p);
                 return c;
             }
-            Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
+            var film = Capture.Arg("-tone") == "neutral" ? TonemappingMode.Neutral : TonemappingMode.AgX;
+            Add<Tonemapping>().mode.Override(film);
             var bloom = Add<Bloom>();
             bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f); bloom.scatter.Override(0.6f);
             var grade = Add<ColorAdjustments>();
-            grade.postExposure.Override(0.75f); grade.contrast.Override(14f); grade.saturation.Override(-4f);
+            grade.postExposure.Override(film == TonemappingMode.AgX ? .98f : .75f); grade.contrast.Override(14f); grade.saturation.Override(-4f);
             Add<WhiteBalance>().temperature.Override(3f);
             Add<Vignette>().intensity.Override(0.16f);
             EditorUtility.SetDirty(p);

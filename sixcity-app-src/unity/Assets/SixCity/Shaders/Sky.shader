@@ -35,7 +35,7 @@ Shader "SixCity/Sky"
                 c = min(c, _Max);
                 c /= 1 + .16 * dot(c, half3(.21, .72, .07));
                 c = lerp(dot(c, half3(.21, .72, .07)).xxx, c, .8) * _Exposure;
-                half3 haze = half3(.62, .70, .78);
+                half3 haze = half3(.40, .48, .58);
                 c = lerp(c, haze, .55 * smoothstep(.10, 0, d.y));
                 c = lerp(c, lerp(haze, _Ground.rgb, smoothstep(-.03, -.4, d.y)), smoothstep(0, -.012, d.y));
                 return half4(c, 1);
