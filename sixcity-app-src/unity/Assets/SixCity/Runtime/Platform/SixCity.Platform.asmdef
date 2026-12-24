@@ -1,0 +1,11 @@
+{
+  "name": "SixCity.Platform",
+  "rootNamespace": "SixCity.Platform",
+  "references": [
+    "SixCity.Core",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "autoReferenced": true
+}

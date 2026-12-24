@@ -1,0 +1,8 @@
+{
+  "name": "SixCity.Audio",
+  "rootNamespace": "SixCity.Audio",
+  "references": [
+    "SixCity.Core"
+  ],
+  "autoReferenced": true
+}

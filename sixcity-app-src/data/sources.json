@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "id": "osm",
+      "file": "ontario-261223.osm.pbf",
+      "url": "https://download.geofabrik.de/north-america/canada/ontario-261223.osm.pbf",
+      "licence": "ODbL-1.0"
+    },
+    {
+      "id": "massing",
+      "file": "3dmassingshapefile_2026_wgs84.zip",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/387b2e3b-2a76-4199-8b3b-0b7d22e2ec10/resource/41b2075d-1aad-4b17-9f61-7bf2de404cd8/download/3dmassingshapefile_2026_wgs84.zip",
+      "licence": "OGL-Toronto-1.0"
+    },
+    {
+      "id": "sidewalks",
+      "file": "sidewalks-4326.gpkg",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/02e9d0b9-a7c8-45e6-9200-ba17decf65c6/resource/be4e2b2c-b73a-4bfb-b68e-96f0001328f6/download/sidewalks-4326.gpkg",
+      "licence": "OGL-Toronto-1.0"
+    },
+    {
+      "id": "tin",
+      "file": "triangular-irregular-network.zip",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/4ab91af6-6b08-4318-aee0-87f163891e53/resource/6877e492-e416-4ce0-bff1-37ffbcc53409/download/triangular-irregular-network.zip",
+      "licence": "OGL-Toronto-1.0"
+    },
+    {
+      "id": "trees",
+      "file": "tree_wgs84.zip",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/84f16008-8040-40ba-844d-c1d3863b80f6/resource/16f63d08-22e3-4957-a6b9-f78bf2af46da/download/tree_wgs84.zip",
+      "licence": "OGL-Toronto-1.0"
+    },
+    {
+      "id": "bikes",
+      "file": "street-furniture-bicycle-parking-data-4326.gpkg",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/71e6c206-96e1-48f1-8f6f-0e804687e3be/resource/0649037c-73d2-4f7f-ab86-0369986ac54d/download/street-furniture-bicycle-parking-data-4326.gpkg",
+      "licence": "OGL-Toronto-1.0"
+    },
+    {
+      "id": "road_edges",
+      "file": "edge-of-roadway-4326.gpkg",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/21545630-0c50-4235-bcd4-276910a0643f/resource/d746d645-f092-479d-a8f8-e9abbb0b7e48/download/edge-of-roadway-4326.gpkg",
+      "licence": "OGL-Toronto-1.0"
+    }
+  ]
+}

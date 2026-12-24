@@ -1,0 +1,8 @@
+{
+  "name": "SixCity.Vehicle",
+  "rootNamespace": "SixCity.Vehicle",
+  "references": [
+    "SixCity.Core"
+  ],
+  "autoReferenced": true
+}

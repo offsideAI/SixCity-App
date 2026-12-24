@@ -1,0 +1,29 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SixCity.Core
+{
+    /// <summary>Everything that differs in cost between devices. Chosen once at start-up.</summary>
+    [CreateAssetMenu(menuName = "SixCity/Quality Tier")]
+    public sealed class QualityTier : ScriptableObject
+    {
+        public RenderPipelineAsset pipeline;
+        public int targetFps = 60;
+        public int nearRadius = 2;
+        public int farRadius = 8;
+        public int walkers = 24;
+        public float moduleDistance = 260f;
+        public float treeDistance = 420f;
+        public bool cinematicCamera = true;
+
+        public static QualityTier Active { get; private set; }
+
+        public void Apply()
+        {
+            Active = this;
+            QualitySettings.renderPipeline = pipeline;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = targetFps;
+        }
+    }
+}

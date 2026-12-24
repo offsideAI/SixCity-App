@@ -1,0 +1,9 @@
+{
+  "name": "SixCity.Street",
+  "rootNamespace": "SixCity.Street",
+  "references": [
+    "SixCity.Core",
+    "SixCity.World"
+  ],
+  "autoReferenced": true
+}

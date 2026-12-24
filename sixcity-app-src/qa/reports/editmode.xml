@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.0198759">
+  <test-suite type="TestSuite" id="1000" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.019876" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1003" name="SixCity.Tests.EditMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/SixCity.Tests.EditMode.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.014100" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61994" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1004" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.013928" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1005" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.013743" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="ToolchainTests" fullname="SixCity.Tests.ToolchainTests" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.013278" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="BlenderExportKeepsMetresAndAxes" fullname="SixCity.Tests.ToolchainTests.BlenderExportKeepsMetresAndAxes" methodname="BlenderExportKeepsMetresAndAxes" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="1224274278" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.008054" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1008" name="Unity.Addressables.DocExampleCode.Editor.Tests.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/Unity.Addressables.DocExampleCode.Editor.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.001334" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61994" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1009" name="AddressableAssets" fullname="AddressableAssets" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.001135" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1010" name="DocExampleCode" fullname="AddressableAssets.DocExampleCode" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.000860" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1006" name="TestStub" fullname="AddressableAssets.DocExampleCode.TestStub" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.000637" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1007" name="RequiredTest" fullname="AddressableAssets.DocExampleCode.TestStub.RequiredTest" methodname="RequiredTest" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" seed="2095676622" result="Passed" start-time="2026-12-24 07:04:49Z" end-time="2026-12-24 07:04:49Z" duration="0.000157" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: /Users/coder/Library/Application Support/OffsideAI/SixCity/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

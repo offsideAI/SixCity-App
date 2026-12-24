@@ -1,0 +1,281 @@
+"""Stages 2 to 4: join OSM with City of Toronto layers, give buildings heights and styles, and name places."""
+import hashlib, json, pickle, re, time
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+import pyogrio, shapely
+from scipy.interpolate import LinearNDInterpolator
+from scipy.ndimage import gaussian_filter
+from shapely import STRtree
+from .config import BUILD, CRS, DATA, OX, OY, OZ, RAW, region
+
+DEM_STEP = 10
+SENSITIVE_AMENITY = {"clinic", "hospital", "doctors", "dentist", "pharmacy", "place_of_worship", "social_facility", "shelter",
+                     "nursing_home", "childcare", "kindergarten", "school", "courthouse", "police", "prison", "funeral_hall",
+                     "social_centre", "stripclub", "brothel", "veterinary"}
+SENSITIVE_SHOP = {"cannabis", "tobacco", "e-cigarette", "erotic", "medical_supply", "funeral_directors", "vacant", "weapons", "gambling", "chemist"}
+GENERIC = {
+    "cafe": ["Coffee", "Corner Café", "Espresso Bar", "Coffee House"], "restaurant": ["Kitchen", "Dining Room", "Noodle House", "Grill", "Bistro"],
+    "fast_food": ["Lunch Counter", "Sandwiches", "Takeout"], "bar": ["Cocktail Bar", "Taproom"], "pub": ["Public House", "Alehouse"],
+    "ice_cream": ["Ice Cream"], "bank": ["Bank"], "bureau_de_change": ["Currency Exchange"], "cinema": ["Cinema"], "library": ["Public Library"],
+    "convenience": ["Corner Store", "Variety"], "supermarket": ["Grocery", "Market"], "bakery": ["Bakery"], "books": ["Bookshop"],
+    "clothes": ["Clothing", "Tailor", "Outfitters"], "hairdresser": ["Hair Salon", "Barber"], "beauty": ["Beauty Studio"], "shoes": ["Shoes"],
+    "jewelry": ["Jeweller"], "florist": ["Flowers"], "gift": ["Gifts"], "bicycle": ["Bicycles"], "alcohol": ["Wine Shop"], "deli": ["Delicatessen"],
+    "optician": ["Eyewear"], "electronics": ["Electronics"], "furniture": ["Furniture"], "art": ["Art Gallery"], "gallery": ["Art Gallery"],
+    "hotel": ["Hotel"], "hostel": ["Hostel"], "department_store": ["Department Store"], "mall": ["Shopping Centre"], "laundry": ["Laundry"],
+    "dry_cleaning": ["Dry Cleaner"], "music": ["Record Shop"], "toys": ["Toy Shop"], "sports": ["Sporting Goods"], "nightclub": ["Dance Hall"],
+    "fitness_centre": ["Gym"], "sports_centre": ["Sports Centre"], "marketplace": ["Market"], "confectionery": ["Sweets"], "tea": ["Tea House"],
+    "greengrocer": ["Fruit Market"], "butcher": ["Butcher"], "copyshop": ["Print Shop"], "stationery": ["Stationery"], "pet": ["Pet Supplies"]}
+PUBLIC = {"park", "garden", "museum", "theatre", "arts_centre", "attraction", "viewpoint", "artwork", "townhall", "monument", "memorial",
+          "square", "university", "concert_hall", "library", "aquarium", "zoo"}
+SPONSORED = {r"rogers centre": "Stadium", r"scotiabank arena": "Arena", r"meridian hall": "Concert Hall", r"roy thomson hall": "Concert Hall",
+             r"ripley": "Aquarium", r"coca.?cola|budweiser|bmo|td |rbc|cibc|scotia|rogers|bell |sony|telus|manulife|ed mirvish|princess of wales|royal alexandra|elgin": None}
+
+
+def seed(*a):
+    return int.from_bytes(hashlib.blake2s(repr(a).encode(), digest_size=4).digest(), "big")
+
+
+def num(v):
+    m = re.match(r"\s*([\d.]+)\s*(m|ft|')?", v or "")
+    try:
+        return float(m[1]) * (0.3048 if m[2] in ("ft", "'") else 1) if m else None
+    except ValueError:
+        return None
+
+
+def city_layer(path, area, **kw):
+    crs = pyogrio.read_info(path)["crs"]
+    d = shapely.transform(shapely.box(*area.buffer(250).bounds), lambda c: c + (OX, OY))
+    import geopandas as gpd
+    box = gpd.GeoSeries([d], crs=CRS).to_crs(crs).total_bounds
+    g = pyogrio.read_dataframe(path, bbox=tuple(box), **kw).to_crs(CRS)
+    g.geometry = shapely.transform(g.geometry.values, lambda c: c - (OX, OY))
+    return g
+
+
+def elevation(area):
+    """A regular 10 m ground grid from the city's 2023 LiDAR triangles, in game height."""
+    f = BUILD / "dem.npz"
+    if f.exists():
+        z = np.load(f)
+        return z["h"], tuple(z["origin"])
+    tin = city_layer(BUILD / "raw/triangular-irregular-network/2023_TIN.shp", area, columns=["Avg_Elev"])
+    pts = shapely.get_coordinates(tin.geometry.values, include_z=True)
+    pts = np.unique(np.round(pts, 2), axis=0)
+    x0, y0, x1, y1 = (int(np.floor(v / 250)) * 250 for v in area.buffer(260).bounds)
+    x1, y1 = x1 + 250, y1 + 250
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1, DEM_STEP), np.arange(y0, y1 + 1, DEM_STEP))
+    h = LinearNDInterpolator(pts[:, :2], pts[:, 2])(gx, gy) - OZ
+    h = np.where(np.isnan(h), 0.6, h)
+    h = gaussian_filter(np.maximum(h, 0.6), 1.6).astype("f4")
+    np.savez_compressed(f, h=h, origin=np.array([x0, y0]))
+    return h, (x0, y0)
+
+
+class Ground:
+    def __init__(self, h, origin):
+        self.h, self.o = h, origin
+
+    def __call__(self, x, y):
+        u = np.clip((np.asarray(x, float) - self.o[0]) / DEM_STEP, 0, self.h.shape[1] - 1.001)
+        v = np.clip((np.asarray(y, float) - self.o[1]) / DEM_STEP, 0, self.h.shape[0] - 1.001)
+        i, j = v.astype(int), u.astype(int)
+        a, b = v - i, u - j
+        h = self.h
+        return h[i, j] * (1 - a) * (1 - b) + h[i, j + 1] * (1 - a) * b + h[i + 1, j] * a * (1 - b) + h[i + 1, j + 1] * a * b
+
+
+def polygons(g):
+    g = shapely.make_valid(g)
+    return [p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 6] if g.geom_type != "Polygon" else ([g] if g.area > 6 else [])
+
+
+def buildings(osm, area):
+    """OSM footprints, or their mapped 3D parts where those exist, each with a height and where it came from."""
+    outlines, parts = [], []
+    for oid, t, g in osm["areas"]:
+        if "building:part" in t and t["building:part"] != "no":
+            parts += [(oid, t, p) for p in polygons(g)]
+        elif t.get("building", "no") != "no" and t.get("location") != "underground" and num(t.get("layer")) != -1:
+            outlines += [(oid, t, p) for p in polygons(g)]
+    ptree = STRtree([p[2] for p in parts])
+    rows = []
+    for oid, t, g in outlines:
+        idx = [i for i in ptree.query(g) if parts[i][2].representative_point().within(g)]
+        covered = shapely.union_all([parts[i][2] for i in idx]).area / g.area if idx else 0
+        if covered > 0.6:
+            rows += [(parts[i][0], {**{k: v for k, v in t.items() if k in ("name", "building", "start_date")}, **parts[i][1]}, parts[i][2], oid) for i in idx]
+        else:
+            rows.append((oid, t, g, oid))
+
+    mass = city_layer(BUILD / "raw/3dmassingshapefile_2026_wgs84/3DMassingShapefile_2026_WGS84.shp", area, columns=["buildingid", "bldgheight"])
+    mass = mass[mass.bldgheight.astype(float) > 2]
+    geo = shapely.force_2d(mass.geometry.values)
+    key = np.round(np.column_stack([shapely.get_coordinates(shapely.centroid(geo)), shapely.area(geo), mass.bldgheight.astype(float)]), 1)
+    _, keep = np.unique(key, axis=0, return_index=True)
+    geo, mh = shapely.make_valid(geo[keep]), mass.bldgheight.astype(float).values[keep]
+    tree = STRtree(geo)
+    foot = np.array([r[2] for r in rows], dtype=object)
+    qi, mi = tree.query(foot, predicate="intersects")
+    with ThreadPoolExecutor(12) as ex:
+        chunks = np.array_split(np.arange(len(qi)), 48)
+        inter = np.concatenate(list(ex.map(lambda c: shapely.area(shapely.intersection(foot[qi[c]], geo[mi[c]])), chunks)))
+    order = np.argsort(qi, kind="stable")
+    qi, mi, inter = qi[order], mi[order], inter[order]
+    starts = np.searchsorted(qi, np.arange(len(rows) + 1))
+
+    out = []
+    over = json.loads((DATA / "overrides.json").read_text()) if (DATA / "overrides.json").exists() else {}
+    for n, (oid, t, g, parent) in enumerate(rows):
+        s = slice(starts[n], starts[n + 1])
+        city = None
+        if inter[s].sum() > 0.25 * g.area:
+            # The city data overlaps itself; take the height that covers most of the footprint.
+            hs = np.round(mh[mi[s]], 0)
+            u, inv = np.unique(hs, return_inverse=True)
+            w = np.bincount(inv, np.minimum(inter[s], g.area))
+            city = float(u[np.argmax(w)]) if len(u) else None
+        lv = num(t.get("building:levels"))
+        if num(t.get("height")):
+            h, src = num(t["height"]), "osm"
+        elif city:
+            h, src = city, "city"
+        elif lv:
+            h, src = lv * 3.4 + 1, "levels"
+        else:
+            h, src = (4.0 if g.area < 60 else 7.5 if g.area < 300 else 11.0), "estimate"
+        b0 = num(t.get("min_height")) or (num(t.get("building:min_level")) or 0) * 3.4
+        if h - b0 < 2:
+            b0 = 0
+        b = dict(id=int(oid), parent=int(parent), h=round(max(h, 2.6), 1), base=round(b0, 1), src=src, geom=shapely.normalize(g.simplify(0.25)),
+                 use=t.get("building", "yes"), year=int((re.search(r"\d{4}", t.get("start_date", "")) or [0])[0]), name=t.get("name", ""),
+                 roof=t.get("roof:shape", ""), material=t.get("building:material", ""), seed=seed(oid, round(g.centroid.x), round(g.centroid.y)))
+        b["style"] = style(b)
+        b.update(over.get(str(oid), {}))
+        if not b.get("skip"):
+            out.append(b)
+    return out
+
+
+def style(b):
+    """glass, slab, brick, victorian, limestone or condo."""
+    h, area, r = b["h"], b["geom"].area, b["seed"] % 100
+    x, y = b["geom"].centroid.coords[0]
+    m, use, old = b["material"], b["use"], 0 < b["year"] < 1945
+    core = -450 < x < 750 and -150 < y < 1100
+    if m in ("glass", "mirror"):
+        return "glass"
+    if m == "brick" and h < 40:
+        return "brick" if area > 260 else "victorian"
+    if m in ("stone", "limestone", "sandstone"):
+        return "limestone"
+    if old:
+        return "limestone" if core and h > 14 else "brick" if area > 350 else "victorian"
+    if h > 60:
+        if core:
+            return "glass" if r < 70 else "limestone" if r < 80 else "slab"
+        return "condo" if r < 62 or y < 200 else "slab"
+    if h > 24:
+        return ("glass" if r < 45 else "limestone" if r < 70 else "slab") if core else ("condo" if r < 45 else "slab" if r < 80 else "brick")
+    if use in ("house", "semidetached_house", "terrace", "residential", "detached") or (area < 260 and h < 15):
+        return "victorian"
+    if use in ("apartments",):
+        return "slab" if r < 45 else "brick"
+    return "brick" if r < 62 else "limestone" if core and r < 80 else "slab" if r < 88 else "condo"
+
+
+def places(osm, area, blds):
+    """Generic names for businesses, real names for parks and public landmarks, nothing sensitive."""
+    out, seen = [], set()
+    for oid, t, g in osm["nodes"] + osm["areas"]:
+        shop, am = t.get("shop"), t.get("amenity")
+        kind = shop or am or t.get("tourism") or t.get("leisure") or t.get("historic") or (t.get("place") if t.get("place") == "square" else None)
+        if not kind or not t.get("name") or shop in SENSITIVE_SHOP or am in SENSITIVE_AMENITY or t.get("healthcare") or t.get("religion"):
+            continue
+        name, public = None, False
+        if kind in GENERIC and kind not in ("library",):
+            opts = GENERIC[kind]
+            name = opts[seed(oid) % len(opts)]
+        elif kind in PUBLIC:
+            name, public = t["name"], True
+            for pat, repl in SPONSORED.items():
+                if re.search(pat, name, re.I):
+                    name = repl or {"theatre": "Theatre", "museum": "Museum"}.get(kind)
+                    break
+        elif shop:
+            name = "Shop"
+        if not name:
+            continue
+        p = g.representative_point()
+        key = (name, round(p.x / 15), round(p.y / 15))
+        if key in seen or not area.contains(p):
+            continue
+        seen.add(key)
+        out.append(dict(id=int(oid), name=name, kind=kind.replace("_", " "), public=public, x=p.x, y=p.y,
+                        street=t.get("addr:street", ""), number=t.get("addr:housenumber", "")))
+    tree = STRtree([b["geom"].exterior for b in blds])
+    pts = shapely.points([p["x"] for p in out], [p["y"] for p in out])
+    near = tree.nearest(pts)
+    for p, pt, i in zip(out, pts, near):
+        e = blds[i]["geom"].exterior
+        d = e.distance(pt)
+        if not p["public"] and d < 40:
+            s = e.project(pt)
+            q, a, b = e.interpolate(s), e.interpolate(max(s - 0.5, 0)), e.interpolate(min(s + 0.5, e.length))
+            tx, ty = b.x - a.x, b.y - a.y
+            L = max((tx * tx + ty * ty) ** 0.5, 1e-6)
+            p.update(sx=q.x, sy=q.y, nx=ty / L, ny=-tx / L, building=blds[i]["id"])
+    return out
+
+
+def roads(osm):
+    out = []
+    kinds = {"motorway": 4, "trunk": 4, "primary": 4, "secondary": 4, "tertiary": 2, "unclassified": 2, "residential": 2, "living_street": 1, "service": 1,
+             "primary_link": 1, "secondary_link": 1, "tertiary_link": 1, "motorway_link": 1, "trunk_link": 1, "pedestrian": 0, "footway": 0, "path": 0, "cycleway": 0, "steps": 0}
+    for oid, t, g in osm["ways"]:
+        k = t.get("highway")
+        if k not in kinds or g.geom_type != "LineString" or t.get("indoor") == "yes" or t.get("tunnel") in ("yes", "building_passage") and kinds[k] == 0:
+            continue
+        lanes = int(num(t.get("lanes")) or kinds[k])
+        out.append(dict(id=int(oid), kind=k, name=t.get("name", ""), lanes=lanes, oneway=t.get("oneway") == "yes", car=kinds[k] > 0,
+                        bridge=t.get("bridge", "no") != "no", tunnel=t.get("tunnel", "no") != "no", layer=int(num(t.get("layer")) or 0) if not (t.get("layer") or "").startswith("-") else -1, geom=g))
+    tracks = [dict(id=int(oid), name=t.get("name", ""), geom=g) for oid, t, g in osm["ways"]
+              if t.get("railway") == "tram" and g.geom_type == "LineString" and t.get("tunnel", "no") == "no"]
+    rail = [dict(id=int(oid), geom=g) for oid, t, g in osm["ways"] if t.get("railway") == "rail" and g.geom_type == "LineString" and t.get("tunnel", "no") == "no"]
+    return out, tracks, rail
+
+
+def main():
+    t0 = time.time()
+    osm = pickle.load(open(BUILD / "osm.pkl", "rb"))
+    area = region("boundary")
+    h, o = elevation(area)
+    print(f"ground {h.shape} {h.min():.1f}..{h.max():.1f} m  {time.time() - t0:.0f}s", flush=True)
+    blds = buildings(osm, area)
+    print(f"buildings {len(blds)}  {time.time() - t0:.0f}s", flush=True)
+    rd, tracks, rail = roads(osm)
+    edge = city_layer(RAW / "edge-of-roadway-4326.gpkg", area)
+    walk = city_layer(RAW / "sidewalks-4326.gpkg", area)
+    tr = city_layer(BUILD / "raw/tree_wgs84/TOPO_TREE_WGS84.shp", area, columns=["DERIVED_HE"])
+    bikes = city_layer(RAW / "street-furniture-bicycle-parking-data-4326.gpkg", area, columns=["ASSETTYPE"])
+    green, water = [], []
+    for oid, t, g in osm["areas"]:
+        if t.get("leisure") in ("park", "garden", "pitch", "golf_course") or t.get("landuse") in ("grass", "cemetery", "recreation_ground", "forest") or t.get("natural") in ("wood", "scrub", "grassland"):
+            green += polygons(g)
+        elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
+            water += polygons(g)
+    xy = shapely.get_coordinates(tr.geometry.values)
+    city = dict(
+        buildings=blds, roads=rd, tracks=tracks, rail=rail, places=places(osm, area, blds),
+        road_area=[(k, p) for k, g in zip(edge.SUBTYPE_DESC, edge.geometry.values) for p in polygons(shapely.force_2d(g))],
+        walk_area=[p for g in walk.geometry.values for p in polygons(shapely.force_2d(g))],
+        green=green, water=water, trees=np.column_stack([xy, np.nan_to_num(tr.DERIVED_HE.astype(float).values, nan=7)]).astype("f4"),
+        bikes=shapely.get_coordinates(bikes.geometry.values).astype("f4"))
+    pickle.dump(city, open(BUILD / "city.pkl", "wb"))
+    src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "levels", "estimate")}
+    st = {s: sum(b["style"] == s for b in blds) for s in ("glass", "slab", "brick", "victorian", "limestone", "condo")}
+    print("CITY_REPORT", {k: len(v) for k, v in city.items()}, "heights", src, "styles", st, f"{time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

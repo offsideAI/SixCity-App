@@ -1,0 +1,29 @@
+{
+  "name": "SixCity.Tests.PlayMode",
+  "rootNamespace": "SixCity.Tests.PlayMode",
+  "references": [
+    "SixCity.Core",
+    "SixCity.World",
+    "SixCity.Vehicle",
+    "SixCity.Places",
+    "SixCity.Street",
+    "SixCity.Audio",
+    "SixCity.Platform",
+    "SixCity.Story",
+    "SixCity.UI",
+    "UnityEngine.TestRunner",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "autoReferenced": true,
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}
