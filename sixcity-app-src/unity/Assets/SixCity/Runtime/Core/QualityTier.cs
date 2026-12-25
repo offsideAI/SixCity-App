@@ -17,6 +17,9 @@ namespace SixCity.Core
         public bool cinematicCamera = true;
         public int raySteps = 40; // how far reflections are traced through the street
 
+        public bool television;       // played from a sofa: no touch, larger text, a remote or controller
+        public int maxHeight;         // lines sent to the screen at most; 0 for no limit
+
         public static QualityTier Active { get; private set; }
 
         public void Apply()
@@ -26,6 +29,8 @@ namespace SixCity.Core
             QualitySettings.vSyncCount = 0;
             Shader.SetGlobalFloat("_SixRaySteps", raySteps);
             Application.targetFrameRate = targetFps;
+            Controls.Television = television;
+            if (maxHeight > 0 && Screen.height > maxHeight) Screen.SetResolution(Mathf.RoundToInt((float)Screen.width / Screen.height * maxHeight), maxHeight, Screen.fullScreenMode);
         }
     }
 }

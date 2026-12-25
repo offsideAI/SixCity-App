@@ -251,6 +251,46 @@
   {
    "key": "land.one",
    "text": "1 stamp in your passport"
+  },
+  {
+   "key": "photo.tv",
+   "text": "Look around"
+  },
+  {
+   "key": "do.choose",
+   "text": "Choose"
+  },
+  {
+   "key": "do.zoom",
+   "text": "Zoom"
+  },
+  {
+   "key": "do.climb",
+   "text": "Climb"
+  },
+  {
+   "key": "do.go",
+   "text": "Go"
+  },
+  {
+   "key": "do.stop",
+   "text": "Stop"
+  },
+  {
+   "key": "do.menu",
+   "text": "Menu"
+  },
+  {
+   "key": "hint.drive.remote",
+   "text": "Follow the painted line. Click to go, slide your thumb to steer, slide down to brake."
+  },
+  {
+   "key": "hint.fly.remote",
+   "text": "Press Play/Pause whenever you like to fly. Hold the click to climb, slide down to sink."
+  },
+  {
+   "key": "hint.fly.pad",
+   "text": "Press {0} whenever you like to fly. The rotors fold out by themselves."
   }
  ]
 }

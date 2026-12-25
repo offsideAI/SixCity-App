@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace SixCity.Core
 {
-    /// <summary>The passport and a few flags, kept on the device. A cloud store may mirror the same text.</summary>
+    /// <summary>The passport and a few flags, kept on the device. A cloud store may mirror the same text.
+    /// Apple TV gives an app no folder of its own, so there the text goes into the small settings store.</summary>
     public sealed class SaveGame
     {
         [Serializable] public sealed class Data
@@ -30,12 +31,19 @@ namespace SixCity.Core
         public Data data = new();
         readonly HashSet<long> stamped = new();
 
-        static string File => Path ??= System.IO.Path.Combine(Application.persistentDataPath, "passport.json");
+        public const string Key = "passport";
+        static string File => Path ??= Application.persistentDataPath == "" ? "" : System.IO.Path.Combine(Application.persistentDataPath, "passport.json");
+        static bool Folder => File != "";
 
         public static SaveGame Load()
         {
             var s = new SaveGame();
-            try { if (System.IO.File.Exists(File)) s.data = JsonUtility.FromJson<Data>(System.IO.File.ReadAllText(File)) ?? new Data(); }
+            if (!Folder)
+            {
+                try { s.data = JsonUtility.FromJson<Data>(PlayerPrefs.GetString(Key, "")) ?? new Data(); }
+                catch (ArgumentException e) { Debug.LogWarning($"[SixCity] save unreadable, starting fresh: {e.Message}"); }
+            }
+            else try { if (System.IO.File.Exists(File)) s.data = JsonUtility.FromJson<Data>(System.IO.File.ReadAllText(File)) ?? new Data(); }
             catch (Exception e) { Debug.LogWarning($"[SixCity] save unreadable, starting fresh: {e.Message}"); System.IO.File.Copy(File, File + ".bad", true); }
             s.stamped.UnionWith(s.data.stamps);
             return current = s;
@@ -66,6 +74,7 @@ namespace SixCity.Core
         public void Write()
         {
             var json = JsonUtility.ToJson(data);
+            if (!Folder) { PlayerPrefs.SetString(Key, json); PlayerPrefs.Save(); Mirror?.Invoke(json); return; }
             var tmp = File + ".tmp";
             System.IO.File.WriteAllText(tmp, json);
             if (System.IO.File.Exists(File)) System.IO.File.Delete(File);

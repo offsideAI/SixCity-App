@@ -175,14 +175,14 @@ Five systems make the v1 game: the cart, flight, places, street life and the HUD
 **HUD**
 
 - Speed or altitude, mini-map, street name and the passport button. Nothing else shows while moving.
-- Photo mode hides the HUD and frees the camera. It is not on Vision Pro.
+- Photo mode hides the HUD and frees the camera. It is not on Vision Pro. On Apple TV it only looks around, because tvOS gives an app nowhere to save a picture.
 
 **Controls and camera by platform**
 
 | Platform | Controls | Camera |
 | --- | --- | --- |
 | iPhone, iPad | Two on-screen D-pads: the right one drives and steers, the left one turns the camera. Each can be switched off in Settings, which can also switch to a paired game controller | Chase or driver’s seat |
-| Apple TV | Game controller, or Siri Remote: swipe to steer, press to go, Play/Pause to fly or land | Chase |
+| Apple TV | Game controller, or Siri Remote: click to go and click again to stop, or hold to go; rest the thumb left or right to steer; slide down to brake and reverse; Play/Pause to fly or land; Back for the menu | Chase |
 | Vision Pro, window | Game controller, or pinch and drag | Chase |
 | Vision Pro, immersive | Game controller | Driver’s seat only, with a fixed cart frame around the player, a comfort vignette and capped banking |
 
@@ -202,6 +202,8 @@ Every platform has a fixed frame rate, and detail is cut to hold it. These are s
 | App memory | 3.5 GB | 2 GB | 3.5 GB |
 | Shadows | 4 cascades | 2 cascades | 2 cascades |
 | Reflections | Probes plus screen-space | Probes | Probes |
+
+Apple TV has its own tier with the Standard budget, except that it sends at most 1,440 lines to the screen and renders at 67% of that. Its passport is kept in the settings store, because tvOS gives Unity no save folder.
 
 The game must hold its frame rate for 20 minutes without overheating, not only for a short test. Older and unlisted devices are not supported. Minimum systems are iOS, iPadOS, tvOS and visionOS 26, which Apple's managed asset packs need.
 

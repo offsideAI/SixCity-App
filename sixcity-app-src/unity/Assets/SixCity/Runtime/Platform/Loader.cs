@@ -10,14 +10,15 @@ namespace SixCity.Platform
     public sealed class Loader : MonoBehaviour
     {
         bool opening;
+        static bool Turns => SystemInfo.deviceType == DeviceType.Handheld && !Controls.Television;
 
         IEnumerator Start()
         {
             Game.Restart();
             Game.Picked += Open;
-            if (SystemInfo.deviceType == DeviceType.Handheld) Screen.orientation = ScreenOrientation.Portrait;
+            if (Turns) Screen.orientation = ScreenOrientation.Portrait;
             Resources.UnloadUnusedAssets(); // the city just left, if there was one
-            var a = Environment.GetCommandLineArgs(); var i = Array.IndexOf(a, "-sixcity-run");
+            var a = Launch.Options; var i = Array.IndexOf(a, "-sixcity-run");
             if (i < 0 || i + 1 >= a.Length) yield break;
             if (a[i + 1] == "landing") { yield return Landing(); yield break; }
             yield return null;
@@ -32,7 +33,7 @@ namespace SixCity.Platform
         {
             opening = true;
             yield return new WaitForSecondsRealtime(.45f); // the landing screen fades out
-            if (SystemInfo.deviceType == DeviceType.Handheld)
+            if (Turns)
             {
                 Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
                 Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
@@ -48,7 +49,7 @@ namespace SixCity.Platform
         IEnumerator Landing()
         {
             yield return new WaitForSeconds(2);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.persistentDataPath, $"landing-{visit}.png"));
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(ScriptedRun.Out, $"landing-{visit}.png"));
             yield return new WaitForSeconds(1);
             Debug.Log($"LANDING_REPORT visit={visit} memoryMb={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576}");
             if (visit == 4) { Debug.Log("LANDING_OK"); Application.Quit(); yield break; }

@@ -21,3 +21,5 @@ MonoBehaviour:
   treeDistance: 420
   cinematicCamera: 0
   raySteps: 14
+  television: 0
+  maxHeight: 0

@@ -24,9 +24,13 @@ namespace SixCity.Editor
             Player();
             var high = Tier("High", 60, 2, 0.67f, 4, 4096, 24, 260);
             Tier("Standard", 30, 1, 0.60f, 2, 2048, 10, 170);
+            // An Apple TV 4K has the chip of an iPhone 13 behind a far larger screen, so it draws fewer lines and enlarges them.
+            var tv = Tier("TV", 30, 1, 0.67f, 2, 2048, 14, 200);
+            tv.television = true; tv.maxHeight = 1440; EditorUtility.SetDirty(tv);
             Tier("Vision", 60, 1, 1f, 2, 2048, 12, 170);
             GraphicsSettings.defaultRenderPipeline = high.pipeline;
-            QualityLevels("High", "Standard", "Vision");
+            QualityLevels("High", "Standard", "Vision", "TV");
+            Icons();
             Look();
             AssetDatabase.SaveAssets();
             ToolchainScene();
@@ -58,6 +62,26 @@ namespace SixCity.Editor
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
             so.FindProperty("activeInputHandler").intValue = 1;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>The Apple TV icon is two layers that drift apart as the remote moves. Pictures come from make tv-icons.</summary>
+        static void Icons()
+        {
+            const string dir = "Assets/SixCity/Art/Icons/";
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.tvOS))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.tvOS, kind);
+                foreach (var icon in icons)
+                {
+                    var wide = icon.width > icon.height * 2; Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(dir + n + ".png");
+                    Texture2D back = T(wide ? "tv_shelf" : "tv_back"), front = T("tv_front");
+                    if (!back || !front) { Debug.LogWarning("[SixCity] Apple TV icon pictures are missing: run make tv-icons"); return; }
+                    // Layers go from front to back.
+                    icon.SetTextures(icon.maxLayerCount > 1 && !wide ? new[] { front, back } : new[] { back });
+                }
+                Debug.Log($"[SixCity] {kind}: {string.Join(" ", System.Linq.Enumerable.Select(icons, i => $"{i.width}x{i.height}/{i.minLayerCount}-{i.maxLayerCount}"))}");
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.tvOS, kind, icons);
+            }
         }
 
         static QualityTier Tier(string name, int fps, int near, float scale, int cascades, int shadowRes, int walkers, float modules)

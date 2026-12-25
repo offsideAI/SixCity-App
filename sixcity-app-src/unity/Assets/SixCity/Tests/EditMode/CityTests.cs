@@ -46,6 +46,26 @@ namespace SixCity.Tests.EditMode
             Assert.AreEqual(new Vector3(5, 0, 10), r.At(15));
         }
 
+        /// <summary>Apple TV gives an app no folder, so the passport lives in the settings store.</summary>
+        [Test] public void Save_WorksWithoutAFolder()
+        {
+            var before = PlayerPrefs.GetString(SaveGame.Key, null);
+            try
+            {
+                PlayerPrefs.DeleteKey(SaveGame.Key);
+                SaveGame.Path = ""; SaveGame.Forget();
+                Assert.IsTrue(SaveGame.Current.Stamp(7));
+                SaveGame.Forget();
+                Assert.IsTrue(SaveGame.Current.Has(7));
+                // Every place in the city must fit: tvOS allows 500 KB.
+                foreach (var p in Map().places) SaveGame.Current.data.stamps.Add(p.id);
+                Assert.Less(JsonUtility.ToJson(SaveGame.Current.data).Length, 200000);
+                PlayerPrefs.SetString(SaveGame.Key, "{broken"); SaveGame.Forget();
+                Assert.AreEqual(0, SaveGame.Current.data.stamps.Count);
+            }
+            finally { if (string.IsNullOrEmpty(before)) PlayerPrefs.DeleteKey(SaveGame.Key); else PlayerPrefs.SetString(SaveGame.Key, before); SaveGame.Path = null; SaveGame.Forget(); }
+        }
+
         [Test] public void Save_RoundTripsAndMerges()
         {
             SaveGame.Path = Path.Combine(Application.temporaryCachePath, "edit-test.json");

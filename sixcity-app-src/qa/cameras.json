@@ -26,5 +26,6 @@
  {"scene": "QA_KingBay", "name": "night_lake", "pos": [-330, 7, -1010], "look": [-592, 40, -1660], "fov": 62},
  {"scene": "QA_KingBay", "name": "night_skyline", "pos": [-330, 16, -1450], "look": [-150, 110, 0], "fov": 48},
  {"scene": "QA_KingBay", "name": "night_harbour", "pos": [-60, 210, 60], "look": [-330, 20, -900], "fov": 60},
- {"scene": "QA_KingBay", "name": "adventure", "pos": [-560, 34, -1500], "look": [-300, 150, 0], "fov": 40, "w": 1290, "h": 1290}
+ {"scene": "QA_KingBay", "name": "adventure", "pos": [-560, 34, -1500], "look": [-300, 150, 0], "fov": 40, "w": 1290, "h": 1290},
+ {"scene": "QA_KingBay", "name": "shelf", "pos": [-260, 30, -1650], "look": [-40, 100, 0], "fov": 36, "w": 2320, "h": 720}
 ]}

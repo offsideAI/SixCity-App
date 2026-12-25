@@ -16,7 +16,7 @@ namespace SixCity.Platform
 
         IEnumerator Start()
         {
-            var a = Environment.GetCommandLineArgs();
+            var a = Launch.Options;
             var i = Array.IndexOf(a, "-sixcity-run");
             if (i < 0 || i + 1 >= a.Length) yield break;
             var name = a[i + 1];
@@ -27,7 +27,7 @@ namespace SixCity.Platform
             yield return new WaitForSeconds(5);
             if (name == "landing")
             {
-                ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, $"landing-city-{Game.Adventure}.png"));
+                Picture(Path.Combine(Out, $"landing-city-{Game.Adventure}.png"));
                 yield return new WaitForSeconds(1);
                 Controls.Scripted = false;
                 Game.Home();
@@ -35,20 +35,20 @@ namespace SixCity.Platform
             }
             if (name == "screens")
             {
-                if (UnityEngine.InputSystem.Touchscreen.current == null) UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); // so a Mac shows the D-pads
+                if (!Controls.Television && UnityEngine.InputSystem.Touchscreen.current == null) UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); // so a Mac shows the D-pads
                 yield return new WaitForSeconds(6); // hints fade
                 foreach (Panel p in Enum.GetValues(typeof(Panel)))
                 {
                     Game.Show(p);
                     yield return new WaitForSeconds(1);
-                    ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, $"screen-{p}.png"));
+                    Picture(Path.Combine(Out, $"screen-{p}.png"));
                     yield return new WaitForSeconds(1);
                 }
                 Game.Show(Panel.None); // and once more with both D-pads held
                 for (var f = 0; f < 30; f++)
                 {
                     Controls.DrivePress = new Vector2(.7f, .7f); Controls.CameraPress = Vector2.left;
-                    if (f == 20) ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, "screen-Pressed.png"));
+                    if (f == 20) Picture(Path.Combine(Out, "screen-Pressed.png"));
                     yield return null;
                 }
                 Debug.Log("SCREENS_OK");
@@ -61,7 +61,7 @@ namespace SixCity.Platform
             var peak = 0;
             if (name == "fly") { cart.Place(new Vector3(0, 150, -900), -13, true); }
             var pilot = new Autopilot(CityMap.Current.guide);
-            var shots = Path.Combine(Application.persistentDataPath, $"run-{name}-");
+            var shots = Path.Combine(Out, $"run-{name}-");
             var next = 6f; var shot = 0;
             while (Time.realtimeSinceStartup - start < 240)
             {
@@ -87,7 +87,7 @@ namespace SixCity.Platform
                 seconds = Time.realtimeSinceStartup - start, meanMs = sum / times.Count, p95Ms = times[(int)(times.Count * .95f)], p99Ms = times[(int)(times.Count * .99f)], worstMs = times[^1],
                 memoryMb = UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576f
             };
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, $"run-{name}.json"), JsonUtility.ToJson(r, true));
+            File.WriteAllText(Path.Combine(Out, $"run-{name}.json"), JsonUtility.ToJson(r, true));
             Debug.Log("RUN_REPORT " + JsonUtility.ToJson(r));
             yield return new WaitForSeconds(1);
             Application.Quit();
@@ -103,7 +103,7 @@ namespace SixCity.Platform
             foreach (var t in FindAnyObjectByType<Boot>() is var boot && boot ? new[] { boot.high, boot.standard } : Array.Empty<QualityTier>())
                 if (Arg("-tier") is { } want && t.name.StartsWith(want)) t.Apply();
             var only = Arg("-glide-only")?.Split(',');
-            var dir = Path.Combine(Application.persistentDataPath, "glide");
+            var dir = Path.Combine(Out, "glide");
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 60;
@@ -129,6 +129,12 @@ namespace SixCity.Platform
             Debug.Log("GLIDE_OK " + QualityTier.Active.name);
             Application.Quit();
         }
+
+        /// <summary>Unity cannot save a picture on an Apple TV; there the simulator takes them.</summary>
+        static void Picture(string file) { if (Application.persistentDataPath != "") ScreenCapture.CaptureScreenshot(file); }
+
+        /// <summary>Where pictures and reports go. Apple TV only has a scratch folder.</summary>
+        public static string Out => Application.persistentDataPath == "" ? Application.temporaryCachePath : Application.persistentDataPath;
 
         static readonly string[] GlidePaths =
         {

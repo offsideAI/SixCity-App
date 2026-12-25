@@ -12,7 +12,22 @@ namespace SixCity.Editor
         public static void Mac() => Build(BuildTarget.StandaloneOSX, "../Builds/mac/SixCity.app");
         public static void Ios() => Build(BuildTarget.iOS, "../Builds/ios");
         public static void Tvos() => Build(BuildTarget.tvOS, "../Builds/tvos");
+        /// <summary>For the Apple TV simulator on this Mac: shows the screens, says nothing about speed.</summary>
+        public static void TvosSimulator()
+        {
+            PlayerSettings.tvOS.sdkVersion = tvOSSdkVersion.Simulator; // only in the throwaway clone
+            Build(BuildTarget.tvOS, "../Builds/tvos-sim");
+        }
         public static void Visionos() => Build(BuildTarget.VisionOS, "../Builds/visionos");
+
+        /// <summary>Tells the store that full controllers work too. Unity only lists the remote.</summary>
+        static void Controllers(string file)
+        {
+            var p = new UnityEditor.iOS.Xcode.PlistDocument(); p.ReadFromFile(file);
+            var list = p.root.CreateArray("GCSupportedGameControllers");
+            foreach (var kind in new[] { "MicroGamepad", "ExtendedGamepad" }) list.AddDict().SetString("ProfileName", kind);
+            p.WriteToFile(file);
+        }
 
         static void Build(BuildTarget target, string path)
         {
@@ -31,6 +46,7 @@ namespace SixCity.Editor
             if (scenes.Length == 0) scenes = new[] { $"{ProjectSetup.Scenes}/QA_Toolchain.unity" };
             var dev = Environment.GetCommandLineArgs().Contains("-release") ? BuildOptions.None : BuildOptions.Development;
             var r = BuildPipeline.BuildPlayer(scenes, path, target, dev);
+            if (target == BuildTarget.tvOS && r.summary.result == BuildResult.Succeeded) Controllers(path + "/Info.plist");
             Debug.Log($"BUILD_{r.summary.result} {target} {r.summary.totalSize / 1e6:F0} MB errors={r.summary.totalErrors}");
             EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
         }

@@ -169,6 +169,7 @@ namespace SixCity.Vehicle
             Body.MoveRotation(Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, Yaw, 0));
         }
 
+        float perched, hop;
         void Fly(float dt, bool active)
         {
             Grounded = false;
@@ -185,6 +186,10 @@ namespace SixCity.Vehicle
 
             var flat = Quaternion.Euler(0, Yaw, 0);
             var target = flat * Vector3.forward * want + Vector3.up * rise;
+            // Coming down half on a ledge, the cart would hang there for good: it lifts off, moves on a little and tries again.
+            perched = Landing && vel.sqrMagnitude < .1f ? perched + dt : 0;
+            if (perched > 1) { perched = 0; hop = 1.4f; }
+            if (hop > 0) { hop -= dt; if (Landing) target = flat * Vector3.forward * 7f + Vector3.up * 2f; }
             // Buildings push the cart away softly, more so the closer it gets.
             for (var i = 0; i < 8; i++)
             {

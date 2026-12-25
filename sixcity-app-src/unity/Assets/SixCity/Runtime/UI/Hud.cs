@@ -22,6 +22,7 @@ namespace SixCity.UI
         PadView cameraPad, drivePad;
         VisualElement padRow, controlRow;
         Label controlText; Button controlButton;
+        PanelSettings own; Prompts prompts; int prompted = -1;
         Rect safeArea; Vector2Int screen; bool hadController, flyShown = true;
         Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip;
         Button fly, shoot;
@@ -56,6 +57,7 @@ namespace SixCity.UI
         void OnEnable()
         {
             var doc = GetComponent<UIDocument>();
+            own = Television.Fit(doc);
             root = doc.rootVisualElement;
             root.Clear();
             root.styleSheets.Add(style);
@@ -97,6 +99,13 @@ namespace SixCity.UI
             shoot = Press(pb, "main", "shoot", Shoot);
             Press(pb, "", "close", () => Game.Show(Panel.None));
 
+            if (Controls.Television)
+            {
+                // Nobody can tap here, so the buttons give way to one line that says what the remote does.
+                root.AddToClassList("tv");
+                Shown(bar, false); Shown(fly, false); flyShown = false; Shown(pb, false); Shown(cameraPad, false); Shown(drivePad, false);
+                safe.Add(prompts = new Prompts(bold));
+            }
             fade = Add<VisualElement>(root, "fade");
             titleBox = Add<VisualElement>(root, "title-box");
             Text(titleBox, "title", Words.Get("title"), display); Text(titleBox, "title-sub", Words.Get(Game.Night ? "title.sub.night" : "title.sub"));
@@ -111,6 +120,7 @@ namespace SixCity.UI
         {
             Game.PhaseChanged -= OnPhase; Game.PanelChanged -= OnPanel; Game.Stopped -= OnStop; Game.LeftPlace -= OnLeave; Game.Hint -= OnHint; Game.PageFilled -= OnPage;
             Controls.CameraPad = Controls.DrivePad = default;
+            if (own) Destroy(own);
         }
 
         VisualElement Sheet(string key, out VisualElement body)
@@ -118,7 +128,7 @@ namespace SixCity.UI
             var sheet = Add<VisualElement>(safe, "sheet");
             var top = Add<VisualElement>(sheet, "sheet-top");
             Text(top, "sheet-title", Words.Get(key), display);
-            Press(top, "", "close", () => Game.Show(Panel.None));
+            if (!Controls.Television) Press(top, "", "close", () => Game.Show(Panel.None));
             sheet.pickingMode = PickingMode.Position;
             body = sheet;
             return sheet;
@@ -181,7 +191,7 @@ namespace SixCity.UI
             var go = Add<VisualElement>(body, "row");
             Item(go, "passport", () => Game.Show(Panel.Passport));
             Item(go, "map", () => Game.Show(Panel.Map));
-            Item(go, "photo", () => Game.Show(Panel.Photo));
+            Item(go, Controls.Television ? "photo.tv" : "photo", () => Game.Show(Panel.Photo));
             Item(go, "home.long", Game.Home);
             padRow = Add<VisualElement>(body, "row");
             Toggle(padRow, "set.camera", () => SaveGame.Current.data.cameraPad, v => SaveGame.Current.data.cameraPad = v);
@@ -191,11 +201,11 @@ namespace SixCity.UI
             Text(about, "", Words.Get("set.control")); controlText = Text(about, "card-kind");
             controlButton = Item(controlRow, "set.touch", SwitchControl);
             var both = Add<VisualElement>(body, "row");
-            Toggle(both, "set.fly", () => SaveGame.Current.data.flyButton, v => SaveGame.Current.data.flyButton = v);
+            if (!Controls.Television) Toggle(both, "set.fly", () => SaveGame.Current.data.flyButton, v => SaveGame.Current.data.flyButton = v);
             Toggle(both, "set.motion", () => SaveGame.Current.data.reduceMotion, v => SaveGame.Current.data.reduceMotion = v);
             Toggle(both, "set.volume", () => SaveGame.Current.data.volume > 0, v => AudioListener.volume = SaveGame.Current.data.volume = v ? 1 : 0);
             var row = Add<VisualElement>(body, "row");
-            Item(row, "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
+            if (!Controls.Television) Item(row, "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
             Item(row, "reset", () => { Game.Show(Panel.None); Cart.Current.ResetToRoad(); });
             Text(body, "card-kind", Words.Get("credit"));
         }
@@ -214,11 +224,28 @@ namespace SixCity.UI
             for (var k = 0; k < menu.Count; k++) menu[k].button.EnableInClassList("chosen", k == chosen && !Controls.Touching);
         }
 
+        /// <summary>Up or down: the nearest button in the next row that shows.</summary>
+        void Row(int step)
+        {
+            var from = menu[chosen].button; var i = chosen;
+            do i = (i + step + menu.Count) % menu.Count; while (i != chosen && (menu[i].button.parent == from.parent || menu[i].button.parent.style.display == DisplayStyle.None));
+            var row = menu[i].button.parent; var best = i; var near = float.MaxValue;
+            for (var k = 0; k < menu.Count; k++)
+            {
+                if (menu[k].button.parent != row) continue;
+                var d = Mathf.Abs(menu[k].button.worldBound.center.x - from.worldBound.center.x);
+                if (d < near) { near = d; best = k; }
+            }
+            Choose(best);
+        }
+
         void Menu(in DriveInput c)
         {
-            var step = c.pan.x > .5f || c.pan.y < -.5f ? 1 : c.pan.x < -.5f || c.pan.y > .5f ? -1 : 0;
-            if (step != 0 && !moved) Choose(chosen + step, step);
-            moved = step != 0;
+            int across = c.pan.x > .5f ? 1 : c.pan.x < -.5f ? -1 : 0, down = c.pan.y < -.5f ? 1 : c.pan.y > .5f ? -1 : 0;
+            if (Mathf.Abs(c.pan.x) > Mathf.Abs(c.pan.y)) down = 0; else across = 0;
+            if (!moved && across != 0) Choose(chosen + across, across);
+            if (!moved && down != 0) Row(down);
+            moved = across != 0 || down != 0;
             if (c.confirm) { Game.Play("tap"); menu[chosen].act(); }
         }
 
@@ -242,7 +269,7 @@ namespace SixCity.UI
 
         void ShowControl()
         {
-            var touch = Touchscreen.current != null; // a television has none, so these rows would mean nothing
+            var touch = Television.Touch; // a television has none, so these rows would mean nothing
             Shown(padRow, touch); Shown(controlRow, touch);
             var pad = Gamepad.current;
             var on = SaveGame.Current.data.controller;
@@ -250,8 +277,29 @@ namespace SixCity.UI
             controlText.text = pad == null ? Words.Get("set.pad.none") : Words.Get(on ? "set.pad.on" : "set.pad.found", pad.displayName);
         }
 
+        /// <summary>Says what the remote or controller does at this moment. Rebuilt only when that changes.</summary>
+        void Prompt()
+        {
+            var cart = Cart.Current; var d = Director.Current;
+            bool skip = Game.Phase == Phase.Arrival && d && d.Skippable, air = cart && cart.Flying, landing = air && cart.Landing;
+            var pad = Gamepad.current;
+            var now = (int)Game.Phase | (int)Game.Panel << 3 | (skip ? 64 : 0) | (air ? 128 : 0) | (landing ? 256 : 0) | (Controls.Remote ? 512 : 0) | (Controls.Rolling ? 1024 : 0) | (pad == null ? 0 : pad.deviceId << 11);
+            if (now == prompted) return;
+            prompted = now;
+            if (Game.Panel == Panel.Settings) prompts.Set((Sign.Click, "do.choose"), (Sign.Back, "close"));
+            else if (Game.Panel == Panel.Map) prompts.Set((Sign.Click, "do.zoom"), (Sign.Back, "close"));
+            else if (Game.Panel != Panel.None) prompts.Set((Sign.Back, "close"));
+            else if (Game.Phase == Phase.Rental) prompts.Set((Sign.Click, "rental.go"));
+            else if (skip) prompts.Set((Sign.Click, "skip"));
+            else if (Game.Phase is not (Phase.FirstDrive or Phase.Free)) prompts.Set();
+            else if (air) prompts.Set((Sign.Go, "do.climb"), (Sign.Fly, landing ? "landing" : "land"), (Sign.Menu, "do.menu"));
+            else if (Controls.Remote) prompts.Set((Sign.Go, Controls.Rolling ? "do.stop" : "do.go"), (Sign.Fly, "fly"), (Sign.Menu, "do.menu"));
+            else prompts.Set((Sign.Fly, "fly"), (Sign.Map, "map"), (Sign.Menu, "do.menu"));
+        }
+
         void Pads()
         {
+            if (Controls.Television) { Prompt(); return; }
             var area = UnityEngine.Screen.safeArea; var size = new Vector2Int(UnityEngine.Screen.width, UnityEngine.Screen.height);
             var k = root.worldBound.width / size.x; // panel units in a pixel
             if (k > 0 && (area != safeArea || size != screen))
@@ -267,7 +315,7 @@ namespace SixCity.UI
                 // Losing the controller must never leave the player without controls.
                 if (!pad && d.controller && Game.Phase is Phase.FirstDrive or Phase.Free) Say(Words.Get("hint.pad.lost"));
             }
-            var playing = (Game.Phase is Phase.FirstDrive or Phase.Free) && Game.Panel is Panel.None or Panel.Photo && Touchscreen.current != null;
+            var playing = (Game.Phase is Phase.FirstDrive or Phase.Free) && Game.Panel is Panel.None or Panel.Photo && Television.Touch;
             Place(cameraPad, playing && (d.controller ? !pad : d.cameraPad), k, ref Controls.CameraPad, Controls.CameraPress);
             // With no Fly button the pad takes the corner. In the air the button stays, or there would be no way down.
             var button = d.flyButton || Cart.Current && Cart.Current.Flying;
@@ -299,7 +347,7 @@ namespace SixCity.UI
             Shown(passport, s == Panel.Passport); Shown(map, s == Panel.Map); Shown(photo, s == Panel.Photo); Shown(settings, s == Panel.Settings);
             if (s == Panel.Passport) FillPassport();
             if (s == Panel.Settings) { moved = true; ShowControl(); Choose(0); }
-            if (s == Panel.None && Touchscreen.current != null && Gamepad.current == null && !SaveGame.Current.data.drivePad && !SaveGame.Current.data.controller) Say(Words.Get("hint.pad.off"));
+            if (s == Panel.None && Television.Touch && Gamepad.current == null && !SaveGame.Current.data.drivePad && !SaveGame.Current.data.controller) Say(Words.Get("hint.pad.off"));
             if (s == Panel.Map) bigMap.Centre(Cart.Current.transform.position);
             Refresh();
         }
@@ -318,7 +366,12 @@ namespace SixCity.UI
 
         void OnLeave() => card.AddToClassList("card-off");
         void OnPage(int hood) => Say(Words.Get("page.full", CityMap.Current.hoods[hood].name));
-        void OnHint(string key) => Say(Words.Get(key == "hint.drive" && Gamepad.current != null ? "hint.drive.pad" : key));
+        void OnHint(string key)
+        {
+            var pad = Gamepad.current;
+            if (Controls.Television && key is "hint.drive" or "hint.fly") Say(Controls.Remote || pad == null ? Words.Get(key + ".remote") : Words.Get(key + ".pad", pad.buttonWest.displayName));
+            else Say(Words.Get(key == "hint.drive" && pad != null ? "hint.drive.pad" : key));
+        }
         void Say(string t) { hint.text = t; hint.style.opacity = 1; hintUntil = Time.time + 6; }
 
         // --- every frame ---
@@ -336,6 +389,7 @@ namespace SixCity.UI
             if (Game.Panel == Panel.Map)
             {
                 bigMap.Drag(new Vector2(-Controls.Now.pan.x, Controls.Now.pan.y) * (700 * Time.deltaTime));
+                if (Controls.Television && Controls.Now.confirm) bigMap.Step();
                 bigMap.Zoom(1 + Controls.Now.zoom * Time.deltaTime * 1.5f);
             }
             if (hud.style.display == DisplayStyle.None) return;
@@ -360,7 +414,7 @@ namespace SixCity.UI
             if (Game.Phase is not (Phase.FirstDrive or Phase.Free)) return;
             if (Game.Panel != Panel.None)
             {
-                if (Game.Panel == Panel.Photo && c.confirm) Shoot();
+                if (Game.Panel == Panel.Photo && c.confirm && !Controls.Television) Shoot();
                 if (Game.Panel == Panel.Settings) { Menu(c); if (Game.Panel != Panel.Settings) return; }
                 if (c.back || c.map && Game.Panel == Panel.Map || c.passport && Game.Panel == Panel.Passport || c.photo && Game.Panel == Panel.Photo) Game.Show(Panel.None);
             }
@@ -479,6 +533,9 @@ namespace SixCity.UI
         public void Centre(Vector3 p) { at = Pixel(p, h); MarkDirtyRepaint(); schedule.Execute(Apply); }
         public void Drag(Vector2 d) { if (d == Vector2.zero) return; at -= d / scale; Apply(); }
         public void Zoom(float k) { if (Mathf.Approximately(k, 1)) return; scale = Mathf.Clamp(scale * k, .18f, 2.6f); Apply(); }
+
+        /// <summary>For a remote, which has one button to spare: closer, closer still, then the whole city.</summary>
+        public void Step() { scale = scale < .3f ? 1 : scale < 1.5f ? 2 : .22f; Apply(); }
 
         public void Apply()
         {

@@ -2,7 +2,7 @@
 
 Updated 24 December 2026. Each epic is one milestone in [docs/plan.md](docs/plan.md) and [PRD.md](PRD.md), with the same ID, name and order. An epic holds stories, and a story holds tasks.
 
-**Nothing has run on an iPhone, iPad, Apple TV or Vision Pro yet.** ✅ means built and checked on the Mac or in the data. It never stands for a device test. No milestone has passed its full gate.
+**The game has run on an iPhone 16 Pro Max, and in the Apple TV simulator. Nothing has run on a real iPad, Apple TV or Vision Pro.** ✅ means built and checked on the Mac or in the data. It never stands for a device test. No milestone has passed its full gate.
 
 ## Status key
 
@@ -30,9 +30,9 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | M4 Drive | 🔨 | 7 of 12 | Touch by hand, frame rate on iPhone and iPad |
 | M5 Game | 🔨 | 20 of 28 | Night and screen turning on the iPhone, sound, iCloud sync, TestFlight |
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
-| M7 Apple TV and Vision Pro | 🔨 | 0 of 11 | Real remote, Vision Pro window, Unity Pro decision |
+| M7 Apple TV and Vision Pro | 🔨 | 4 of 15 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| **Total** | | **73 of 134** | |
+| **Total** | | **77 of 138** | |
 
 ## What OffsideAI needs to do now
 
@@ -63,7 +63,7 @@ One pinned Unity project that builds, tests and captures from the command line.
 - ✅ **M0.3.1** Lit toolchain test scene
 - ✅ **M0.3.2** `make` commands for data, tiles, import, validate, capture and test
 - ✅ **M0.3.3** Mac build, used as a stand-in for devices
-- 🧪 **M0.3.4** iOS, tvOS and visionOS build commands (written, never run successfully)
+- 🧪 **M0.3.4** iOS, tvOS and visionOS build commands (iOS and tvOS build; visionOS never run successfully)
 
 ### 🔨 Story M0.4: Apple devices and gate
 
@@ -292,8 +292,12 @@ The same game with a remote, then in a floating window.
 ### 🔨 Story M7.1: Apple TV
 
 - 🧪 **M7.1.1** Siri Remote controls and menus (tested with a simulated remote)
-- 🚧 **M7.1.2** 30 fps at the Standard tier on Apple TV
+- 🚧 **M7.1.2** 30 fps at the TV tier on Apple TV
 - 🚧 **M7.1.3** Gate: full playthrough with a real Siri Remote alone
+- ✅ **M7.1.4** Screens for the sofa: larger text, TV margins, button prompts for remote or controller
+- ✅ **M7.1.5** Save without a folder
+- ✅ **M7.1.6** App icon and top shelf picture
+- ✅ **M7.1.7** Builds for the device and the simulator; every screen checked in the simulator
 
 ### 🔨 Story M7.2: Vision Pro window
 

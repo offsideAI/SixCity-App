@@ -15,6 +15,7 @@ namespace SixCity.UI
 
         readonly Button[] cards = new Button[2];
         VisualElement root, page, veil; Label wait;
+        PanelSettings own;
         int chosen; bool moved, picked, marked; Vector2Int screen; Rect area;
 
         T Add<T>(VisualElement parent, string css, Font font = null) where T : VisualElement, new()
@@ -31,7 +32,9 @@ namespace SixCity.UI
 
         void OnEnable()
         {
-            root = GetComponent<UIDocument>().rootVisualElement;
+            var doc = GetComponent<UIDocument>();
+            own = Television.Fit(doc);
+            root = doc.rootVisualElement;
             root.Clear(); root.styleSheets.Add(style); root.AddToClassList("land");
             page = Add<VisualElement>(root, "page");
             var top = Add<VisualElement>(page, "top");
@@ -58,6 +61,8 @@ namespace SixCity.UI
             Text(b, "go", Words.Get("land.go"), bold);
         }
 
+        void OnDisable() { if (own) Destroy(own); }
+
         void Pick(Adventure a)
         {
             if (picked) return;
@@ -74,13 +79,15 @@ namespace SixCity.UI
                 screen = size; area = Screen.safeArea;
                 var k = root.worldBound.width / size.x;
                 page.style.paddingTop = (size.y - area.yMax) * k + 26; page.style.paddingBottom = area.yMin * k + 18;
-                page.style.paddingLeft = area.xMin * k + 28; page.style.paddingRight = (size.x - area.xMax) * k + 28;
+                if (Controls.Television) { area = new Rect(size.x * .042f, size.y * .055f, size.x * .916f, size.y * .89f); page.style.paddingTop = page.style.paddingBottom = area.yMin * k; }
+                page.style.paddingLeft = area.xMin * k + (Controls.Television ? 0 : 28); page.style.paddingRight = (size.x - area.xMax) * k + (Controls.Television ? 0 : 28);
+                if (Controls.Television) area = Screen.safeArea; // compared again next frame
                 root.EnableInClassList("wide", size.x > size.y);
             }
             // A remote, controller or keyboard moves a highlight; a finger needs none.
             var c = Controls.Now;
             var step = c.pan.x > .5f || c.pan.y < -.5f ? 1 : c.pan.x < -.5f || c.pan.y > .5f ? -1 : 0;
-            var mark = !Controls.Touching && (marked || step != 0 || c.confirm || Gamepad.current != null || Touchscreen.current == null);
+            var mark = !Controls.Touching && (marked || step != 0 || c.confirm || Gamepad.current != null || !Television.Touch);
             if (step != 0 && !moved) chosen = Mathf.Clamp(chosen + (marked ? step : 0), 0, 1);
             moved = step != 0; marked = mark;
             for (var i = 0; i < 2; i++) cards[i].EnableInClassList("chosen", mark && i == chosen);

@@ -54,3 +54,19 @@
 .sheet .button { background-color: rgba(244, 234, 213, 0.14); }
 .sheet .button:active { background-color: rgba(244, 234, 213, 0.3); }
 .sheet .chosen { background-color: #F4EAD5; }
+
+/* --- television: inside the safe area, no buttons to tap, prompts instead --- */
+.tv > .root { left: 28px; right: 28px; top: 18px; bottom: 18px; }
+.tv .card { bottom: 26px; }
+.tv .tag { top: 26px; }
+.tv .sheet { left: 2%; right: 2%; top: 2%; bottom: 2%; }
+.prompts { position: absolute; right: 32px; bottom: 26px; flex-direction: row; }
+.prompt { flex-direction: row; align-items: center; height: 58px; margin-left: 12px; padding: 0 22px 0 12px; border-radius: 29px; background-color: rgba(22, 20, 17, 0.62); }
+.prompt-glyph { width: 36px; height: 36px; margin-right: 12px; }
+.prompt-key { height: 36px; min-width: 36px; margin: 0 12px 0 0; padding: 0 12px; border-radius: 18px; background-color: #F4EAD5; color: #2A2620; font-size: 19px; -unity-text-align: middle-center; }
+.prompt-words { margin: 0; padding: 0; font-size: 23px; color: #F4EAD5; }
+.tv .page { padding: 11px 13px; }
+.tv .page-name { font-size: 17px; height: 70px; }
+.tv .stamps { margin-top: 4px; }
+.tv .stamp { width: 15px; height: 15px; margin-right: 4px; flex-shrink: 0; }
+.tv .sheet > .card-kind { font-size: 17px; max-width: 66%; }

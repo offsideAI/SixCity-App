@@ -6,7 +6,7 @@ SHOTS ?= ref_ne_corner,ref_sw_corner,ref_bay_north,ref_bay_front,ref_king_east,k
 NIGHT ?= night_front,night_lake,night_skyline,night_harbour,king_bay_west,king_bay_air,ref_bay_north
 U := ./pipeline/unity.sh
 C := ./pipeline/unity_clone.sh
-.PHONY: adventures night block compile sounds setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
+.PHONY: tv-icons adventures night block compile sounds setup data tiles import bake validate capture test test-py test-edit test-play1 test-play2 city look build-mac build-ios build-tvos build-visionos
 export UNITY BLENDER
 setup: ; $(BLENDER) -b --factory-startup --python-exit-code 1 -P pipeline/blender/axis_test.py -- $(CURDIR)/unity/Assets/SixCity/Art/QA/axis_test.fbx && $(U) setup -quit -executeMethod SixCity.Editor.ProjectSetup.Run
 data: ; $(PY) -m pipeline.sixcity.fetch && $(PY) -m pipeline.sixcity.fetch_art && $(PY) -m pipeline.sixcity.osm && $(PY) -m pipeline.sixcity.city && $(PY) -m pipeline.sixcity.signs && $(PY) -m pipeline.sixcity.gamemap
@@ -26,6 +26,10 @@ adventures:
 	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -shots adventure -out ../qa/captures/day
 	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -night -shots adventure -out ../qa/captures/night
 	$(PY) -c "from PIL import Image; [Image.open(f'qa/captures/{k}/adventure.png').convert('RGB').save(f'unity/Assets/SixCity/UI/Adventures/{k}.jpg', quality=92) for k in ('day', 'night')]"
+# The Apple TV icon and top shelf. Run make setup afterwards.
+tv-icons:
+	$(U) night -quit -executeMethod SixCity.Editor.CityScenes.Relight -night -shots shelf -out ../qa/captures/night
+	$(PY) -m pipeline.tv_icons
 validate: ; $(PY) -m pipeline.sixcity.validate
 capture: ; $(C) capture -quit -executeMethod SixCity.Editor.Capture.Run
 # Suites run side by side on separate clones; results.py fails if any test failed or none ran.
@@ -33,11 +37,12 @@ capture: ; $(C) capture -quit -executeMethod SixCity.Editor.Capture.Run
 test: compile ; $(MAKE) -j5 test-py test-edit test-play1 test-play2 test-play3; python3 pipeline/results.py
 test-py: ; $(PY) -m pytest -q pipeline/tests
 test-edit: ; -$(C) test-edit -nographics -runTests -testPlatform EditMode -testResults $(CURDIR)/qa/reports/editmode.xml
-test-play1: ; -$(C) test-play1 -runTests -testPlatform PlayMode -testFilter "Drive_|Street|Remote" -testResults $(CURDIR)/qa/reports/play1mode.xml
+test-play1: ; -$(C) test-play1 -runTests -testPlatform PlayMode -testFilter "Drive_|Street|Remote_" -testResults $(CURDIR)/qa/reports/play1mode.xml
 test-play2: ; -$(C) test-play2 -runTests -testPlatform PlayMode -testFilter "Game_|Flight|Touch" -testResults $(CURDIR)/qa/reports/play2mode.xml
-test-play3: ; -$(C) test-play3 -runTests -testPlatform PlayMode -testFilter "Landing" -testResults $(CURDIR)/qa/reports/play3mode.xml
+test-play3: ; -$(C) test-play3 -runTests -testPlatform PlayMode -testFilter "Landing|Television" -testResults $(CURDIR)/qa/reports/play3mode.xml
 compile: ; $(U) compile -quit
 build-mac: ; $(C) build-mac -executeMethod SixCity.Editor.Builds.Mac
 build-ios: ; $(C) build-ios -buildTarget iOS -executeMethod SixCity.Editor.Builds.Ios
 build-tvos: ; $(C) build-tvos -buildTarget tvOS -executeMethod SixCity.Editor.Builds.Tvos
+build-tvos-sim: ; $(C) build-tvos-sim -buildTarget tvOS -executeMethod SixCity.Editor.Builds.TvosSimulator
 build-visionos: ; $(C) build-visionos -buildTarget VisionOS -executeMethod SixCity.Editor.Builds.Visionos

@@ -1,4 +1,5 @@
 using SixCity.Core;
+using SixCity.Vehicle;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
@@ -11,6 +12,8 @@ namespace SixCity.Platform
     public sealed class InputReader : MonoBehaviour
     {
         InputAction steer, drive, press, look, zoom, horn, confirm, fly, reset, view, map, passport, photo, back, pan;
+        /// <summary>Set in the first scene: this is the landing screen.</summary>
+        public bool landing;
         int cameraFinger = -1, driveFinger = -1;
 
         InputAction Make(string name, InputActionType type, params string[] paths)
@@ -39,17 +42,17 @@ namespace SixCity.Platform
             horn = Make("horn", InputActionType.Button, "<Gamepad>/leftStickPress", "<Keyboard>/h");
             confirm = Make("confirm", InputActionType.Button, "<Gamepad>/buttonSouth", "<Keyboard>/enter", "<Keyboard>/space");
             fly = Make("fly", InputActionType.Button, "<Gamepad>/buttonWest", "<Keyboard>/f");
-            reset = Make("reset", InputActionType.Button, "<Gamepad>/select", "<Keyboard>/r");
+            reset = Make("reset", InputActionType.Button, "<Keyboard>/r");
             view = Make("view", InputActionType.Button, "<Gamepad>/rightShoulder", "<Keyboard>/c");
             map = Make("map", InputActionType.Button, "<Gamepad>/buttonNorth", "<Keyboard>/m");
             passport = Make("passport", InputActionType.Button, "<Gamepad>/leftShoulder", "<Keyboard>/p");
             photo = Make("photo", InputActionType.Button, "<Gamepad>/rightStickPress", "<Keyboard>/o");
-            back = Make("back", InputActionType.Button, "<Gamepad>/buttonEast", "<Gamepad>/start", "<Keyboard>/escape");
+            back = Make("back", InputActionType.Button, "<Gamepad>/buttonEast", "<Gamepad>/start", "<Gamepad>/select", "<Keyboard>/escape");
             foreach (var a in new[] { steer, drive, press, look, pan, zoom, horn, confirm, fly, reset, view, map, passport, photo, back }) a.Enable();
         }
 
-        void OnEnable() => EnhancedTouchSupport.Enable();
-        void OnDisable() => EnhancedTouchSupport.Disable();
+        void OnEnable() { EnhancedTouchSupport.Enable(); steers = null; }
+        void OnDisable() { EnhancedTouchSupport.Disable(); Controls.Rolling = false; }
 
         void Update()
         {
@@ -60,11 +63,70 @@ namespace SixCity.Platform
                 horn = horn.IsPressed(), confirm = confirm.WasPressedThisFrame(), fly = fly.WasPressedThisFrame(), reset = reset.WasPressedThisFrame(), view = view.WasPressedThisFrame(),
                 map = map.WasPressedThisFrame(), passport = passport.WasPressedThisFrame(), photo = photo.WasPressedThisFrame(), back = back.WasPressedThisFrame()
             };
+            // Unity reports a controller's Menu button as Options too, sometimes a frame apart. That is one press.
+            if (c.back) { var again = Time.frameCount - lastBack <= 2; lastBack = Time.frameCount; c.back = !again; }
             // The remote has no triggers: its click means go. On a controller A does the same, which is easier for some players.
             if (Game.CanDrive && c.drive == 0) c.drive = press.ReadValue<float>();
             if (c.confirm || c.back || c.pan != Vector2.zero) Controls.Touching = false;
-            ReadTouch(ref c);
+            if (Controls.Television) ReadRemote(ref c); else ReadTouch(ref c);
             Controls.Now = c;
+        }
+
+        // --- the Siri Remote ---
+        const float Tap = .4f;
+        int known = -1; bool isRemote = true, stopping; bool? steers;
+        float pressed = -1; int lastBack = -9;
+
+        /// <summary>
+        /// A click starts the cart rolling and another stops it, because the thumb that clicks is also the one that steers. A longer press goes only while held.
+        /// Sliding down brakes, then reverses. In the air holding the click climbs and sliding down sinks.
+        /// </summary>
+        void ReadRemote(ref DriveInput c)
+        {
+            var can = Game.CanDrive;
+            if (steers != can) { steers = can; AppleTv.Mode(landing, can); }
+            var pad = Gamepad.current;
+            Controls.Remote = IsRemote(pad);
+            if (pad == null || !Controls.Remote) { Controls.Rolling = stopping = false; pressed = -1; return; }
+
+            var thumb = pad.leftStick.ReadValue(); var still = thumb.sqrMagnitude < .04f;
+            var down = pad.dpad.down.isPressed && (still || thumb.y < -.7f && Mathf.Abs(thumb.x) < .6f);
+            if (Game.Panel == Panel.Photo) { c.steer = c.pan.x; c.pan.x = 0; return; }
+            if (!can) { Controls.Rolling = stopping = false; pressed = -1; return; }
+            c.steer = still ? pad.dpad.x.ReadValue() : Mathf.Sign(thumb.x) * Mathf.InverseLerp(.2f, .85f, Mathf.Abs(thumb.x));
+
+            var go = pad.buttonSouth;
+            if (Cart.Current && Cart.Current.Flying)
+            {
+                Controls.Rolling = stopping = false; pressed = -1;
+                c.drive = go.isPressed ? 1 : down ? -1 : 0;
+                return;
+            }
+            if (go.wasPressedThisFrame)
+            {
+                stopping = Controls.Rolling;
+                pressed = stopping ? -1 : Time.unscaledTime;
+                Controls.Rolling = false;
+            }
+            if (go.wasReleasedThisFrame && pressed >= 0) { Controls.Rolling = Time.unscaledTime - pressed < Tap; pressed = -1; }
+            if (down) Controls.Rolling = stopping = false;
+            if (stopping && Cart.Current && Cart.Current.Speed < .5f) stopping = false;
+            c.drive = down || stopping ? -1 : Controls.Rolling || pressed >= 0 ? 1 : 0;
+        }
+
+        /// <summary>The remote poses as a gamepad with few buttons. Anything called a controller, or that uses a button no remote has, is not one.</summary>
+        bool IsRemote(Gamepad pad)
+        {
+            if (pad == null) return true;
+            if (pad.deviceId != known)
+            {
+                known = pad.deviceId;
+                var name = pad.description.product ?? "";
+                isRemote = name.IndexOf("controller", System.StringComparison.OrdinalIgnoreCase) < 0;
+                Debug.Log($"[SixCity] playing with '{name}' ({pad.layout}), remote={isRemote}");
+            }
+            if (isRemote && (pad.rightStick.ReadValue().sqrMagnitude > .1f || pad.leftTrigger.isPressed || pad.rightTrigger.isPressed || pad.buttonNorth.isPressed || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed)) isRemote = false;
+            return isRemote;
         }
 
         /// <summary>Two round D-pads. A finger that starts on one keeps it until it lifts, even if it slides off.</summary>

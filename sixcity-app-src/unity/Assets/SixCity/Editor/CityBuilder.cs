@@ -62,6 +62,7 @@ namespace SixCity.Editor
             var b = new GameObject("Boot").AddComponent<Boot>();
             b.high = Asset<QualityTier>($"{ProjectSetup.Settings}/High_Tier.asset");
             b.standard = Asset<QualityTier>($"{ProjectSetup.Settings}/Standard_Tier.asset");
+            b.tv = Asset<QualityTier>($"{ProjectSetup.Settings}/TV_Tier.asset");
             b.vision = Asset<QualityTier>($"{ProjectSetup.Settings}/Vision_Tier.asset");
         }
 
@@ -72,7 +73,7 @@ namespace SixCity.Editor
             var cam = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.055f, .05f, .043f); cam.cullingMask = 0;
             new GameObject("Loader").AddComponent<Loader>();
-            new GameObject("Input").AddComponent<InputReader>();
+            new GameObject("Input").AddComponent<InputReader>().landing = true;
             var ui = new GameObject("Landing", typeof(UIDocument), typeof(Landing));
             ui.GetComponent<UIDocument>().panelSettings = PanelAsset();
             var l = ui.GetComponent<Landing>();

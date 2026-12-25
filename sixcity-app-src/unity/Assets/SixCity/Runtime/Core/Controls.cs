@@ -24,6 +24,12 @@ namespace SixCity.Core
         public static bool Scripted;
         /// <summary>True while the player is using a touchscreen, so menus need no highlight.</summary>
         public static bool Touching;
+        /// <summary>True on a television, where nobody can touch the screen.</summary>
+        public static bool Television;
+        /// <summary>True while a television is played with its own remote and not a full controller.</summary>
+        public static bool Remote;
+        /// <summary>True while the cart keeps going by itself after a click of the remote.</summary>
+        public static bool Rolling;
         /// <summary>Set by the UI: true if a touch at this screen point belongs to a button.</summary>
         public static Func<Vector2, bool> TouchTaken;
         /// <summary>Where the UI has put the D-pads: camera on the left, driving on the right.</summary>
@@ -33,6 +39,6 @@ namespace SixCity.Core
         public static bool AnyPressed => Now.confirm || Now.fly || Now.back || Now.map || Now.passport;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Clear() { Now = default; Scripted = false; Touching = false; TouchTaken = null; CameraPad = DrivePad = default; CameraPress = DrivePress = default; }
+        static void Clear() { Now = default; Scripted = Television = Remote = Rolling = false; Touching = false; TouchTaken = null; CameraPad = DrivePad = default; CameraPress = DrivePress = default; }
     }
 }

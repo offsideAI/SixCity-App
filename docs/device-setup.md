@@ -49,5 +49,10 @@ Play for five minutes. Tell Claude about anything slow, hard to touch or wrong. 
 ## 7. The other devices
 
 - **iPad:** the same as the iPhone, with the same project.
-- **Apple TV:** on the TV, open **Settings > Remotes and Devices > Remote App and Devices**. In Xcode, open **Window > Devices and Simulators** and pair it with the code on screen. Claude then runs `make build-tvos`.
+- **Apple TV:** on the TV, open **Settings > Remotes and Devices > Remote App and Devices**. In Xcode, open **Window > Devices and Simulators** and pair it with the code on screen. The build is ready in `sixcity-app-src/Builds/tvos`:
+  1. Open `Unity-iPhone.xcodeproj` from that folder in Xcode.
+  2. Select the **Unity-iPhone** project, then the **Unity-iPhone** target, then **Signing & Capabilities**. Tick **Automatically manage signing** and choose your team. Do the same for the **UnityFramework** target if Xcode asks.
+  3. Choose your Apple TV at the top of the window and press the Run button.
+  4. With the Siri Remote: click to go, click again to stop, rest your thumb left or right to steer, slide down to brake, Play/Pause to fly or land, Back for the menu. Holding the click also drives, for as long as you hold.
+  5. Tell Claude whether steering is too quick or slow, and whether the text is easy to read from your seat.
 - **Vision Pro:** switch on Developer Mode under **Settings > Privacy & Security** and pair it in the same Xcode window. Claude then tries `make build-visionos`. Unity's free licence may refuse this build; that is an open question from M0.
