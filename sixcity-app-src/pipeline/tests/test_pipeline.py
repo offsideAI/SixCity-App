@@ -179,3 +179,26 @@ def test_people_can_only_walk_on_sidewalks(city):
     walk = shapely.STRtree(shapely.buffer(city["walk_area"], .01))
     mid = shapely.centroid(segs)
     assert len(np.unique(walk.query(mid, predicate="intersects")[0])) == len(segs)
+
+
+def test_a_shared_wall_is_drawn_once():
+    """A 30 m building inside a taller one, flush along the street, keeps only the wall the other does not draw."""
+    from pipeline.sixcity import tile
+    assert tile.pieces(10, 0, 30, [(0, 10, -.6, 50)]) == []
+    assert tile.pieces(10, 0, 30, [(4, 10, -.6, 50)]) == [(0.0, 4, 0, None)]          # covered on one side
+    assert tile.pieces(10, 0, 30, [(0, 10, 12, 50)]) == [(0.0, 10, 0, 12)]            # covered above 12 m
+    assert tile.pieces(10, 0, 30, [(0, 10, 5, 12)]) == [(0.0, 10, 0, 5), (0.0, 10, 12, None)]
+    assert tile.pieces(10, 0, 30, []) == [(0, 10, 0, None)]
+
+
+def test_buildings_do_not_flicker(city):
+    """Two walls in one place fight for the same pixels. Downtown must have next to none, and no building may be listed twice."""
+    from pipeline import overlap
+    ids = [(b["id"], b["geom"].wkb) for b in city["buildings"]]
+    assert len(ids) == len(set(ids))
+    for x in range(-3, 3):
+        for y in range(-2, 4):
+            p = ROOT / f"data/build/tiles/{x}_{y}.tile"
+            if p.exists():
+                _, total, worst = overlap.scan((p, "far"))
+                assert sum(total.values()) < 120, (p.stem, worst)

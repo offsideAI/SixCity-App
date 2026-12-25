@@ -379,10 +379,12 @@ namespace SixCity.UI
         }
     }
 
-    /// <summary>A round D-pad with four arrows. The arrows being pressed light up. Input is read elsewhere.</summary>
+    /// <summary>A plain rounded cross on a soft glass disc. The arm being pressed glows and the centre leans with the thumb. Input is read elsewhere.</summary>
     public sealed class PadView : VisualElement
     {
-        static readonly Color Base = new(.086f, .078f, .067f, .5f), Edge = new(.957f, .918f, .835f, .4f), Rest = new(.957f, .918f, .835f, .7f), Lit = new(.878f, .388f, .227f);
+        static readonly Color Disc = new(.086f, .078f, .067f, .34f), Rim = new(.957f, .918f, .835f, .16f), Cross = new(.957f, .918f, .835f, .2f), Edge = new(.957f, .918f, .835f, .34f),
+            Lit = new(.878f, .388f, .227f, .92f), Dish = new(.086f, .078f, .067f, .3f), Thumb = new(.957f, .918f, .835f, .6f);
+        const float Reach = .8f, Half = .25f, Corner = .1f; // of the radius: arm length, half its width, and its rounding
         Vector2 press;
         bool shown = true;
 
@@ -397,18 +399,33 @@ namespace SixCity.UI
         void Draw(MeshGenerationContext c)
         {
             var p = c.painter2D; var r = contentRect.width / 2; var mid = new Vector2(r, r);
-            p.fillColor = Base; p.strokeColor = Edge; p.lineWidth = 3;
+            p.fillColor = Disc; p.strokeColor = Rim; p.lineWidth = 2;
             p.BeginPath(); p.Arc(mid, r - 2, 0, 360); p.Fill(); p.Stroke();
-            Arrow(p, mid, r, Vector2.right, press.x); Arrow(p, mid, r, Vector2.left, -press.x);
-            Arrow(p, mid, r, Vector2.down, press.y); Arrow(p, mid, r, Vector2.up, -press.y); // the panel's y runs down
-            p.fillColor = Edge; p.BeginPath(); p.Arc(mid + new Vector2(press.x, -press.y) * (r * .16f), r * .15f, 0, 360); p.Fill();
+
+            // The cross is one outline, so its arms never show a seam where they meet.
+            p.fillColor = Cross; p.strokeColor = Edge; p.BeginPath();
+            for (var i = 0; i < 4; i++)
+            {
+                var dir = i switch { 0 => Vector2.up, 1 => Vector2.left, 2 => Vector2.down, _ => Vector2.right }; var side = new Vector2(-dir.y, dir.x);
+                Vector2 a = mid + (dir * Reach - side * Half) * r, b = mid + (dir * Reach + side * Half) * r, inner = mid + (dir + side) * (Half * r);
+                if (i == 0) p.MoveTo(mid + (dir * .5f - side * Half) * r);
+                p.ArcTo(a, b, Corner * r); p.ArcTo(b, inner, Corner * r); p.ArcTo(inner, inner + side * r, Corner * .6f * r);
+            }
+            p.ClosePath(); p.Fill(); p.Stroke();
+
+            Arm(p, mid, r, Vector2.right, press.x); Arm(p, mid, r, Vector2.left, -press.x);
+            Arm(p, mid, r, Vector2.up, -press.y); Arm(p, mid, r, Vector2.down, press.y); // the panel's y runs down
+            p.fillColor = Dish; p.BeginPath(); p.Arc(mid, r * .19f, 0, 360); p.Fill();
+            p.fillColor = Thumb; p.BeginPath(); p.Arc(mid + new Vector2(press.x, -press.y) * (r * .09f), r * .1f, 0, 360); p.Fill();
         }
 
-        static void Arrow(Painter2D p, Vector2 mid, float r, Vector2 dir, float amount)
+        static void Arm(Painter2D p, Vector2 mid, float r, Vector2 dir, float amount)
         {
-            var side = new Vector2(-dir.y, dir.x);
-            p.fillColor = Color.Lerp(Rest, Lit, amount * 3); p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(mid + dir * (r * .86f)); p.LineTo(mid + dir * (r * .52f) + side * (r * .25f)); p.LineTo(mid + dir * (r * .52f) - side * (r * .25f)); p.ClosePath(); p.Fill();
+            if (amount <= .02f) return;
+            var side = new Vector2(-dir.y, dir.x); var ink = Lit; ink.a *= Mathf.Clamp01(amount * 1.6f);
+            Vector2 a = mid + (dir * Reach - side * Half) * r, b = mid + (dir * Reach + side * Half) * r;
+            p.fillColor = ink; p.BeginPath(); p.MoveTo(mid + (dir - side) * (Half * r));
+            p.ArcTo(a, b, Corner * r); p.ArcTo(b, mid + (dir + side) * (Half * r), Corner * r); p.LineTo(mid + (dir + side) * (Half * r)); p.ClosePath(); p.Fill();
         }
     }
 

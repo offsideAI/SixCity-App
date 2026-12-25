@@ -55,7 +55,7 @@ Shader "SixCity/Prop"
                 if (_Coat > 0)
                 {
                     // Lacquer and glass mirror the street: open sky above, dark buildings and road below.
-                    half3 R = reflect(-inp.viewDirectionWS, inp.normalWS);
+                    float3 R = reflect(-(float3)inp.viewDirectionWS, normalize((float3)i.n));
                     half F = .045 + .955 * pow(1 - saturate(dot(inp.normalWS, inp.viewDirectionWS)), 5);
                     half3 seen = SixReflect(i.ws, inp.normalWS, R, SixGround(i.ws), .05, inp.normalizedScreenSpaceUV);
                     c.rgb = c.rgb * (1 - F * .8) * (_Coat > 1 ? .3 : 1) + seen * F * _Coat;

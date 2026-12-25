@@ -257,6 +257,69 @@ def sloped(b, poly, ground, bufs):
             buf.add(t, n, np.column_stack([t @ u, t @ v]), [(0, 1, 2)])
 
 
+def rank(b):
+    """Which of two buildings draws a wall or roof they share: the taller, then the larger."""
+    return b["h"], round(b["geom"].area, 1), b["id"]
+
+
+def span(ctx, b):
+    """Bottom and top of a building in map heights, as building() draws it."""
+    if "ground" not in b:
+        xy = shapely.get_coordinates(b["geom"].exterior)
+        b["ground"] = float(ctx.g(xy[:, 0], xy[:, 1]).min())
+    return b["ground"] + (b["base"] if b["base"] > 0.5 else -0.6), b["ground"] + b["h"] - b.get("rh", 0)
+
+
+SAME = 0.06  # walls closer than this, in metres, fight for the same pixels
+
+
+def shared(ctx, b, rivals, p, q, n):
+    """Parts of the wall p-q that a rival also draws, as (from, to, bottom, top)."""
+    d = q - p
+    L = float(np.hypot(*d))
+    u, out = d / L, []
+    for r in rivals:
+        for ring in (r["geom"].exterior, *r["geom"].interiors):
+            c = shapely.get_coordinates(ring)
+            s, o = (c - p) @ u, (c - p) @ n
+            for k in np.nonzero(np.abs(o) < SAME + .5)[0]:
+                k2 = (k + 1) % len(c)
+                s0, s1, o0, o1 = s[k], s[k2], o[k], o[k2]
+                if abs(s1 - s0) < .05 or abs(o1 - o0) > .02 * abs(s1 - s0) + .02:
+                    continue
+                # Only a wall facing the same way counts: solid ground lies on the inner side of both.
+                mid = c[k] + (c[k2] - c[k]) * .5 - n * .15
+                a, e = max(min(s0, s1), 0), min(max(s0, s1), L)
+                if e - a < .05 or abs(o0 + (o1 - o0) * ((a + e) / 2 - s0) / (s1 - s0)) > SAME or not r["geom"].contains(Point(mid)):
+                    continue
+                out.append((a, e, *span(ctx, r)))
+    return out
+
+
+def pieces(L, z0, z1, cuts):
+    """What is left of a wall L wide from z0 to z1 (its lowest top) once the cuts are taken out: (from, to, bottom, top or None for the wall's own top)."""
+    cuts = [c for c in cuts if min(c[3], z1) - max(c[2], z0) > .02]
+    at = sorted({0.0, L, *(c[0] for c in cuts), *(c[1] for c in cuts)})
+    out = []
+    for a, e in zip(at, at[1:]):
+        if e - a < .01:
+            continue
+        low = z0
+        for c in sorted((c for c in cuts if c[0] < (a + e) / 2 < c[1]), key=lambda c: c[2]):
+            if c[2] - low > .02:
+                out.append((a, e, low, c[2]))
+            low = max(low, c[3])
+        if z1 - low > .02:
+            out.append((a, e, low, None))
+    joined = []
+    for p in out:  # neighbours that match become one wall again
+        if joined and joined[-1][1] == p[0] and joined[-1][2:] == p[2:]:
+            joined[-1] = (joined[-1][0], *p[1:])
+        else:
+            joined.append(p)
+    return joined
+
+
 def building(ctx, b, near, far, col, places):
     g, poly = ctx.g, shapely.geometry.polygon.orient(b["geom"])
     if poly.geom_type != "Polygon" or poly.area < 8:
@@ -270,6 +333,8 @@ def building(ctx, b, near, far, col, places):
     house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
+    around = [ctx.city["buildings"][i] for i in ctx.bt.query(poly.buffer(SAME), predicate="intersects")]
+    rivals = [r for r in around if r is not b and r["geom"].geom_type == "Polygon" and r["geom"].area >= 8 and rank(r) > rank(b)]
     W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone") else "dark" if st == "steel" else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
         for idx, xy, e, L in runs(ring):
@@ -290,35 +355,50 @@ def building(ctx, b, near, far, col, places):
                 far_pt = Point(mid[0] + nx * 16, mid[1] + ny * 16)
                 front = 1 if len(ctx.t["road"].query(LineString([mid, far_pt.coords[0]]), predicate="intersects")) else 0
             flags = (b["seed"] & 255, tint, 255 if front and not house else 0, int(255 * min(blocked / mine, 1)) if blocked > 3 else 0)
-            s = 0.0
+            s, left = 0.0, {}
             for k, (ta, tc) in zip(idx, tops):
                 a, c = xy[k], xy[k] + e[k]
                 n = (e[k][1] / L[k], -e[k][0] / L[k], 0)
                 q = ((*a, z0), (*c, z0), (*c, ground + tc), (*a, ground + ta))
                 uv = ((s, z0 - ground), (s + L[k], z0 - ground), (s + L[k], tc), (s, ta))
-                for buf in (W, F):
-                    buf.quad(*q, n, uv, (total, mine), flags)
                 col.quad(*q, n, uv)
+                left[k] = pieces(float(L[k]), z0, ground + min(ta, tc), shared(ctx, b, rivals, a, c, np.array(n[:2]))) if rivals else [(0, float(L[k]), z0, None)]
+                for s0, s1, low, high in left[k]:
+                    t0, t1 = (ta + (tc - ta) * v / L[k] if high is None else high - ground for v in (s0, s1))
+                    p0, p1 = a + e[k] * (s0 / L[k]), a + e[k] * (s1 / L[k])
+                    for buf in (W, F):
+                        buf.quad((*p0, low), (*p1, low), (*p1, ground + t1), (*p0, ground + t0), n, ((s + s0, low - ground), (s + s1, low - ground), (s + s1, t1), (s + s0, t0)), (total, mine), flags)
                 s += L[k]
             if len(idx) > 1 and total / len(idx) < 4 or blocked:
                 continue
             k = idx[0]
             ax, ay = e[k] / L[k], np.array([nx, ny])
-            o, LL = xy[k], float(L[k])
             if len(idx) > 1:
                 continue
+            # Trim goes only where this building still draws the wall behind it.
+            street = [(p[0], p[1]) for p in left[k] if p[2] < ground + 1 and (p[3] is None or p[3] > ground + 4.7)]
+            crown = [(p[0], p[1]) for p in left[k] if p[3] is None]
+            lap = .012 * (2 if k == len(xy) - 1 and k % 2 == 0 else k % 2)  # trims meet at corners; a hair of difference keeps their faces apart
             # Street-level depth: piers, a sign band and a base course.
-            if front and not house and h > 5 and LL > 4:
+            for f0, f1 in street if front and not house and h > 5 else ():
+                o, LL = xy[k] + ax * f0, f1 - f0
+                if LL <= 4:
+                    continue
                 bay = 5.2 if st in ("glass", "condo", "band", "steel") else 4.4
                 nb = max(int(round(LL / bay)), 1)
                 for j in range(nb + 1):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
                     T.box(o + ax * c, ax, ay, 0.48, 0.22, ground - 0.4, ground + 4.15)
-                T.box(o, ax, ay, LL, 0.34, ground + 4.15, ground + 4.75, bottom=True)
-            if st in ("limestone", "sandstone", "brick", "victorian") and h < 60 and not pitched and LL > 2 and np.ptp(tops) < .05:
-                z1 = ground + mine
-                T.box(o - ax * 0.25, ax, ay, LL + 0.5, 0.45, z1 - 0.7, z1 + 0.12, bottom=True)
-                T.box(o - ax * 0.1, ax, ay, LL + 0.2, 0.2, z1 - 1.25, z1 - 0.7, bottom=True)
+                T.box(o, ax, ay, LL, 0.34 + lap, ground + 4.15 - lap, ground + 4.75 + lap, bottom=True)
+            for f0, f1 in crown if st in ("limestone", "sandstone", "brick", "victorian") and h < 60 and not pitched and np.ptp(tops) < .05 else ():
+                z1, o, LL = ground + mine, xy[k] + ax * f0, f1 - f0
+                if LL <= 2:
+                    continue
+                T.box(o - ax * 0.25, ax, ay, LL + 0.5, 0.45 + lap, z1 - 0.7 - lap, z1 + 0.12 + lap, bottom=True)
+                T.box(o - ax * 0.1, ax, ay, LL + 0.2, 0.2 + lap, z1 - 1.25 - lap, z1 - 0.7, bottom=True)
+            o, LL = xy[k], float(L[k])
+            if len(crown) != 1 or crown[0][1] - crown[0][0] < LL - .1:
+                continue
             if st == "condo" and LL > 9 and h - b["base"] > 12:
                 R = near["balcony_glass"]
                 for f in range(2 if b["base"] < 1 else 1, int((h - b["base"]) / fh)):
@@ -340,7 +420,8 @@ def building(ctx, b, near, far, col, places):
         sloped(b, poly, ground, (near["roof_copper" if b["copper"] else "roof_shingle"], far["roof"], col))
         return
     z1 = ground + h
-    roof(b, poly, ground, z1, near, far, col, pitched, st, b["id"] in ctx.pads)
+    lids = [r["geom"] for r in rivals if not r.get("rh") and abs(span(ctx, r)[1] - z1) < SAME]
+    roof(b, poly, ground, z1, near, far, col, pitched, st, b["id"] in ctx.pads, lids)
     if b["id"] in ctx.pads:
         pad(near, ctx.pads[b["id"]])
 
@@ -375,7 +456,7 @@ def pad(near, p):
         buf.quad(*q, up, col=white)
 
 
-def roof(b, poly, ground, z1, near, far, col, pitched, st, clear=False):
+def roof(b, poly, ground, z1, near, far, col, pitched, st, clear=False, lids=()):
     if pitched:
         r = shapely.minimum_rotated_rectangle(poly)
         c = shapely.get_coordinates(r)[:4]
@@ -395,7 +476,9 @@ def roof(b, poly, ground, z1, near, far, col, pitched, st, clear=False):
                 e = q - p
                 buf.add([(*p, z1), (*q, z1), (*t, z1 + rise)], (e[1] / np.hypot(*e), -e[0] / np.hypot(*e), 0), ((0, 0), (1, 0), (.5, 1)), [(0, 1, 2)])
         return
-    tri = shapely.get_coordinates(shapely.constrained_delaunay_triangles(poly)).reshape(-1, 4, 2)[:, :3]
+    # Where a rival's roof lies at the same height, only the rival draws it.
+    top = [p for p in shapely.get_parts(shapely.difference(poly, shapely.union_all(lids))) if p.geom_type == "Polygon" and p.area > .05] if lids else [poly]
+    tri = np.concatenate([shapely.get_coordinates(shapely.constrained_delaunay_triangles(p)).reshape(-1, 4, 2)[:, :3] for p in top]) if top else ()
     if len(tri):
         cr = (tri[:, 1, 0] - tri[:, 0, 0]) * (tri[:, 2, 1] - tri[:, 0, 1]) - (tri[:, 1, 1] - tri[:, 0, 1]) * (tri[:, 2, 0] - tri[:, 0, 0])
         tri[cr < 0] = tri[cr < 0][:, ::-1]
@@ -405,7 +488,7 @@ def roof(b, poly, ground, z1, near, far, col, pitched, st, clear=False):
     # Rooftop plant: a penthouse and a few units, so roofs do not read as blank lids from the air.
     rng = np.random.default_rng(b["seed"])
     inner = poly.buffer(-4)
-    if poly.area > 220 and not inner.is_empty and not clear:
+    if poly.area > 220 and not inner.is_empty and not clear and len(top) and sum(p.area for p in top) > .5 * poly.area:
         r = shapely.get_coordinates(shapely.minimum_rotated_rectangle(poly))[:4]
         ax = (r[1] - r[0]) / max(np.hypot(*(r[1] - r[0])), 1e-6)
         ay = np.array([-ax[1], ax[0]])

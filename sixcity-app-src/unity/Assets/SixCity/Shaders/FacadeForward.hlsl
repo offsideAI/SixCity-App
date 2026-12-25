@@ -10,15 +10,16 @@ V Vert(A i)
 }
 
 // What the glass sees: sky above, and a procedural street of facades below its skyline.
-half3 StreetReflection(float3 ws, half3 r, half rough, float2 suv, float seed, half3 ambient, half open, Light sun)
+half3 StreetReflection(float3 ws, float3 r, half rough, float2 suv, float seed, half3 ambient, half open, Light sun)
 {
     half3 sky = GlossyEnvironmentReflection(r, ws, rough, 1.0h, suv);
     float a = atan2(r.z, r.x) * 9.0 + dot(ws.xz, float2(0.021, 0.017));
     float col = floor(a);
     float top = (0.10 + 0.62 * Hash1(float2(col, 3.1))) * exp(-max(ws.y - 12, 0) / 70.0) + .55 * saturate(1 - open * 1.6);
-    float below = smoothstep(top + 0.012, top - 0.012, r.y);
-    float2 g = float2(frac(a) * 5, r.y * 46);
-    float win = step(.25, frac(g.x)) * step(.35, frac(g.y));
+    float edge = max(.02, fwidth(r.y)), below = 1 - smoothstep(top - edge, top + edge, r.y);
+    float2 g = float2(frac(a) * 5, r.y * 46), gw = max(fwidth(float2(a * 5, g.y)), 1e-4);
+    // Windows smaller than a pixel would sparkle, so they fade to their average.
+    float win = lerp(.4875, step(.25, frac(g.x)) * step(.35, frac(g.y)), saturate(1.4 - 3 * max(gw.x, gw.y)));
     half3 wall = lerp(half3(.33, .315, .295), half3(.21, .23, .245), Hash1(float2(col, 9.7)));
     // Walls opposite are lit by the sun when they face it, more often higher up.
     half face = saturate(dot(normalize(r.xz + 1e-4), -normalize(sun.direction.xz + 1e-4)) * 1.4) * step(.35, Hash1(float2(col, 5.3))) * saturate((ws.y + r.y * 60 - 14) / 45);
@@ -29,11 +30,14 @@ half3 StreetReflection(float3 ws, half3 r, half rough, float2 suv, float seed, h
 half4 Frag(V i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i); UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-    half3 N = normalize(i.n);
-    half3 T = normalize(half3(-N.z, 0, N.x)), B = half3(0, 1, 0);
+    // Phones keep "half" in 16 bits, too coarse to aim a ray: directions stay in float, or windows and reflections jitter.
+    float3 N = normalize((float3)i.n);
+    float3 T = normalize(float3(-N.z, 0, N.x)), B = float3(0, 1, 0);
     float3 view = GetWorldSpaceNormalizeViewDir(i.ws);
     float3 d = -float3(dot(view, T), dot(view, B), dot(view, N));   // ray in wall space, z < 0 goes in
     d.z = min(d.z, -0.04);
+    // Never nearly zero, and always with its own sign: the wrong sign put a black line across the wall wherever the view ran level with it.
+    d.xy = float2(d.x < 0 ? min(d.x, -1e-4) : max(d.x, 1e-4), d.y < 0 ? min(d.y, -1e-4) : max(d.y, 1e-4));
     float s = i.uv.x, v = i.uv.y, L = max(i.uv.z, .1), H = i.uv.w;
     float seed = round(i.c.r * 255), front = i.c.b, blank = i.c.a;
     float2 px = float2(fwidth(s), fwidth(v));
@@ -60,10 +64,10 @@ half4 Frag(V i) : SV_Target
     // March the recess: either the glass plane or one of the four reveals.
     float t = depth / -d.z;
     float2 g = q + d.xy * t;
-    float2 toWall = (float2(d.x > 0 ? hi.x : lo.x, d.y > 0 ? hi.y : lo.y) - q) / (abs(d.xy) < 1e-4 ? 1e-4 : d.xy);
+    float2 toWall = (float2(d.x > 0 ? hi.x : lo.x, d.y > 0 ? hi.y : lo.y) - q) / d.xy;
     float side = min(toWall.x, toWall.y);
     bool reveal = inside > .5 && side < t;
-    half3 revealN = toWall.x < toWall.y ? -sign(d.x) * T : -sign(d.y) * B;
+    float3 revealN = toWall.x < toWall.y ? -sign(d.x) * T : -sign(d.y) * B;
 
     // Wall.
     float2 wuv = float2(s + seed * 1.37, v) / _WallScale;
@@ -97,24 +101,26 @@ half4 Frag(V i) : SV_Target
     // Interior mapping: a room one bay wide behind each window.
     float3 room = float3(bay, fh, shop ? 7 : 4.5 + 2 * rnd.z);
     float3 o3 = float3(g, 0);
-    float3 inv = 1 / (abs(d) < 1e-4 ? 1e-4 : d);
+    float3 inv = 1 / d;
     float3 k3 = (float3(d.x > 0 ? room.x : 0, d.y > 0 ? room.y : 0, -room.z) - o3) * inv;
-    float k = min(k3.x, min(k3.y, k3.z));
+    float k = max(min(k3.x, min(k3.y, k3.z)), 0);
     float3 hit = o3 + d * k;
-    half3 inner = k == k3.y ? (d.y > 0 ? half3(.82, .82, .8) : half3(.22, .19, .17)) : k == k3.z ? lerp(half3(.55, .52, .47), half3(.42, .46, .5), rnd.x) : half3(.5, .48, .45);
-    float fall = exp(hit.z * .28);
+    half3 inner = k >= k3.y ? (d.y > 0 ? half3(.82, .82, .8) : half3(.22, .19, .17)) : k == k3.z ? lerp(half3(.55, .52, .47), half3(.42, .46, .5), rnd.x) : half3(.5, .48, .45);
+    float fall = exp(min(hit.z, 0) * .28);
+    // Metres of room covered by one pixel: anything finer than that fades to its average instead of sparkling.
+    float grain = max(px.x, px.y) * (1 + 1.5 * length(hit - o3) / max(length(i.ws - _WorldSpaceCameraPos), 1)) / max(-d.z, .1), crisp = saturate(1.5 - 7 * grain);
     // Two or three bays share a room's lamps, as offices do.
     float2 suite = float2(floor((cell.x + 40 * Hash1(float2(cell.y, seed))) / 3), cell.y);
     float3 srnd = Hash3(suite * 5.7 + seed * 1.9);
     float lampOn = shop ? 1 : step(1 - _Lit, srnd.y);
-    float lamps = k == k3.y && d.y > 0 ? 3.5 * step(.42, frac(hit.x * .55)) * step(.5, frac(hit.z * .5)) : 0;
-    if (k == k3.z) inner *= .55 + .45 * step(.5, frac(hit.x * .8 + rnd.z)) * step(hit.y, fh * .62);
+    float lamps = k == k3.y && d.y > 0 ? 3.5 * lerp(.29, step(.42, frac(hit.x * .55)) * step(.5, frac(hit.z * .5)), saturate(1.5 - 1.6 * grain)) : 0;
+    if (k == k3.z) inner *= .55 + .45 * lerp(.5, step(.5, frac(hit.x * .8 + rnd.z)), saturate(1.5 - 2.4 * grain)) * step(hit.y, fh * .62);
     if (shop)
     {
         float3 h3 = Hash3(floor(float2(hit.x * 2.6, hit.y * 2.4)) + cell * 3.1 + seed);
         half3 brand = lerp(half3(.46, .4, .33), .25 + .4 * rnd, .22);
-        if (k == k3.z) inner = lerp(brand, lerp(dot(h3, .333), h3, .45) * .6 + .04, step(.3, hit.y) * step(hit.y, 2.4) * step(.18, frac(hit.y * 2.4)) * step(.12, frac(hit.x * 2.6)));
-        else if (k == k3.x) inner = brand * (.7 + .3 * step(.2, frac(hit.z * 1.3)));
+        if (k == k3.z) inner = lerp(brand, lerp(.34, lerp(dot(h3, .333), h3, .45) * .6 + .04, crisp), step(.3, hit.y) * step(hit.y, 2.4) * lerp(.72, step(.18, frac(hit.y * 2.4)) * step(.12, frac(hit.x * 2.6)), crisp));
+        else if (k == k3.x) inner = brand * (.7 + .3 * lerp(.8, step(.2, frac(hit.z * 1.3)), crisp));
         // Low displays standing just behind the glass.
         float kd = (-1.1) * inv.z; float2 hd = g + d.xy * kd;
         if (kd > 0 && kd < k && hd.y < .55 + .55 * Hash1(float2(floor(hd.x * 1.4), seed + cell.x)) && frac(hd.x * 1.4) > .22) { inner = lerp(.2, Hash3(float2(floor(hd.x * 1.4), cell.x + seed)), .4) * .45 + .04; hit.z = -1.1; }
@@ -130,22 +136,22 @@ half4 Frag(V i) : SV_Target
     float blind = shop ? 0 : hasBlind * smoothstep(1 - drop - aa.y / fh, 1 - drop + aa.y / fh, up01);
     float tone = frac(seed * .173 + step(.8, rnd.y) * .4);
     half3 cloth = tone < .45 ? half3(.55, .555, .55) : tone < .8 ? half3(.33, .335, .34) : half3(.5, .475, .43);
-    float slat = lerp(.84 + .16 * step(.3, frac(g.y * 14)), .95, saturate(aa.y * 20));
+    float slat = lerp(.84 + .16 * step(.3, frac(g.y * 14)), .952, saturate(aa.y * 34 - .3));
     interior = lerp(interior, cloth * slat * (ambient * .5 + .01), blind * .92);
 
-    half3 gn = normalize(N + T * (prnd.x - .5) * .012 + B * (prnd.y - .5) * .01);
-    half3 V3 = view;
+    float3 gn = normalize(N + T * (prnd.x - .5) * .012 + B * (prnd.y - .5) * .01);
+    float3 V3 = view;
     half fres = _Reflect + (1 - _Reflect) * pow(1 - saturate(dot(gn, V3)), 5);
     if (shop) fres = .06 + .94 * pow(1 - saturate(dot(gn, V3)), 5);
     float2 suv = GetNormalizedScreenSpaceUV(i.p);
     Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-    half3 mirror = reflect(-V3, gn), refl;
+    float3 mirror = reflect(-V3, gn); half3 refl;
     // Nearby glass shows the actual street; the made-up one stands in far away, where nobody can tell.
     float traced = saturate((420 - distance(i.ws, _WorldSpaceCameraPos)) / 90) * saturate(fres * 40) * step(.5, inside);
     [branch] if (traced > 0) refl = SixReflect(i.ws, N, mirror, SixGround(i.ws + N * 3), 0, suv); else refl = 0;
     [branch] if (traced < 1) refl = lerp(StreetReflection(i.ws, mirror, .03, suv, seed, ambient, open, sun), refl, traced);
-    half3 hv = normalize(sun.direction + V3);
-    half spec = pow(saturate(dot(gn, hv)), 900) * 28 * sun.shadowAttenuation;
+    float3 hv = normalize((float3)sun.direction + V3);
+    float spec = pow(saturate(dot(gn, hv)), 900) * 28 * sun.shadowAttenuation;
     // Towers differ: silver, near black, bronze or green glass.
     float gk = frac(seed * .377);
     half3 gv = gk < .35 ? half3(1.15, 1.12, 1.08) : gk < .6 ? half3(.55, .53, .5) : gk < .78 ? half3(1.25, 1.0, .72) : half3(.95, 1.1, 1.0);

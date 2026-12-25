@@ -132,6 +132,15 @@ def buildings(osm, area):
         hit = set(kept.query(np.array([parts[i][2].representative_point() for i in lone]), predicate="within")[0].tolist())
         lone = [i for k, i in enumerate(lone) if k not in hit and parts[i][2].area > 4]
         rows += [(parts[i][0], parts[i][1], parts[i][2], parts[i][0]) for i in lone]
+    # A part inside two outlines would otherwise be built twice in the same spot, and the two copies flicker.
+    seen, once = set(), []
+    for r in rows:
+        k = (r[0], shapely.normalize(r[2]).wkb)
+        if k not in seen:
+            seen.add(k)
+            once.append(r)
+    print("TWICE_REPORT parts listed twice, now built once:", len(rows) - len(once))
+    rows = once
     print("PART_REPORT parts without an outline, now kept:", len(lone), "- parts rising above their podium:", towers)
 
     mass = city_layer(BUILD / "raw/3dmassingshapefile_2026_wgs84/3DMassingShapefile_2026_WGS84.shp", area, columns=["buildingid", "bldgheight"])

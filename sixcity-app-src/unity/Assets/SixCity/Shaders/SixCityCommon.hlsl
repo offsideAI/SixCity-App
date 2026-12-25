@@ -46,14 +46,17 @@ half4 SixRoof(float2 xz) { float2 c = floor(xz * .5); return LOAD_TEXTURE2D_LOD(
 bool SixOwned(float2 xz) { float2 c = floor(xz / 250); return all(LOAD_TEXTURE2D_LOD(_SixOwner, int2(c - 8 * floor(c / 8) + .5), 0).xy == c); }
 
 // base: height of the ground nearby. blur: 0 for a mirror, 1 for a soft smear.
-half3 SixReflect(float3 ws, half3 n, half3 r, float base, half blur, float2 suv)
+half3 SixReflect(float3 ws, float3 n, float3 r, float base, half blur, float2 suv)
 {
     half3 sky = GlossyEnvironmentReflection(half3(r.x, max(r.y, .02), r.z), ws, lerp(.03, .5, blur), 1, suv);
     sky /= 1 + .35 * dot(sky, half3(.21, .72, .07)); // keeps bright cloud from burning out in glass
     if (_SixLightOn < .5 || !SixOwned(ws.xz)) return sky;
     float3 o = ws + n * 2.6; float flat1 = max(length(r.xz), .05);
     float down = r.y < -.004 ? max(o.y - base, 0) / -r.y : 1e5;
-    float reach = min(down, 420), t = .5, last = 0; bool hit = false; half4 m = 0;
+    // Nothing stands taller than 330 m, so a rising ray can stop there.
+    float reach = min(min(down, 420), r.y > .01 ? max(330 - (o.y - base), 0) / r.y : 1e5), t = .5, last = 0; bool hit = false; half4 m = 0;
+    // A skyline that is either there or not crawls as the camera moves. How closely a ray clears a roof gives it a soft edge.
+    const float soft = .022; float graze = soft, grazeAt = 0; half4 grazed = 0;
     int steps = _SixRaySteps > 0 ? (int)_SixRaySteps : 40;
     [loop] for (int k = 0; k < steps && t < reach; k++)
     {
@@ -64,14 +67,22 @@ half3 SixReflect(float3 ws, half3 n, half3 r, float base, half blur, float2 suv)
             if (!SixOwned(p.xz)) return sky;
             hit = true; break;
         }
+        if (h > 0 && t > 2 && over < graze * t) { graze = over / t; grazeAt = t; grazed = m; }
         last = t;
-        // Between buildings the map says how far is clear. Above a roof, move on by how high we are.
-        t += max(m.g * 63.75, h > 0 ? 2 + over * .3 : 1.2) / flat1;
+        // Between buildings the map says how far is clear. Above a roof, longer steps would leap over the corner of a taller one.
+        t += max(m.g * 63.75, 1.3 + .012 * t + (h > 0 ? min(over * .25, 4.5) : 0)) / flat1;
     }
     Light sun = GetMainLight();
     half open;
     if (!hit)
     {
+        half near1 = .5 * saturate(1 - graze / soft);
+        if (near1 > 0)
+        {
+            float3 p = o + r * grazeAt; uint id1 = (uint)(grazed.b * 255 + .5);
+            half3 wall1 = _SixPalette[id1 >> 4].rgb * lerp(.8, 1.2, (id1 & 15) / 15.0);
+            sky = lerp(sky, min(wall1 * SixAmbient(p, half3(-r.x, 0, -r.z) / flat1, open), 1.1), near1);
+        }
         if (down > 420) return sky;
         float3 p = o + r * down;
         half3 e = SixAmbient(p + float3(0, .5, 0), half3(0, 1, 0), open) + sun.color * saturate(sun.direction.y) * MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
@@ -83,12 +94,12 @@ half3 SixReflect(float3 ws, half3 n, half3 r, float base, half blur, float2 suv)
         if (h > 0 && p.y - base < h) { t = mid; m = q; } else last = mid;
     }
     float3 p = o + r * t;
-    float a = m.a * HALF_PI; half2 u = half2(cos(a), sin(a)), v = half2(-u.y, u.x);
+    float a = m.a * HALF_PI; float2 u = float2(cos(a), sin(a)), v = float2(-u.y, u.x);
     // The ray came in through whichever wall has open air just outside it.
-    half2 nu = -sign(dot(r.xz, u)) * u, nv = -sign(dot(r.xz, v)) * v;
+    float2 nu = -sign(dot(r.xz, u)) * u, nv = -sign(dot(r.xz, v)) * v;
     half4 su = SixRoof(p.xz + nu * 3), sv = SixRoof(p.xz + nv * 3);
     bool freeU = su.r * su.r * 400 < p.y - base, freeV = sv.r * sv.r * 400 < p.y - base;
-    half2 w = freeU == freeV ? (abs(dot(r.xz, u)) > abs(dot(r.xz, v)) ? nu : nv) : freeU ? nu : nv;
+    float2 w = freeU == freeV ? (abs(dot(r.xz, u)) > abs(dot(r.xz, v)) ? nu : nv) : freeU ? nu : nv;
     half3 wn = half3(w.x, 0, w.y);
     uint id = (uint)(m.b * 255 + .5); half4 wall = _SixPalette[id >> 4]; half3 alb = wall.rgb * lerp(.8, 1.2, (id & 15) / 15.0);
     half3 amb = SixAmbient(p, wn, open);
@@ -99,7 +110,10 @@ half3 SixReflect(float3 ws, half3 n, half3 r, float base, half blur, float2 suv)
     half sharp = saturate(1.5 - 2 * max(px.x, px.y)) * (1 - blur);
     half win = lerp(4 * wide.x * wide.y, saturate((wide.x - f.x) / px.x + .5) * saturate((wide.y - f.y) / px.y + .5), sharp);
     half3 pane = lerp(half3(.03, .035, .04), .25 + .3 * wall.a, open * .5) * lerp(amb, sky, .5) * lerp(1, .6 + .8 * Hash1(floor(g) + id), sharp);
-    return min(lerp(c, pane, win * .85), 1.1);
+    // The other half of the soft edge: close under a roof, or where the ray only clips a corner.
+    half4 past = SixRoof(p.xz + r.xz / flat1 * (3 + .02 * t));
+    half cover = .5 + .5 * saturate((m.r * m.r * 400 - y) / (soft * t)) * (past.r * past.r * 400 > y ? 1 : .3);
+    return lerp(sky, min(lerp(c, pane, win * .85), 1.1), cover);
 }
 
 float SixGround(float3 ws) { return SAMPLE_TEXTURE2D_LOD(_SixGround, sampler_SixGround, ws.xz / 2000, 0).r; }
