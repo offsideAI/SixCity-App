@@ -27,7 +27,7 @@ namespace SixCity.Editor
             var only = Arg("-shots")?.Split(',');
             var dir = Arg("-out", "../qa/captures/latest");
             Directory.CreateDirectory(dir);
-            string open = null;
+            string open = null; var night = Array.IndexOf(Environment.GetCommandLineArgs(), "-night") >= 0;
             foreach (var s in list.shots)
             {
                 if (only != null && Array.IndexOf(only, s.name) < 0) continue;
@@ -35,9 +35,12 @@ namespace SixCity.Editor
                     open = s.scene;
                     var made = $"Assets/Generated/{open}.unity";
                     EditorSceneManager.OpenScene(File.Exists(made) ? made : $"{ProjectSetup.Scenes}/{open}.unity");
+                    foreach (var t in UnityEngine.Object.FindObjectsByType<World.TimeOfDay>(FindObjectsSortMode.None)) t.Apply(night);
+                    if (night) DynamicGI.UpdateEnvironment();
                 }
                 Render(new Vector3(s.pos[0], s.pos[1], s.pos[2]), new Vector3(s.look[0], s.look[1], s.look[2]), s.fov, $"{dir}/{s.name}.png", s.w, s.h);
             }
+            Shader.SetGlobalFloat("_SixNight", 0);
             Debug.Log("CAPTURE_OK");
         }
 

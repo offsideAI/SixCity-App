@@ -42,7 +42,7 @@
   },
   {
    "key": "hint.fly",
-   "text": "Press Fly whenever you like. The rotors fold out by themselves."
+   "text": "Press Fly in the corner whenever you like. The rotors fold out by themselves."
   },
   {
    "key": "hint.map",
@@ -195,6 +195,62 @@
   {
    "key": "credit",
    "text": "© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto."
+  },
+  {
+   "key": "home",
+   "text": "Home"
+  },
+  {
+   "key": "home.long",
+   "text": "Change adventure"
+  },
+  {
+   "key": "set.fly",
+   "text": "Fly / Land button"
+  },
+  {
+   "key": "title.sub.night",
+   "text": "A moonlit night in Toronto"
+  },
+  {
+   "key": "land.head",
+   "text": "Pick your adventure"
+  },
+  {
+   "key": "land.name",
+   "text": "TheSix"
+  },
+  {
+   "key": "land.day",
+   "text": "Day mode"
+  },
+  {
+   "key": "land.night",
+   "text": "Night mode"
+  },
+  {
+   "key": "land.day.sub",
+   "text": "Golden late-summer sun over Toronto"
+  },
+  {
+   "key": "land.night.sub",
+   "text": "City lights and a full moon on the lake"
+  },
+  {
+   "key": "land.go",
+   "text": "Play"
+  },
+  {
+   "key": "land.wait",
+   "text": "Opening the city…"
+  },
+  {
+   "key": "land.stamps",
+   "text": "{0} stamps in your passport"
+  },
+  {
+   "key": "land.one",
+   "text": "1 stamp in your passport"
   }
  ]
 }

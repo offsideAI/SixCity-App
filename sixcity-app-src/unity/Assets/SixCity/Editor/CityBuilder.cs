@@ -72,6 +72,12 @@ namespace SixCity.Editor
             var cam = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.055f, .05f, .043f); cam.cullingMask = 0;
             new GameObject("Loader").AddComponent<Loader>();
+            new GameObject("Input").AddComponent<InputReader>();
+            var ui = new GameObject("Landing", typeof(UIDocument), typeof(Landing));
+            ui.GetComponent<UIDocument>().panelSettings = PanelAsset();
+            var l = ui.GetComponent<Landing>();
+            l.style = Asset<StyleSheet>("Assets/SixCity/UI/Landing.uss"); l.display = Asset<Font>("Assets/SixCity/UI/Fonts/Fraunces-SemiBold.ttf"); l.text = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Medium.ttf"); l.bold = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Bold.ttf");
+            l.day = Asset<Texture2D>("Assets/SixCity/UI/Adventures/day.jpg"); l.night = Asset<Texture2D>("Assets/SixCity/UI/Adventures/night.jpg");
             EditorSceneManager.SaveScene(scene, BootPath);
         }
 
@@ -134,6 +140,8 @@ namespace SixCity.Editor
             return m;
         }
 
+        static Material Night(string name, Color c, Color glow) { var m = Lit(name, c, .85f); m.SetColor("_Night", glow); return m; }
+
         static Cart CartObject()
         {
             Lit("cart_paint", new Color(.16f, .3f, .24f), .86f); Lit("cart_roof", new Color(.86f, .83f, .76f), .6f); Lit("cart_seat", new Color(.6f, .47f, .32f), .38f);
@@ -161,6 +169,19 @@ namespace SixCity.Editor
             for (var i = 0; i < 4; i++) v.fans[i].SetParent(v.arms[i], true);
             v.steering = Part("steering");
             Debug.Log($"[SixCity] cart FL={v.wheels[0].localPosition} rot={v.wheels[0].localEulerAngles} arm0={v.arms[0].localPosition} steering={v.steering.localPosition}");
+
+            // Two headlights in one wide beam, used after dark.
+            var beam = new GameObject("Headlights", typeof(Light)).GetComponent<Light>();
+            beam.transform.SetParent(go.transform, false); beam.transform.SetLocalPositionAndRotation(new Vector3(0, .95f, 1.25f), Quaternion.Euler(9, 0, 0));
+            beam.type = LightType.Spot; beam.range = 42; beam.spotAngle = 78; beam.innerSpotAngle = 26; beam.color = new Color(1f, .9f, .74f); beam.intensity = 130; beam.shadows = LightShadows.None; beam.enabled = false;
+            v.headlights = beam;
+            foreach (var x in model.GetComponentsInChildren<MeshRenderer>(true))
+                x.sharedMaterials = x.sharedMaterials.Select(m => m.name switch
+                {
+                    "prop_headlight" => Night("cart_headlight", new Color(.8f, .82f, .85f), new Color(7, 6.2f, 5)), "prop_lens" => Night("cart_headlight", new Color(.8f, .82f, .85f), new Color(7, 6.2f, 5)),
+                    "prop_taillight" => Night("cart_taillight", new Color(.35f, .01f, .01f), new Color(2.6f, .06f, .04f)), _ => m
+                }).ToArray();
+            Debug.Log("[SixCity] cart materials " + string.Join(",", model.GetComponentsInChildren<MeshRenderer>(true).SelectMany(x => x.sharedMaterials).Select(m => m.name).Distinct()));
             return go.GetComponent<Cart>();
         }
 
@@ -186,6 +207,9 @@ namespace SixCity.Editor
             all.tops = Set("top", tops, .12f); all.trousers = Set("legs", legs, .15f); all.skins = Set("skin", skins, .4f); all.hairs = Set("hair", hairs, .35f);
         }
 
+        /// <summary>Streetcar windows, lit from inside after dark.</summary>
+        static Material Cabin() { var m = Night("tram_glass", new Color(.012f, .015f, .016f), new Color(1.5f, 1.25f, .92f)); m.SetFloat("_Coat", 1.3f); return m; }
+
         static void Tram()
         {
             var lib = Asset<PropLibrary>(PropBuilder.Library);
@@ -196,14 +220,14 @@ namespace SixCity.Editor
                 var go = new GameObject($"Section{i}", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(BoxCollider));
                 go.transform.SetParent(tram.transform, false);
                 go.GetComponent<MeshFilter>().sharedMesh = lod.mesh;
-                go.GetComponent<MeshRenderer>().sharedMaterials = lod.materials;
+                go.GetComponent<MeshRenderer>().sharedMaterials = lod.materials.Select(m => m.name == "prop_glass" ? Cabin() : m).ToArray();
                 var b = go.GetComponent<BoxCollider>(); b.center = new Vector3(0, 1.95f, 0); b.size = new Vector3(2.54f, 3.2f, 6f);
                 var rb = go.GetComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
                 return rb;
             }).ToArray();
         }
 
-        static void Interface()
+        static PanelSettings PanelAsset()
         {
             const string path = ProjectSetup.Settings + "/Panel.asset";
             var ps = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
@@ -211,6 +235,12 @@ namespace SixCity.Editor
             ps.themeStyleSheet = Asset<ThemeStyleSheet>("Assets/SixCity/UI/Theme.tss");
             ps.scaleMode = PanelScaleMode.ScaleWithScreenSize; ps.referenceResolution = new Vector2Int(1600, 900); ps.match = .5f;
             EditorUtility.SetDirty(ps);
+            return ps;
+        }
+
+        static void Interface()
+        {
+            var ps = PanelAsset();
             var ui = new GameObject("Hud", typeof(UIDocument), typeof(Hud));
             ui.GetComponent<UIDocument>().panelSettings = ps;
             var h = ui.GetComponent<Hud>();

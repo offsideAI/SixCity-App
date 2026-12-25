@@ -395,6 +395,72 @@ namespace SixCity.Tests.PlayMode
             Assert.Greater(closest, 1f, "somebody was hit");
             Assert.Less(strayed, CityMap.WalkInset, "somebody stepped off the sidewalk");
         }
+
+        static UnityEngine.UIElements.VisualElement Ui => Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+        static T Find<T>(string name) where T : UnityEngine.UIElements.VisualElement => UnityEngine.UIElements.UQueryExtensions.Q<T>(Ui, name);
+
+        [UnityTest, Timeout(170000)]
+        public IEnumerator Landing_PicksNight_ComesHome_ThenPicksDay()
+        {
+            save = Path.Combine(Application.temporaryCachePath, $"test-{System.Guid.NewGuid():N}.json");
+            SaveGame.Path = save; SaveGame.Forget();
+            SaveGame.Current.data.rented = SaveGame.Current.data.nightSeen = true;
+            Controls.Scripted = true; Controls.Now = default;
+            SceneManager.LoadScene("Boot"); yield return null; yield return null;
+            Assert.IsNotNull(Find<UnityEngine.UIElements.Button>("land.day")); Assert.IsNotNull(Find<UnityEngine.UIElements.Button>("land.night"));
+
+            Submit(Find<UnityEngine.UIElements.Button>("land.night"));
+            yield return Until(() => Cart.Current && Game.Phase == Phase.Free, 60, "the city at night");
+            Assert.AreEqual(1, Shader.GetGlobalFloat("_SixNight")); Assert.Greater(TimeOfDay.Current.LampCount, 13000);
+            Assert.Less(TimeOfDay.Current.sun.intensity, 1); Assert.IsTrue(Cart.Current.GetComponentInChildren<CartVisual>().headlights.enabled);
+
+            // Leave from inside Settings, in the air: nothing of it may follow the player.
+            yield return Tap(c => { c.fly = true; return c; });
+            Assert.IsTrue(Cart.Current.Flying);
+            Game.Show(Panel.Settings); yield return null;
+            Submit(Find<UnityEngine.UIElements.Button>("home.long")); yield return null; yield return null;
+            Assert.AreEqual("Boot", SceneManager.GetActiveScene().name);
+            Assert.IsNull(TimeOfDay.Current); Assert.AreEqual(0, Shader.GetGlobalFloat("_SixNight"));
+            Assert.AreEqual(Panel.None, Game.Panel); Assert.AreEqual(Phase.Arrival, Game.Phase);
+
+            // This time with the controls a remote has: down once, then click.
+            Controls.Now = new DriveInput { pan = Vector2.down }; yield return null; Controls.Now = default; yield return null;
+            Controls.Now = new DriveInput { pan = Vector2.up }; yield return null; Controls.Now = default; yield return null;
+            Controls.Now = new DriveInput { confirm = true }; yield return null; Controls.Now = default;
+            yield return Until(() => Cart.Current && Game.Phase == Phase.Free, 60, "the city by day");
+            Assert.AreEqual(Adventure.Day, Game.Adventure); Assert.AreEqual(0, Shader.GetGlobalFloat("_SixNight"));
+            Assert.Greater(TimeOfDay.Current.sun.intensity, 2); Assert.IsFalse(Cart.Current.GetComponentInChildren<CartVisual>().headlights.enabled);
+            Assert.IsFalse(Cart.Current.Flying);
+        }
+
+        [UnityTest, Timeout(100000)]
+        public IEnumerator Landing_FlyButton_SitsInTheCorner_AndCanBeSwitchedOff()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            try
+            {
+                yield return Open(true);
+                yield return Until(() => Game.Phase == Phase.Free, 20, "free roam");
+                yield return new WaitForSeconds(1);
+                var data = SaveGame.Current.data;
+                var fly = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(Ui, "fly", "fly"); var pad = UnityEngine.UIElements.UQueryExtensions.Q(Ui, null, "pad-right");
+                Rect all = Ui.worldBound, at = fly.worldBound, there = pad.worldBound;
+                Assert.Less(all.xMax - at.xMax, 60); Assert.Less(all.yMax - at.yMax, 60);
+                // Both are round: the gap between the circles is what a thumb feels.
+                var gap = (at.center - there.center).magnitude - at.width / 2 - there.width / 2;
+                Assert.Greater(gap, 0, "the Fly button and the D-pad overlap");
+                Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, fly.resolvedStyle.display);
+
+                data.flyButton = false; yield return null; yield return null; yield return null;
+                Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, fly.resolvedStyle.display);
+                Assert.Greater(pad.worldBound.xMax, there.xMax + 50, "the pad should take the free corner");
+                // A controller can still take off, and then there must be a way down.
+                yield return Tap(c => { c.fly = true; return c; }); yield return null; yield return null;
+                Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, fly.resolvedStyle.display);
+                Debug.Log($"FLY_REPORT gap={gap:F0} fly={at} pad={there}");
+            }
+            finally { InputSystem.RemoveDevice(screen); }
+        }
     }
 }
 #endif

@@ -37,6 +37,7 @@ namespace SixCity.Editor
             Trim("wire", "metal", 2f, new Color(.03f, .03f, .035f), .2f).SetFloat("_Cull", 0);
             var paint = Trim("paint", "asphalt", 1.2f, new Color(2.6f, 2.6f, 2.55f), .35f);
             paint.SetFloat("_VertexTint", 1); paint.SetFloat("_Bias", -6); paint.SetFloat("_Macro", .5f);
+            foreach (var n in new[] { "sidewalk", "ground" }) Get(n).SetFloat("_Spill", 1);
             foreach (var n in new[] { "rail", "rail_gap" }) Get(n).SetFloat("_Bias", -4);
 
             Facade("glass", "granite", 2.4f, .34f, .45f, .5f, .5f, bay: 1.5f, floor: 3.9f, w: .97f, sill: 0, head: 0, depth: .05f, panes: 1, mullion: .035f,
@@ -67,7 +68,7 @@ namespace SixCity.Editor
                 glass: new Color(.55f, .6f, .58f), reflect: .1f, spandrel: .46f, frame: new Color(.07f, .065f, .06f), joints: .5f, span: new Color(.2f, .185f, .16f, 1), blinds: .4f);
 
             var signs = Trim("signs", "stone", 1f, new Color(1f, 1f, 1f), .5f);
-            signs.SetTexture("_Map", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Tex}/signs.png")); signs.SetTexture("_MapN", null); signs.SetTexture("_MapM", null); signs.SetFloat("_Macro", 0); signs.SetFloat("_Smooth", 0);
+            signs.SetTexture("_Map", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Tex}/signs.png")); signs.SetTexture("_MapN", null); signs.SetTexture("_MapM", null); signs.SetFloat("_Macro", 0); signs.SetFloat("_Smooth", 0); signs.SetColor("_Night", new Color(1.5f, 1.4f, 1.2f));
             Make("guide", "SixCity/Guide");
 
             var g = Make("balcony_glass", "Universal Render Pipeline/Lit");
@@ -114,6 +115,7 @@ namespace SixCity.Editor
             var m = Make(name, "SixCity/Surface");
             m.SetTexture("_Map", T(tex + "_d")); m.SetTexture("_MapN", T(tex + "_n")); m.SetTexture("_MapM", T(tex + "_m"));
             m.SetColor("_Color", tex == "stone" ? c * Cool : c); m.SetFloat("_Scale", scale); m.SetFloat("_Smooth", smooth); m.SetFloat("_Metal", metal);
+            m.SetColor("_Night", Color.clear); m.SetFloat("_Spill", 0);
             m.SetFloat("_World", 0); m.SetFloat("_Macro", .25f); m.SetFloat("_Mix2", 0);
             return m;
         }

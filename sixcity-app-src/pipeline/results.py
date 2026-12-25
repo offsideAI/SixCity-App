@@ -2,7 +2,7 @@
 import pathlib, sys
 import xml.etree.ElementTree as E
 bad = 0
-for f in ("editmode", "play1mode", "play2mode"):
+for f in ("editmode", "play1mode", "play2mode", "play3mode"):
     p = pathlib.Path(__file__).parents[1] / f"qa/reports/{f}.xml"
     if not p.exists():
         print(f, "NO RESULTS"); bad = 1

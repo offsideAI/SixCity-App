@@ -1,3 +1,4 @@
+using SixCity.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -42,6 +43,12 @@ namespace SixCity.Editor
 
             var vol = new GameObject("Look", typeof(Volume)).GetComponent<Volume>();
             vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{ProjectSetup.Settings}/Look.asset");
+            var time = new GameObject("TimeOfDay", typeof(TimeOfDay)).GetComponent<TimeOfDay>();
+            time.sun = sun; time.look = vol; time.dayLook = vol.sharedProfile;
+            time.nightLook = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{ProjectSetup.Settings}/NightLook.asset");
+            time.lights = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Generated/Map/lights.bytes");
+            time.glow = Materials.Make("glow", "SixCity/Glow");
+            Shader.SetGlobalFloat("_SixNight", 0);
             DynamicGI.UpdateEnvironment();
             return sun;
         }

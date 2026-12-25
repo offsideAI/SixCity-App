@@ -17,6 +17,8 @@ namespace SixCity.Core
             public bool reduceMotion, seatView, invertDrive;
             public float volume = 1;
             public bool cameraPad = true, drivePad = true; // on-screen D-pads
+            public bool flyButton = true;                  // the Fly / Land button in the corner
+            public bool nightSeen;                         // the night arrival has played once
             public bool controller;                        // play with a paired controller; hides both D-pads
         }
 

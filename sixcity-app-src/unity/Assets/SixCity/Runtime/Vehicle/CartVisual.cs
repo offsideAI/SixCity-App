@@ -1,3 +1,4 @@
+using SixCity.Core;
 using UnityEngine;
 
 namespace SixCity.Vehicle
@@ -7,6 +8,7 @@ namespace SixCity.Vehicle
     {
         public Transform[] wheels, arms, fans;
         public Transform steering;
+        public Light headlights;
         Cart cart;
         Vector3[] wheelRest, armRest;
         Quaternion[] armOpen, armFolded;
@@ -16,6 +18,7 @@ namespace SixCity.Vehicle
         void Awake()
         {
             cart = GetComponentInParent<Cart>();
+            if (headlights) headlights.enabled = Game.Night;
             wheelRest = new Vector3[wheels.Length];
             for (var i = 0; i < wheels.Length; i++) wheelRest[i] = wheels[i].localPosition;
             armRest = new Vector3[arms.Length];

@@ -21,5 +21,10 @@
  {"name": "ref_sw_corner", "scene": "QA_KingBay", "pos": [29, 9.86, 387], "look": [-12, 24.06, 330], "fov": 48, "w": 1200, "h": 900, "photo": "king-bay/02_sw_corner.jpg"},
  {"name": "ref_bay_north", "scene": "QA_KingBay", "pos": [-15, 10.16, 484], "look": [-108, 34.36, 774], "fov": 46, "w": 1200, "h": 900, "photo": "king-bay/03_bay_north_from_adelaide.jpg"},
  {"name": "ref_bay_front", "scene": "QA_KingBay", "pos": [121, 4.35, 64], "look": [68, 64.55, 227], "fov": 68, "w": 900, "h": 1200, "photo": "king-bay/04_bay_north_from_front.jpg"},
- {"name": "ref_king_east", "scene": "QA_KingBay", "pos": [-107, 9.8, 340], "look": [20, 21.0, 322], "fov": 42, "w": 1200, "h": 900, "photo": "king-bay/05_king_east_across.jpg"}
+ {"name": "ref_king_east", "scene": "QA_KingBay", "pos": [-107, 9.8, 340], "look": [20, 21.0, 322], "fov": 42, "w": 1200, "h": 900, "photo": "king-bay/05_king_east_across.jpg"},
+ {"scene": "QA_KingBay", "name": "night_front", "pos": [40, 6.6, 60], "look": [130, 14, 86], "fov": 62},
+ {"scene": "QA_KingBay", "name": "night_lake", "pos": [-330, 7, -1010], "look": [-592, 40, -1660], "fov": 62},
+ {"scene": "QA_KingBay", "name": "night_skyline", "pos": [-330, 16, -1450], "look": [-150, 110, 0], "fov": 48},
+ {"scene": "QA_KingBay", "name": "night_harbour", "pos": [-60, 210, 60], "look": [-330, 20, -900], "fov": 60},
+ {"scene": "QA_KingBay", "name": "adventure", "pos": [-560, 34, -1500], "look": [-300, 150, 0], "fov": 40, "w": 1290, "h": 1290}
 ]}

@@ -53,7 +53,10 @@ namespace SixCity.Story
             kiosk.SetPositionAndRotation(spot, Quaternion.LookRotation(-right));
             kiosk.gameObject.SetActive(true);
 
-            if (SaveGame.Current.data.rented) yield return Resume(); else yield return Arrival(right, dir);
+            // The first night is worth arriving for, even with a cart already rented.
+            var d = SaveGame.Current.data; var fresh = Game.Night && !d.nightSeen && !Controls.Scripted;
+            if (Game.Night) d.nightSeen = true;
+            if (d.rented && !fresh) yield return Resume(); else yield return Arrival(right, dir);
         }
 
         IEnumerator Resume()
@@ -74,6 +77,7 @@ namespace SixCity.Story
             var calm = SaveGame.Current.data.reduceMotion;
             var union = start + Vector3.up * 3;
             // Rise from the water, cross Harbourfront west of the towers, and come down to Front Street.
+            var rented = SaveGame.Current.data.rented;
             Vector3[] path = { new(-330, 5, -1750), new(-300, 26, -1250), new(-245, 120, -760), new(-150, 190, -330), start - dir * 70 + Vector3.up * 95, start - dir * 26 + Vector3.up * 17, start - dir * 7.5f + right * -3.4f + Vector3.up * 2.7f };
             Vector3[] aim = { new(-420, 60, -300), new(-450, 120, -300), new(-420, 170, -250), new(-200, 120, 60), union + dir * 40, union, start + dir * 2 + Vector3.up * 1.1f };
             var length = calm ? 5f : 17f;
@@ -88,6 +92,7 @@ namespace SixCity.Story
             }
             Title = Fade = 0; Skippable = false;
             CameraRig.Current.Shot(path[^1], aim[^1], 52);
+            if (rented) { SaveGame.Current.Write(); Cart.Current.Hold(false); CameraRig.Current.Release(); Game.Go(Phase.Free); yield break; }
             Game.Go(Phase.Rental);
             rent = false;
             yield return null; // the press that skipped the arrival must not also rent the cart
@@ -116,7 +121,7 @@ namespace SixCity.Story
                 var p = Cart.Current.transform.position;
                 var s = route.Project(p);
                 if (shown == 0 && s > 110) { shown = 1; Game.Say("hint.places"); }
-                if (shown == 1 && s > 330) { shown = 2; Game.Say("hint.fly"); }
+                if (shown == 1 && s > 330) { shown = 2; if (SaveGame.Current.data.flyButton) Game.Say("hint.fly"); }
                 if (shown == 2 && s > 560) { shown = 3; Game.Say("hint.map"); }
                 var end = CityMap.Current.guide[^1] - p; end.y = 0;
                 if (end.sqrMagnitude < 40 * 40 && !Cart.Current.Flying) { Game.Say("hint.arrived"); Game.Play("arrive"); break; }

@@ -28,11 +28,11 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | M2 Slice data | 🔨 | 8 of 10 | The height gate was missed; 20-building photo check |
 | M3 Slice tiles | 🔨 | 7 of 11 | Roof detail, side-by-side check |
 | M4 Drive | 🔨 | 7 of 12 | Touch by hand, frame rate on iPhone and iPad |
-| M5 Game | 🔨 | 15 of 21 | Sound, iCloud sync, TestFlight |
+| M5 Game | 🔨 | 20 of 28 | Night and screen turning on the iPhone, sound, iCloud sync, TestFlight |
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 0 of 11 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| **Total** | | **68 of 127** | |
+| **Total** | | **73 of 134** | |
 
 ## What OffsideAI needs to do now
 
@@ -224,6 +224,10 @@ The full loop: drive, discover, collect, then fly.
 - ✅ **M5.4.5** Progress saved on the device
 - 🚧 **M5.4.6** iCloud save sync
 
+- ✅ **M5.4.7** Upright landing screen to pick an adventure, and the way back to it
+- ✅ **M5.4.8** Fly / Land button in the bottom right corner, with a switch in Settings
+- 🧪 **M5.4.9** The screen turns between upright and sideways (needs a phone)
+
 ### ✅ Story M5.5: Street life
 
 - ✅ **M5.5.1** King Street streetcar that stops for the cart
@@ -240,6 +244,13 @@ The full loop: drive, discover, collect, then fly.
 - ✅ **M5.7.1** Scripted run: fly, fill a page, play the tower scene, land on a pad and keep the save (Mac)
 - 🚧 **M5.7.2** App Store Connect record and TestFlight upload (OffsideAI)
 - 🚧 **M5.7.3** OffsideAI plays it on TestFlight
+
+### 🔨 Story M5.8: Night mode
+
+- ✅ **M5.8.1** Lit rooms, shops, tower crowns and landmarks
+- ✅ **M5.8.2** Every street lamp in the city lights the ground and walls near it
+- ✅ **M5.8.3** Moon, stars, and moonlight and skyline on the lake
+- 🧪 **M5.8.4** Frame rate and heat at night on the iPhone
 
 ## 🔨 Epic M6: Full map
 

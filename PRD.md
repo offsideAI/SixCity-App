@@ -25,7 +25,7 @@ SixCity is a photoreal driving and flying game set in downtown Toronto, built in
 
 - Multiplayer, accounts, in-app purchases and leaderboards. There is no backend.
 - Building interiors you can enter and simulated car traffic. Parked cars are scenery. One moving King Street streetcar and simple walking people are included.
-- A day–night cycle or weather.
+- A clock that turns day into night while playing, or weather. Day and night are two adventures, picked on the landing screen.
 - The Toronto Islands and anything outside the boundary, except as distant scenery.
 
 **Map boundary**
@@ -45,6 +45,7 @@ The loop is drive, discover, collect, then fly. This storyboard is a first propo
 
 | Beat | What the player sees | What it sets up |
 | --- | --- | --- |
+| 0. Landing screen | Upright on a phone or tablet: “Pick your adventure”, with TheSix in day mode and TheSix in night mode. The screen turns sideways when the city opens. “Home” in the game returns here. | One city, two moods, one passport. |
 | 1. Arrival | Late-summer afternoon over the lake. The camera rises from the water, crosses Harbourfront and settles on Union Station as the title appears. | The city is real, and it is beautiful. |
 | 2. The rental | A kiosk outside Union. One tap rents the golf cart, and a paper tag with the day’s date goes on the dash. | Starting takes one action. |
 | 3. First drive | A painted line on the road leads up Bay Street to Nathan Phillips Square. | Steering, braking, the horn, the map. Flight is available too, from the moment the cart is rented. |
@@ -69,6 +70,8 @@ The target is a clear late-summer afternoon in Toronto that reads as a photograp
 | Street life | Streetcar wires, signals, hydro poles, bike racks, planters, bins, patios and parked cars |
 | Air and water | Distance haze, layered clouds, and a lake with waves, reflections and shoreline foam |
 | Camera | Mild motion blur, bloom and vignette; off on Vision Pro |
+
+**Night mode.** The same city under a full moon: lit rooms, shops and tower crowns, 13,581 street lamps that light the road and walls beneath them, red signals and rooftop beacons, cart headlights, stars, and moonlight and skyline reflections on the lake.
 
 **Rules for the look**
 

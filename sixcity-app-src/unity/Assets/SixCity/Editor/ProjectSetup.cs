@@ -46,7 +46,8 @@ namespace SixCity.Editor
             PlayerSettings.tvOS.targetOSVersionString = "26.0";
             PlayerSettings.VisionOS.targetOSVersionString = "26.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToPortrait = false;
+            // The landing screen is upright; the city is played sideways. Loader turns the screen between them.
+            PlayerSettings.allowedAutorotateToPortrait = true; PlayerSettings.iOS.requiresFullScreen = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
@@ -162,9 +163,11 @@ namespace SixCity.Editor
         }
 
         /// <summary>One shared post-processing profile and one physically based sky.</summary>
-        public static void Look()
+        public static void Look() { Grade("Look", false); Grade("NightLook", true); }
+
+        static void Grade(string name, bool night)
         {
-            var path = $"{Settings}/Look.asset";
+            var path = $"{Settings}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(p, path);
@@ -178,11 +181,11 @@ namespace SixCity.Editor
             var film = Capture.Arg("-tone") == "neutral" ? TonemappingMode.Neutral : TonemappingMode.AgX;
             Add<Tonemapping>().mode.Override(film);
             var bloom = Add<Bloom>();
-            bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f); bloom.scatter.Override(0.6f);
+            bloom.threshold.Override(night ? .95f : 1.1f); bloom.intensity.Override(night ? .5f : 0.18f); bloom.scatter.Override(night ? .68f : 0.6f);
             var grade = Add<ColorAdjustments>();
-            grade.postExposure.Override(film == TonemappingMode.AgX ? .98f : .75f); grade.contrast.Override(14f); grade.saturation.Override(-4f);
-            Add<WhiteBalance>().temperature.Override(3f);
-            Add<Vignette>().intensity.Override(0.16f);
+            grade.postExposure.Override(night ? 1.25f : film == TonemappingMode.AgX ? .98f : .75f); grade.contrast.Override(14f); grade.saturation.Override(night ? 20f : -4f);
+            Add<WhiteBalance>().temperature.Override(night ? 0f : 3f);
+            Add<Vignette>().intensity.Override(night ? .24f : 0.16f);
             EditorUtility.SetDirty(p);
         }
 

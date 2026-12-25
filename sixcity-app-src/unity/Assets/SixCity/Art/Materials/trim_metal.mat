@@ -50,9 +50,11 @@ Material:
     - _Road: 0
     - _Scale: 2.5
     - _Smooth: 0.45
+    - _Spill: 0
     - _VertexTint: 0
     - _World: 0
     m_Colors:
     - _Color: {r: 0.42, g: 0.43, b: 0.45, a: 1}
+    - _Night: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

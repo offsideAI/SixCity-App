@@ -22,7 +22,7 @@ namespace SixCity.UI
         PadView cameraPad, drivePad;
         VisualElement padRow, controlRow;
         Label controlText; Button controlButton;
-        Rect safeArea; Vector2Int screen; bool hadController;
+        Rect safeArea; Vector2Int screen; bool hadController, flyShown = true;
         Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip;
         Button fly, shoot;
         readonly List<(VisualElement box, List<VisualElement> stamps, Label count)> pageViews = new();
@@ -73,6 +73,7 @@ namespace SixCity.UI
             var s = Add<VisualElement>(hud, "panel speed");
             speed = Text(s, "speed-value", "0", bold); unit = Text(s, "speed-unit", Words.Get("km"));
             var bar = Add<VisualElement>(hud, "buttons");
+            Press(bar, "", "home", Game.Home);
             Press(bar, "", "passport", () => Game.Show(Panel.Passport));
             Press(bar, "", "map", () => Game.Show(Panel.Map));
             Press(bar, "", "photo", () => Game.Show(Panel.Photo));
@@ -98,7 +99,7 @@ namespace SixCity.UI
 
             fade = Add<VisualElement>(root, "fade");
             titleBox = Add<VisualElement>(root, "title-box");
-            Text(titleBox, "title", Words.Get("title"), display); Text(titleBox, "title-sub", Words.Get("title.sub"));
+            Text(titleBox, "title", Words.Get("title"), display); Text(titleBox, "title-sub", Words.Get(Game.Night ? "title.sub.night" : "title.sub"));
             skip = Text(root, "credit", Words.Get("credit"));
 
             Game.PhaseChanged += OnPhase; Game.PanelChanged += OnPanel; Game.Stopped += OnStop; Game.LeftPlace += OnLeave; Game.Hint += OnHint; Game.PageFilled += OnPage;
@@ -181,6 +182,7 @@ namespace SixCity.UI
             Item(go, "passport", () => Game.Show(Panel.Passport));
             Item(go, "map", () => Game.Show(Panel.Map));
             Item(go, "photo", () => Game.Show(Panel.Photo));
+            Item(go, "home.long", Game.Home);
             padRow = Add<VisualElement>(body, "row");
             Toggle(padRow, "set.camera", () => SaveGame.Current.data.cameraPad, v => SaveGame.Current.data.cameraPad = v);
             Toggle(padRow, "set.drive", () => SaveGame.Current.data.drivePad, v => SaveGame.Current.data.drivePad = v);
@@ -189,6 +191,7 @@ namespace SixCity.UI
             Text(about, "", Words.Get("set.control")); controlText = Text(about, "card-kind");
             controlButton = Item(controlRow, "set.touch", SwitchControl);
             var both = Add<VisualElement>(body, "row");
+            Toggle(both, "set.fly", () => SaveGame.Current.data.flyButton, v => SaveGame.Current.data.flyButton = v);
             Toggle(both, "set.motion", () => SaveGame.Current.data.reduceMotion, v => SaveGame.Current.data.reduceMotion = v);
             Toggle(both, "set.volume", () => SaveGame.Current.data.volume > 0, v => AudioListener.volume = SaveGame.Current.data.volume = v ? 1 : 0);
             var row = Add<VisualElement>(body, "row");
@@ -221,7 +224,7 @@ namespace SixCity.UI
 
         void Toggle(VisualElement row, string key, System.Func<bool> get, System.Action<bool> set)
         {
-            Text(row, "grow label", Words.Get(key));
+            Text(row, row.childCount == 0 ? "grow label first" : "grow label", Words.Get(key));
             Button b = null;
             b = Item(row, "set.on", () => { set(!get()); SaveGame.Current.Write(); b.text = Words.Get(get() ? "set.on" : "set.off"); });
             b.text = Words.Get(get() ? "set.on" : "set.off");
@@ -266,6 +269,9 @@ namespace SixCity.UI
             }
             var playing = (Game.Phase is Phase.FirstDrive or Phase.Free) && Game.Panel is Panel.None or Panel.Photo && Touchscreen.current != null;
             Place(cameraPad, playing && (d.controller ? !pad : d.cameraPad), k, ref Controls.CameraPad, Controls.CameraPress);
+            // With no Fly button the pad takes the corner. In the air the button stays, or there would be no way down.
+            var button = d.flyButton || Cart.Current && Cart.Current.Flying;
+            if (button != flyShown) { flyShown = button; Shown(fly, button); drivePad.EnableInClassList("pad-corner", !button); }
             Place(drivePad, playing && (d.controller ? !pad : d.drivePad), k, ref Controls.DrivePad, Controls.DrivePress);
         }
 

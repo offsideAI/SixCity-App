@@ -69,6 +69,7 @@ namespace SixCity.World
                 }
                 else if (s.state == State.Placing && s.placing.isDone)
                 {
+                    if (s.placing.Result is not { Length: > 0 }) continue; // called off: the city is being left
                     s.go = s.placing.Result[0];
                     s.placing = null;
                     s.state = State.Ready;
@@ -107,7 +108,11 @@ namespace SixCity.World
 
         void OnDestroy()
         {
-            foreach (var s in slots.Values) if (s.asset.IsValid()) Addressables.Release(s.asset);
+            foreach (var s in slots.Values)
+            {
+                if (s.placing is { isDone: false }) s.placing.Cancel();
+                if (s.asset.IsValid()) Addressables.Release(s.asset);
+            }
             slots.Clear();
             if (Current == this) Current = null;
         }

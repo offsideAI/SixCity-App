@@ -25,6 +25,14 @@ namespace SixCity.Platform
             var cart = Cart.Current;
             Controls.Scripted = true;
             yield return new WaitForSeconds(5);
+            if (name == "landing")
+            {
+                ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, $"landing-city-{Game.Adventure}.png"));
+                yield return new WaitForSeconds(1);
+                Controls.Scripted = false;
+                Game.Home();
+                yield break;
+            }
             if (name == "screens")
             {
                 if (UnityEngine.InputSystem.Touchscreen.current == null) UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); // so a Mac shows the D-pads
@@ -125,6 +133,7 @@ namespace SixCity.Platform
         static readonly string[] GlidePaths =
         {
             "hotel:20,6.5,34,-55,-14,.17,-107", "station:-120,6.5,0,125,-6,.17,73", "towers:90,6.5,60,20,-30,.17,73", "west:-240,6.5,-40,-107,-10,.17,-107", "king:60,15,330,253,-8,.17,253",
+            "lake:-140,9,-760,202,-4,.17,110", "skyline:-250,14,-1500,8,3,.17,90", "air:-420,260,-150,40,24,.17,40",
         };
     }
 }

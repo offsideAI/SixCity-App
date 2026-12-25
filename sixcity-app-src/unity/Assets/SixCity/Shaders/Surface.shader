@@ -16,6 +16,8 @@ Shader "SixCity/Surface"
         _World ("World UV", Float) = 1
         _VertexTint ("Vertex tint", Float) = 0
         _Road ("Road wear", Float) = 0
+        [HDR] _Night ("Own light at night", Color) = (0,0,0,0)
+        _Spill ("Shop light at night", Float) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
         _Bias ("Depth bias", Float) = 0
     }
@@ -26,7 +28,8 @@ Shader "SixCity/Surface"
         #include "SixCityCommon.hlsl"
         TEXTURE2D(_Map); SAMPLER(sampler_Map); TEXTURE2D(_MapN); TEXTURE2D(_MapM); TEXTURE2D(_Map2);
         CBUFFER_START(UnityPerMaterial)
-        half4 _Color;
+        half4 _Color, _Night;
+        float _Spill;
         float _Mix2, _Scale, _Macro, _Smooth, _Metal, _Bump, _World, _VertexTint, _Cull, _Bias, _Road;
         CBUFFER_END
         ENDHLSL
@@ -106,6 +109,19 @@ Shader "SixCity/Surface"
                 half3 wn = normalize(T * n.x + B * n.y + N * n.z);
                 InputData inp = SixInput(i.ws, i.p, wn, i.fog);
                 half4 c = UniversalFragmentPBR(inp, SixSurface(a, metal, saturate((1 - orm.g) * _Smooth), orm.r));
+                if (_SixNight > .5)
+                {
+                    c.rgb += a * _Night.rgb * (.22 + .78 * saturate(dot(wn, half3(.55, -.35, -.76)))); // floodlights off to one side, so shapes keep their form
+                    // Lamps leave long soft highlights on worn asphalt.
+                    if (_Road > .5) c.rgb += SixWarm * SixLampLight(i.ws, normalize(float3(wn.x * .5, 1, wn.z * .5)), inp.viewDirectionWS, 26).y * .16;
+                    if (_Spill > .5 && SixOwned(i.ws.xz))
+                    {
+                        // Shop windows light the sidewalk in front of them. The roof map says how far the nearest wall is.
+                        float2 q = i.ws.xz * .5 - .5, f = frac(q); q = (floor(q) + .5) * 2;
+                        float near1 = lerp(lerp(SixRoof(q).g, SixRoof(q + float2(2, 0)).g, f.x), lerp(SixRoof(q + float2(0, 2)).g, SixRoof(q + 2).g, f.x), f.y) * 63.75;
+                        c.rgb += a * half3(1, .74, .46) * .85 * exp(-near1 / 2.4) * smoothstep(.35, .6, Noise(i.ws.xz * .09));
+                    }
+                }
                 return half4(MixFog(c.rgb, i.fog), 1);
             }
             ENDHLSL

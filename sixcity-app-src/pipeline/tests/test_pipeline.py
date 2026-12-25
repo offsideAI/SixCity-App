@@ -202,3 +202,22 @@ def test_buildings_do_not_flicker(city):
             if p.exists():
                 _, total, worst = overlap.scan((p, "far"))
                 assert sum(total.values()) < 120, (p.stem, worst)
+
+
+def test_night_lights_sit_on_their_poles():
+    """The night file holds one head for every lamp in the tiles, reaching over the road from its pole."""
+    import struct
+    from pipeline.sixcity import lights
+    b = (ROOT / "unity/Assets/Generated/Map/lights.bytes").read_bytes()
+    _, x0, z0, step, w, h = struct.unpack_from("<ifffii", b, 4)
+    at = 28 + w * h * 2
+    lamps, signals, beacons = struct.unpack_from("<iii", b, at)
+    heads = np.frombuffer(b, "<f4", offset=at + 12).reshape(-1, 3)
+    assert len(heads) == lamps + signals + beacons and lamps > 13000 and beacons > 100
+    poles = [i for f in sorted((ROOT / "data/tiles").glob("*.json")) for p in json.loads(f.read_text())["props"] if p["kind"] == "lamp" for i in p["items"]]
+    assert len(poles) == lamps
+    d = heads[:lamps] - np.array(poles)[:, :3]
+    assert np.allclose(np.hypot(d[:, 0], d[:, 2]), lights.LAMP[0], atol=.01) and np.allclose(d[:, 1], lights.LAMP[1], atol=.01)
+    land = np.frombuffer(b, "<f2", w * h, 28).reshape(h, w)
+    under = land[((heads[:lamps, 2] - z0) / step).astype(int), ((heads[:lamps, 0] - x0) / step).astype(int)]
+    assert np.median(np.abs(heads[:lamps, 1] - under - lights.LAMP[1])) < .5

@@ -30,7 +30,7 @@ namespace SixCity.Editor
             Lit("prop_flower", new Color(.62f, .1f, .16f), .2f);
             Lit("prop_leaf", new Color(.1f, .2f, .05f), .25f);
             Glow("prop_headlight", new Color(.8f, .82f, .85f), .1f, .9f);
-            Glow("prop_lens", new Color(.8f, .8f, .75f), .1f, .6f);
+            Glow("prop_lens", new Color(.8f, .8f, .75f), .1f, .6f); Materials.Get("prop_lens").SetColor("_Night", new Color(9f, 5.6f, 3f));
             Glow("prop_taillight", new Color(.35f, .01f, .01f), .25f, .85f); Materials.Get("prop_taillight").SetFloat("_Coat", 1);
             Glow("light_red", new Color(.9f, .05f, .03f), 3f, .5f);
             Glow("light_amber", new Color(.16f, .08f, .01f), 0, .5f);

@@ -12,7 +12,7 @@ V Vert(A i)
 // What the glass sees: sky above, and a procedural street of facades below its skyline.
 half3 StreetReflection(float3 ws, float3 r, half rough, float2 suv, float seed, half3 ambient, half open, Light sun)
 {
-    half3 sky = GlossyEnvironmentReflection(r, ws, rough, 1.0h, suv);
+    half3 sky = SixMirror(r, ws, rough, suv);
     float a = atan2(r.z, r.x) * 9.0 + dot(ws.xz, float2(0.021, 0.017));
     float col = floor(a);
     float top = (0.10 + 0.62 * Hash1(float2(col, 3.1))) * exp(-max(ws.y - 12, 0) / 70.0) + .55 * saturate(1 - open * 1.6);
@@ -24,6 +24,7 @@ half3 StreetReflection(float3 ws, float3 r, half rough, float2 suv, float seed, 
     // Walls opposite are lit by the sun when they face it, more often higher up.
     half face = saturate(dot(normalize(r.xz + 1e-4), -normalize(sun.direction.xz + 1e-4)) * 1.4) * step(.35, Hash1(float2(col, 5.3))) * saturate((ws.y + r.y * 60 - 14) / 45);
     half3 city = (ambient * 1.3 + sun.color * .55 * face) * wall * lerp(1.1, .45, win) * (0.75 + 0.5 * Hash1(float2(col, 1.3)));
+    if (_SixNight > .5) city += half3(1, .74, .44) * .9 * lerp(.3 * .4875, win * step(.6, Hash1(floor(g) + col * 7.3)), saturate(1.4 - 3 * max(gw.x, gw.y)));
     return lerp(sky, city, below);
 }
 
@@ -127,7 +128,12 @@ half4 Frag(V i) : SV_Target
     }
     half open;
     half3 ambient = SixAmbient(i.ws, N, open);
-    half3 light = ambient * .30 * fall + lampOn * half3(1, .9, .76) * (shop ? .4 : .16) * (1 + lamps);
+    // At night far more rooms are lit, some buildings busier than others. Each room has its own white, from candle to office.
+    float tiny = 1 - saturate(1.6 - 2.2 * max(px.x / bay, px.y / fh));
+    float share1 = saturate((_Lit * 1.3 + .12) * lerp(.45, 1.5, frac(seed * .613)));
+    half3 white = lerp(half3(1, .50, .19), half3(1, .74, .44), srnd.x * .7 + .5 * frac(seed * .291));
+    if (_SixNight > .5) lampOn = shop ? 1 : max(step(1 - share1, srnd.y), step(1 - share1 * .5, rnd.y));
+    half3 light = ambient * .30 * fall + (_SixNight > .5 ? lampOn * white * (shop ? .95 : .5 + .75 * srnd.z) * lerp(.45, 1, fall) * (1 + lamps * .7) : lampOn * half3(1, .9, .76) * (shop ? .4 : .16) * (1 + lamps));
     half3 interior = inner * light;
     // Blinds: some up, some at odd heights, in a few plain colours. A building mostly keeps to one.
     float drop = floor(frac(rnd.x * 7.7) * 5 + .4) / 5;
@@ -137,7 +143,17 @@ half4 Frag(V i) : SV_Target
     float tone = frac(seed * .173 + step(.8, rnd.y) * .4);
     half3 cloth = tone < .45 ? half3(.55, .555, .55) : tone < .8 ? half3(.33, .335, .34) : half3(.5, .475, .43);
     float slat = lerp(.84 + .16 * step(.3, frac(g.y * 14)), .952, saturate(aa.y * 34 - .3));
-    interior = lerp(interior, cloth * slat * (ambient * .5 + .01), blind * .92);
+    interior = lerp(interior, cloth * slat * (ambient * .5 + .01 + (_SixNight > .5 && !shop ? lampOn * white * .8 : 0)), blind * .92);
+    // Windows too small to draw one by one merge into lit and dark clusters, never finer than three pixels, that blend as they grow.
+    // A far tower keeps its broken pattern of lights without sparkling.
+    if (_SixNight > .5 && tiny > 0)
+    {
+        float grow = log2(max(max(px.x / bay, px.y / fh) * 3, 1)), whole = floor(grow), size = exp2(whole);
+        float2 at = float2(s / bay, (v - base) / fh);
+        float2 fine = Hash3(floor(at / size) * 3.7 + seed * 2.3 + whole * 11).xy, coarse = Hash3(floor(at / (size * 2)) * 3.7 + seed * 2.3 + whole * 11 + 11).xy;
+        float lit = lerp(step(1 - share1, fine.x) * (.5 + fine.y), step(1 - share1, coarse.x) * (.5 + coarse.y), grow - whole);
+        interior = lerp(interior, white * (shop ? .6 : .52 * lerp(share1, lit, .94)), tiny);
+    }
 
     float3 gn = normalize(N + T * (prnd.x - .5) * .012 + B * (prnd.y - .5) * .01);
     float3 V3 = view;
@@ -151,7 +167,7 @@ half4 Frag(V i) : SV_Target
     [branch] if (traced > 0) refl = SixReflect(i.ws, N, mirror, SixGround(i.ws + N * 3), 0, suv); else refl = 0;
     [branch] if (traced < 1) refl = lerp(StreetReflection(i.ws, mirror, .03, suv, seed, ambient, open, sun), refl, traced);
     float3 hv = normalize((float3)sun.direction + V3);
-    float spec = pow(saturate(dot(gn, hv)), 900) * 28 * sun.shadowAttenuation;
+    float spec = (_SixNight > .5 ? pow(saturate(dot(gn, hv)), 5000) * 20 : pow(saturate(dot(gn, hv)), 900) * 28) * sun.shadowAttenuation;
     // Towers differ: silver, near black, bronze or green glass.
     float gk = frac(seed * .377);
     half3 gv = gk < .35 ? half3(1.15, 1.12, 1.08) : gk < .6 ? half3(.55, .53, .5) : gk < .78 ? half3(1.25, 1.0, .72) : half3(.95, 1.1, 1.0);
@@ -173,6 +189,12 @@ half4 Frag(V i) : SV_Target
     AmbientOcclusionFactor occ = GetScreenSpaceAmbientOcclusion(inp.normalizedScreenSpaceUV);
     half4 lit = UniversalFragmentPBR(inp, SixSurface(alb, 0, smooth, ao));
     half3 c = lerp(lit.rgb, glass, saturate(glassMask + share * blur));
+    // Some towers light their crown.
+    if (_SixNight > .5 && H > 70 && frac(seed * .717) < .45)
+    {
+        float hue = frac(seed * .371); half3 crown = hue < .5 ? half3(1, .8, .55) : hue < .75 ? half3(.85, .93, 1) : hue < .9 ? half3(1, .5, .2) : half3(.45, 1, .6);
+        c += lerp(.35, 1, 1 - glassMask) * min(alb + .05, .4) * crown * 1.3 * smoothstep(9, 0, H - v);
+    }
     c = MixFog(c, i.fog);
     return half4(c, 1);
 }

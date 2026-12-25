@@ -24,6 +24,16 @@ namespace SixCity.Editor
             Capture.Run();
         }
 
+        /// <summary>Materials, grading and captures over the tiles as they stand. With -night, after dark.</summary>
+        public static void Relight()
+        {
+            ProjectSetup.Look();
+            Materials.Build();
+            PropBuilder.Build();
+            QA();
+            Capture.Run();
+        }
+
         /// <summary>The tiles given by -tiles, then the captures given by -shots.</summary>
         public static void Block()
         {
@@ -48,8 +58,10 @@ namespace SixCity.Editor
             Materials.Trim("lm_white", "stone", 9f, new Color(1.45f, 1.45f, 1.43f), .5f);
             Materials.Trim("lm_stone", "stone", 4f, new Color(.95f, .9f, .8f), .3f);
             Materials.Trim("lm_dark", "metal", 3f, new Color(.16f, .17f, .18f), .5f, .4f);
-            var glass = Materials.Make("lm_glass", "Universal Render Pipeline/Lit");
-            glass.SetColor("_BaseColor", new Color(.03f, .04f, .045f)); glass.SetFloat("_Smoothness", .94f); glass.SetFloat("_Metallic", .1f);
+            // Floodlit after dark.
+            Materials.Get("lm_concrete").SetColor("_Night", new Color(.62f, .5f, .42f)); Materials.Get("lm_white").SetColor("_Night", new Color(.55f, .6f, .66f)); Materials.Get("lm_stone").SetColor("_Night", new Color(.75f, .54f, .34f));
+            var glass = Materials.Make("lm_glass", "SixCity/Prop");
+            glass.SetColor("_BaseColor", new Color(.03f, .04f, .045f)); glass.SetFloat("_Smoothness", .94f); glass.SetFloat("_Metallic", .1f); glass.SetFloat("_Coat", 1); glass.SetColor("_Night", new Color(.8f, .5f, .26f));
             var beacon = Materials.Make("lm_beacon", "Universal Render Pipeline/Lit");
             beacon.SetColor("_BaseColor", new Color(.5f, .03f, .02f)); beacon.EnableKeyword("_EMISSION"); beacon.SetColor("_EmissionColor", new Color(3f, .15f, .1f));
             var root = new GameObject("Landmarks").transform;

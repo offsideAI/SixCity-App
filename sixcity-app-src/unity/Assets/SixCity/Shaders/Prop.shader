@@ -9,6 +9,7 @@ Shader "SixCity/Prop"
         _Coat ("Clear coat", Range(0,2)) = 0
         _Palette ("Car paint picked by place", Float) = 0
         [HDR] _EmissionColor ("Glow", Color) = (0,0,0,0)
+        [HDR] _Night ("Glow at night", Color) = (0,0,0,0)
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
     SubShader
@@ -17,7 +18,7 @@ Shader "SixCity/Prop"
         HLSLINCLUDE
         #include "SixCityCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        half4 _BaseColor, _EmissionColor; float _Smoothness, _Metallic, _Cull, _Coat, _Palette;
+        half4 _BaseColor, _EmissionColor, _Night; float _Smoothness, _Metallic, _Cull, _Coat, _Palette;
         // Roughly what is parked in Toronto: white, black, grey and silver, then blue and red.
         static const half3 Paints[12] = { half3(.74,.75,.75), half3(.74,.75,.75), half3(.70,.70,.68), half3(.012,.012,.014), half3(.014,.014,.016), half3(.09,.095,.105), half3(.13,.135,.14), half3(.38,.39,.41), half3(.42,.43,.44), half3(.02,.05,.13), half3(.03,.09,.2), half3(.3,.014,.016) };
         CBUFFER_END
@@ -60,7 +61,7 @@ Shader "SixCity/Prop"
                     half3 seen = SixReflect(i.ws, inp.normalWS, R, SixGround(i.ws), .05, inp.normalizedScreenSpaceUV);
                     c.rgb = c.rgb * (1 - F * .8) * (_Coat > 1 ? .3 : 1) + seen * F * _Coat;
                 }
-                return half4(MixFog(c.rgb + _EmissionColor.rgb, i.fog), 1);
+                return half4(MixFog(c.rgb + _EmissionColor.rgb + _Night.rgb * _SixNight, i.fog), 1);
             }
             ENDHLSL
         }
