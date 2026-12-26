@@ -1,0 +1,6 @@
+{
+  "name": "SixCity.Core",
+  "rootNamespace": "SixCity.Core",
+  "references": [],
+  "autoReferenced": true
+}

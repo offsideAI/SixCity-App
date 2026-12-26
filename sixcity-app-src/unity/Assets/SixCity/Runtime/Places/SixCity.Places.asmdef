@@ -1,0 +1,10 @@
+{
+  "name": "SixCity.Places",
+  "rootNamespace": "SixCity.Places",
+  "references": [
+    "SixCity.Core",
+    "SixCity.World",
+    "SixCity.Vehicle"
+  ],
+  "autoReferenced": true
+}

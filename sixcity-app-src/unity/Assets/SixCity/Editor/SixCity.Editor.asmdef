@@ -1,0 +1,26 @@
+{
+  "name": "SixCity.Editor",
+  "rootNamespace": "SixCity.Editor",
+  "references": [
+    "SixCity.Core",
+    "SixCity.World",
+    "SixCity.Vehicle",
+    "SixCity.Places",
+    "SixCity.Street",
+    "SixCity.Audio",
+    "SixCity.Platform",
+    "SixCity.Story",
+    "SixCity.UI",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Universal.Editor",
+    "Unity.RenderPipelines.Core.Editor",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true,
+  "includePlatforms": [
+    "Editor"
+  ]
+}

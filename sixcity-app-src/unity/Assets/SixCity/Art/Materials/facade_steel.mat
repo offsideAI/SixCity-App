@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: facade_steel
+  m_Shader: {fileID: 4800000, guid: 6dab8128d13ba419a8ab4f46682ba0fc, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Wall:
+        m_Texture: {fileID: 2800000, guid: 27aba18e228ce417aad986372f41ffd4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WallM:
+        m_Texture: {fileID: 2800000, guid: b3a128cb2cf4e4feaa56b6e95b07d882, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WallN:
+        m_Texture: {fileID: 2800000, guid: 8301f3622cd674e1e97d16f91ed61823, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bay: 1.52
+    - _Blinds: 0.16
+    - _Cull: 2
+    - _Depth: 0.12
+    - _Floor: 3.7
+    - _Head: 0
+    - _Joints: 0
+    - _Lit: 0.3
+    - _Mullion: 0.04
+    - _Panes: 1
+    - _Reflect: 0.16
+    - _Sill: 0
+    - _Spandrel: 0.3
+    - _Vary: 0
+    - _WallScale: 2.4
+    - _WallSmooth: 0.4
+    - _WinW: 0.9
+    m_Colors:
+    - _Frame: {r: 0.022, g: 0.022, b: 0.023, a: 1}
+    - _Glass: {r: 0.46, g: 0.43, b: 0.39, a: 1}
+    - _Span: {r: 0.022, g: 0.022, b: 0.023, a: 1}
+    - _TintA: {r: 0.12, g: 0.117, b: 0.11399999, a: 1}
+    - _TintB: {r: 0.16, g: 0.1576, b: 0.15519999, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

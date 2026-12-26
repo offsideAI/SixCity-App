@@ -1,0 +1,55 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "boundary",
+    "note": "approximate; checked against OSM streets in M2"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.393,
+       43.6345
+      ],
+      [
+       -79.3965,
+       43.6458
+      ],
+      [
+       -79.4042,
+       43.6672
+      ],
+      [
+       -79.4155,
+       43.7055
+      ],
+      [
+       -79.3745,
+       43.714
+      ],
+      [
+       -79.357,
+       43.662
+      ],
+      [
+       -79.352,
+       43.644
+      ],
+      [
+       -79.353,
+       43.6385
+      ],
+      [
+       -79.393,
+       43.6345
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
