@@ -1,6 +1,7 @@
 """Stage 1: download each raw source once and record its checksum."""
-import datetime, hashlib, json, pathlib, ssl, sys, urllib.request
+import datetime, hashlib, json, ssl, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from .config import DATA, RAW
 
 try:
     import certifi
@@ -8,8 +9,7 @@ try:
 except ImportError:
     TLS = ssl.create_default_context()
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-RAW, MANIFEST = ROOT / "data/raw", ROOT / "data/sources.json"
+MANIFEST = DATA / "sources.json"
 
 
 def sha256(path):
@@ -24,7 +24,7 @@ def fetch(src):
     dest = RAW / src["file"]
     if not dest.exists():
         part = dest.with_suffix(dest.suffix + ".part")
-        req = urllib.request.Request(src["url"], headers={"User-Agent": "map-data-fetch/1.0"})
+        req = urllib.request.Request(src["url"].replace("$", "%24"), headers={"User-Agent": "map-data-fetch/1.0"})
         with urllib.request.urlopen(req, timeout=120, context=TLS) as r, open(part, "wb") as f:
             while chunk := r.read(1 << 20):
                 f.write(chunk)

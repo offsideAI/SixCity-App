@@ -1,37 +1,27 @@
 """The map the game reads at run time: named roads, places, passport pages, the King streetcar, the first-drive line and landing pads.
 
-Writes unity/Assets/Generated/Map/map.bytes, data/neighbourhoods.geojson and data/build/map.pkl (used by the tile stage)."""
+Writes Map/map.bytes in the city's Generated folder, data/neighbourhoods.geojson and data/build/map.pkl (used by the tile stage)."""
 import heapq, json, math, pickle, struct
 import numpy as np
 import shapely
 from pyproj import Transformer
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
+from .cities import current as here
 from .city import Ground, elevation
-from .config import BUILD, CRS, DATA, OX, OY, ROOT, region
+from .config import BUILD, CRS, DATA, GENERATED, OX, OY, region
 
-TURN = math.radians(17)  # the street grid is turned 17 degrees from true north
 RANK = {"primary": 0, "primary_link": 0, "secondary": 1, "secondary_link": 1, "trunk": 0, "trunk_link": 0, "tertiary": 2, "tertiary_link": 2, "unclassified": 3, "residential": 3, "living_street": 4, "service": 5}
-# Passport pages as (west, south, east, north) in the turned street grid, read off the real street crossings.
-# Spadina -1110, University -290, Bay 90, Yonge 320, Church 610, Jarvis 827, Sherbourne 1140, Parliament 1563, Cherry 1965.
-HOODS = [
-    ("Harbourfront", -1250, -1500, 2300, -70), ("Financial District", -290, -70, 330, 733), ("Entertainment District", -1250, -70, -290, 1190),
-    ("St. Lawrence and Old Town", 330, -70, 1500, 733), ("Distillery District", 1500, -70, 2700, 560), ("Yonge–Dundas", -290, 733, 827, 1770),
-    ("Queen’s Park and the university", -1250, 1190, 64, 2800), ("Church–Wellesley", 64, 1770, 1140, 2800), ("Yorkville", -1300, 2800, 420, 3420),
-    ("Summerhill", -1300, 3420, 420, 4420), ("Yonge–St. Clair", -1300, 4420, 640, 5300), ("Davisville", -1300, 5300, 2700, 6480),
-    ("Yonge–Eglinton", -1300, 6480, 2700, 7600), ("Regent Park", 827, 733, 2700, 1515), ("Cabbagetown", 827, 1515, 2700, 2800),
-    ("Rosedale", 420, 2800, 2700, 4100), ("Moore Park", 420, 4100, 2700, 5300)]
-
 
 def turned(x, y):
-    c, s = math.cos(TURN), math.sin(TURN)
+    c, s = math.cos(here.TURN), math.sin(here.TURN)
     return x * c - y * s, x * s + y * c
 
 
 def hoods(area):
     out, used = [], Polygon()
-    for name, x0, y0, x1, y1 in HOODS:
-        p = Polygon([turned(*q) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]).intersection(area.buffer(60)).difference(used)
+    for name, p in here.shapes():
+        p = p.intersection(area.buffer(60)).difference(used)
         used = used.union(p)
         p = max(shapely.get_parts(p), key=lambda q: q.area).simplify(2)
         out.append((name, p))
@@ -102,8 +92,7 @@ INSET = .75  # metres between a walking path and the nearest edge of its sidewal
 
 def sidewalk_area(city, area):
     """Everywhere a person may walk: the city's sidewalks without roads, buildings and water."""
-    high = lambda k, p: k.startswith("Highway") and -1500 < p.centroid.y < 900  # elevated, so there is ground below
-    road = [p for k, p in city["road_area"] if not high(k, p)]
+    road = [p for k, p in city["road_area"] if not here.elevated(k, p)]
     off = shapely.union_all([shapely.union_all(shapely.buffer(road, 0)), shapely.union_all(shapely.buffer([b["geom"] for b in city["buildings"]], .2)), shapely.union_all(shapely.buffer(city["water"], 0))])
     return shapely.union_all(shapely.buffer(city["walk_area"], 0), grid_size=.001).intersection(area.buffer(-5)).difference(off)
 
@@ -144,17 +133,14 @@ def main():
     cars = [r for r in city["roads"] if r["car"] and r["kind"] in RANK and not r["tunnel"] and r["geom"].length > 4 and (r["name"] or r["kind"] != "service")]
     w = curb_distance([r["geom"] for r in cars], shapely.buffer([p for _, p in city["road_area"]], 0))
 
-    king = [t["geom"] for t in city["tracks"] if abs(turnback(t["geom"].centroid)[1] - 354) < 120]
-    a, b = (-1095, 20), (1500, 860)
-    east = shortest([t["geom"] for t in city["tracks"]], a, b)
-    west = shortest([t["geom"] for t in city["tracks"]], (b[0], b[1] + 6), (a[0], a[1] + 6), set(east[8:-8]))
-    print("king", LineString(east).length, LineString(west).length, "gap", round(LineString(east).hausdorff_distance(LineString(west)), 1), len(king))
+    east, west = here.tram(city["tracks"], shortest, turnback)
+    print("tram", round(LineString(east).length), round(LineString(west).length), "gap", round(LineString(east).hausdorff_distance(LineString(west)), 1))
     leg = lambda street, a, b: shortest([r["geom"] for r in cars if r["name"] == street], a, b)
-    guide = [(62.3, 60.8), (107, 75)] + leg("Bay Street", (114, 94), (-106, 730)) + leg("Queen Street West", (-106, 730), (-168, 712))[1:]
+    guide = here.guide(leg)
     print("guide", round(LineString(guide).length), guide[0], guide[-1])
     P = pads(city["buildings"], area)
 
-    (ROOT / "unity/Assets/Generated/Map").mkdir(parents=True, exist_ok=True)
+    (GENERATED / "Map").mkdir(parents=True, exist_ok=True)
     names, index = [], {}
     def s(t):
         if t not in index:
@@ -199,7 +185,7 @@ def main():
     for q in W:
         line(lift(shapely.get_coordinates(q)))
     table = b"".join(f("<H", len(n.encode())) + n.encode() for n in names)
-    out = ROOT / "unity/Assets/Generated/Map"
+    out = GENERATED / "Map"
     out.mkdir(parents=True, exist_ok=True)
     (out / "map.bytes").write_bytes(b"SIXM" + f("<II", 2, len(names)) + table + bytes(body))
     pickle.dump(dict(guide=guide, pads=gb), open(BUILD / "map.pkl", "wb"))
@@ -212,7 +198,7 @@ def picture(city, area):
     """The mini-map and full-map image. Its size and corner are stored in map.bytes."""
     from PIL import Image, ImageDraw
     x0, y0, x1, y1 = (round(v) for v in area.buffer(150).bounds)
-    W, H, k = 2048, 4096, 2
+    (W, H), k = here.PICTURE, 2
     sx = min(W / (x1 - x0), H / (y1 - y0)) * k
     im = Image.new("RGB", (W * k, H * k), (33, 52, 58))
     d = ImageDraw.Draw(im)
@@ -232,12 +218,12 @@ def picture(city, area):
         for r in city["roads"]:
             if r["car"] and not r["tunnel"] and RANK.get(r["kind"], 0 if r["kind"].startswith("motorway") else 9) == rank:
                 d.line(pt(shapely.get_coordinates(r["geom"])), fill=[(214, 200, 168), (190, 180, 154), (156, 150, 134), (124, 121, 112), (100, 98, 92), (80, 80, 77)][rank], width=round((9, 8, 6, 5, 4, 2)[rank] * sx), joint="curve")
-    im.resize((W, H), Image.LANCZOS).save(ROOT / "unity/Assets/Generated/Map/map.png")
+    im.resize((W, H), Image.LANCZOS).save(GENERATED / "Map/map.png")
     return x0, y0, sx / k
 
 
 def turnback(p):
-    c, s = math.cos(TURN), math.sin(TURN)
+    c, s = math.cos(here.TURN), math.sin(here.TURN)
     return p.x * c + p.y * s, -p.x * s + p.y * c
 
 

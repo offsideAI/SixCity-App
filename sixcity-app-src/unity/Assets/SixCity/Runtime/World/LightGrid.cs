@@ -22,7 +22,7 @@ namespace SixCity.World
         {
             new(.62f, .6f, .57f, .2f), new(.16f, .19f, .22f, .9f), new(.42f, .41f, .38f, .4f), new(.33f, .17f, .115f, .3f), new(.38f, .19f, .11f, .25f), new(.5f, .47f, .42f, .3f),
             new(.38f, .4f, .4f, .7f), new(.035f, .036f, .04f, .85f), new(.72f, .72f, .7f, .4f), new(.45f, .46f, .47f, .55f), new(.3f, .18f, .15f, .4f), new(.47f, .44f, .39f, .4f), new(.44f, .31f, .21f, .3f),
-            new(.5f, .5f, .5f, .3f), new(.5f, .5f, .5f, .3f), new(.5f, .5f, .5f, .3f),
+            new(.6f, .56f, .49f, .3f), new(.6f, .57f, .51f, .3f), new(.5f, .5f, .5f, .3f),
         };
         static readonly Vector2[] owners = new Vector2[Span * Span];
 

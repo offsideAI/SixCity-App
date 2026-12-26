@@ -5,6 +5,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
+from .cities import current as here
 from .city import Ground, elevation, seed
 from .config import BUILD, DATA, TILE, region
 from . import signs
@@ -12,7 +13,7 @@ from .meshio import Buf, write_tile
 
 CELL, CURB = 25, 0.15
 OUT = BUILD / "tiles"
-FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8)
+FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8, painted=3.3, stucco=3.1)
 CARS = 5
 C = None  # per-process context
 
@@ -23,8 +24,8 @@ class Context:
         self.city, self.area = c, region("boundary")
         self.g = Ground(*elevation(self.area))
         flat = [p for k, p in c["road_area"] if not k.startswith("Highway")]
-        self.high = [p for k, p in c["road_area"] if k.startswith("Highway") and p.centroid.y < 900 and p.centroid.y > -1500]
-        flat += [p for k, p in c["road_area"] if k.startswith("Highway") and not (p.centroid.y < 900 and p.centroid.y > -1500)]
+        self.high = [p for k, p in c["road_area"] if here.elevated(k, p)]
+        flat += [p for k, p in c["road_area"] if k.startswith("Highway") and not here.elevated(k, p)]
         self.road, self.walk = shapely.buffer(flat, 0), shapely.buffer(c["walk_area"], 0)
         self.green = shapely.buffer(c["green"], 0) if c["green"] else np.array([])
         self.water = shapely.buffer(c["water"], 0) if c["water"] else np.array([])
@@ -330,12 +331,12 @@ def building(ctx, b, near, far, col, places):
     z0 = ground + (b["base"] if b["base"] > 0.5 else -0.6)
     z1 = ground + h
     tint = b["seed"] >> 8 & 255
-    house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
+    house = st in ("victorian", "painted") and h < 14 and poly.area < 420 and b["base"] == 0
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
     around = [ctx.city["buildings"][i] for i in ctx.bt.query(poly.buffer(SAME), predicate="intersects")]
     rivals = [r for r in around if r is not b and r["geom"].geom_type == "Polygon" and r["geom"].area >= 8 and rank(r) > rank(b)]
-    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone") else "dark" if st == "steel" else "metal")]
+    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone", "painted", "stucco") else "dark" if st == "steel" else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
         for idx, xy, e, L in runs(ring):
             total = float(L[idx].sum())
@@ -390,7 +391,7 @@ def building(ctx, b, near, far, col, places):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
                     T.box(o + ax * c, ax, ay, 0.48, 0.22, ground - 0.4, ground + 4.15)
                 T.box(o, ax, ay, LL, 0.34 + lap, ground + 4.15 - lap, ground + 4.75 + lap, bottom=True)
-            for f0, f1 in crown if st in ("limestone", "sandstone", "brick", "victorian") and h < 60 and not pitched and np.ptp(tops) < .05 else ():
+            for f0, f1 in crown if st in ("limestone", "sandstone", "brick", "victorian", "painted", "stucco") and h < 60 and not pitched and np.ptp(tops) < .05 else ():
                 z1, o, LL = ground + mine, xy[k] + ax * f0, f1 - f0
                 if LL <= 2:
                     continue
@@ -616,6 +617,8 @@ def streets(ctx, area, core, near, place, rng, surf):
             for o in (-0.7475, 0.7475):
                 strip(near["rail"], surf, offset(xy, o), 0.036, 0.012)
                 strip(near["rail_gap"], surf, offset(xy, o - math.copysign(.075, o)), 0.03, 0.013)
+            if not here.OVERHEAD_WIRE:  # cable cars are pulled from below the street
+                continue
             z = g(xy[:, 0], xy[:, 1]) + 5.6
             for k in range(len(xy) - 1):
                 a, c = (*xy[k], z[k]), (*xy[k + 1], z[k + 1])
@@ -709,6 +712,19 @@ def build(key):
                     q = [(*xy[k], level - .3), (*xy[k + 1], level - .3), (*xy[k + 1], top[k + 1]), (*xy[k], top[k])]
                     for sgn in (1, -1):
                         near["curb"].quad(*(q if sgn > 0 else q[::-1]), (sgn * e[1] / L, -sgn * e[0] / L, 0), ((0, 0), (L, 0), (L, .4), (0, .4)))
+        elif here.SEAWALL:
+            for ls in shapely.get_parts(shapely.intersection(shapely.boundary(ctx.water[i]), area)):
+                xy = shapely.get_coordinates(shapely.segmentize(ls, 12))
+                top = g(xy[:, 0], xy[:, 1]) + CURB if len(xy) > 1 else []
+                for k in range(len(xy) - 1):
+                    e = xy[k + 1] - xy[k]
+                    L = float(np.hypot(*e))
+                    if L < .02:
+                        continue
+                    q = [(*xy[k + 1], -1.2), (*xy[k], -1.2), (*xy[k], top[k]), (*xy[k + 1], top[k + 1])]
+                    for buf in (near["curb"], far["deck"], col_g):
+                        for sgn in (1, -1):
+                            buf.quad(*(q if sgn > 0 else q[::-1]), (-sgn * e[1] / L, sgn * e[0] / L, 0), ((L, 0), (0, 0), (0, 3), (L, 3)))
     roofs(ctx, x0, y0, OUT / f"{tx}_{ty}.roofs")
     full = u("road")
     lines = [shapely.LineString(r.coords) for p in flat_polys(full) for r in [shapely.geometry.polygon.orient(p).exterior, *shapely.geometry.polygon.orient(p).interiors]]
@@ -797,6 +813,7 @@ def keys(area):
 def main():
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
+    (DATA / "tiles").mkdir(parents=True, exist_ok=True)
     arg = sys.argv[1] if len(sys.argv) > 1 else "slice"
     todo = [tuple(map(int, a.split("_"))) for a in arg.split(",")] if "_" in arg else keys(region(arg))
     if len(todo) == 1:

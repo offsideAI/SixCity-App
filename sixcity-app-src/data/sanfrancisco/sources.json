@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "id": "osm",
+      "file": "norcal-261225.osm.pbf",
+      "url": "https://download.geofabrik.de/north-america/us/california/norcal/norcal-261225.osm.pbf",
+      "licence": "ODbL-1.0"
+    },
+    {
+      "id": "buildings",
+      "file": "sf-building-footprints.geojson",
+      "url": "https://data.sf.gov/resource/ynuv-fyni.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    },
+    {
+      "id": "contours",
+      "file": "sf-elevation-contours.geojson",
+      "url": "https://data.sf.gov/resource/6d73-6c4f.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    },
+    {
+      "id": "curbs",
+      "file": "sf-curbs-and-islands.geojson",
+      "url": "https://data.sf.gov/resource/emxt-b6yg.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    },
+    {
+      "id": "trees",
+      "file": "sf-street-trees.geojson",
+      "url": "https://data.sf.gov/resource/tkzw-k3nq.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    },
+    {
+      "id": "shoreline",
+      "file": "sf-shoreline.geojson",
+      "url": "https://data.sf.gov/resource/txuc-3kzm.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    },
+    {
+      "id": "bikes",
+      "file": "sf-bicycle-parking.geojson",
+      "url": "https://data.sf.gov/resource/hn4j-6fx5.geojson?$limit=500000",
+      "licence": "PDDL-1.0"
+    }
+  ]
+}

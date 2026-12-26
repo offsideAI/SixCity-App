@@ -2,13 +2,13 @@
 
 Usage: python -m pipeline.sixcity.validate    Exits 1 if anything fails.
 """
-import json, pathlib, struct, sys, time
+import json, struct, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
+from .config import BUILD, CITY, DATA, HOME, ROOT
 
-ROOT = pathlib.Path(__file__).parents[2]
-TILES, META = ROOT / "data/build/tiles", ROOT / "data/tiles"
+TILES, META = BUILD / "tiles", DATA / "tiles"
 MATERIALS = ROOT / "unity/Assets/SixCity/Art/Materials"
 SIZE = 250.0
 # PRD: 3 million triangles over 5 x 5 tiles, 1 million over 3 x 3. Props and distant tiles need part of that.
@@ -128,7 +128,7 @@ def main():
         o = ((x - lo[0]) * px, (hi[1] - y - 1) * px)
         flagged = any(n in b.split(":")[0].split("|") for b in bad)
         dr.rectangle((*o, o[0] + px - 1, o[1] + px - 1), outline=(230, 60, 40) if flagged else (90, 90, 90))
-    out = ROOT / "qa/reports/tiles.jpg"
+    out = ROOT / f"qa/reports/tiles{'' if HOME else '-' + CITY}.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
     im.save(out, quality=85)
     print("\n".join(bad[:25]))

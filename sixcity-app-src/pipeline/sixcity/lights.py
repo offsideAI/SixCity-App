@@ -6,7 +6,7 @@ then int32 counts of lamps, signals and beacons, then float32 x, y, z for each. 
 import glob, json, math, pickle, struct
 import numpy as np
 from .city import Ground, elevation
-from .config import BUILD, DATA, ROOT, TILE, region
+from .config import BUILD, DATA, GENERATED, TILE, region
 
 STEP = 16
 LAMP = (2.28, 7.8)     # how far a lamp's head reaches over the road, and how high
@@ -46,7 +46,7 @@ def main():
             if k not in tall or top > tall[k][1]:
                 tall[k] = (c.x, top, c.y)
     sets = [heads(kinds["lamp"], *LAMP), heads(kinds["signal"], *SIGNAL), np.array(list(tall.values())).reshape(-1, 3)]
-    out = ROOT / "unity/Assets/Generated/Map/lights.bytes"
+    out = GENERATED / "Map/lights.bytes"
     with open(out, "wb") as f:
         f.write(b"SIXL" + struct.pack("<ifffii", 1, x0, y0, STEP, w, h) + land.tobytes() + struct.pack("<iii", *map(len, sets)))
         for s in sets:
