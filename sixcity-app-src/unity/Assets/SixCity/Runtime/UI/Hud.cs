@@ -222,6 +222,7 @@ namespace SixCity.UI
             foreach (var part in new[] { "maps", "art", "tools" })
             {
                 var box = Add<VisualElement>(columns, "column");
+                if (part == "maps") box.AddToClassList("column-wide");
                 Text(box, "page-name", Words.Get("credits." + part), bold);
                 Text(box, "card-kind", Words.Get($"credits.{part}.text"));
             }

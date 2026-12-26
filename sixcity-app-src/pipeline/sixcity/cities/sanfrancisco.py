@@ -21,11 +21,13 @@ LANDMARK_PARTS = {}
 SEAWALL = True
 HILLS = True  # parked cars lean with the street
 CELL = 12.5  # steep streets need a finer ground than flat ones
+BAYS = True  # bay windows and garage doors on the houses
 FOG = True  # a bank of sea fog hides everything beyond the edge
 TURN = math.radians(9)  # the streets north of Market Street
 PICTURE = (4096, 2816)
 
 FOOT = 0.3048
+WATER = .25  # metres; the height of the bay in the game
 DATUM = 2.6  # the city measures from a level this far above the bay
 NOMINAL = {"motorway": 7.5, "trunk": 7.5, "primary": 7.5, "secondary": 7, "tertiary": 6, "residential": 5, "unclassified": 5, "living_street": 3.5, "service": 2.6}
 REACH = 17
@@ -310,6 +312,56 @@ def guide(leg):
 # The headlands across the strait, where the city's survey ends: x, y, height, width. Rough shapes, meant to be seen through fog.
 FAR_HILLS = [(-5950, 3050, 175, 520), (-6350, 3900, 285, 900), (-7500, 2900, 290, 850), (-5500, 4300, 150, 700), (-8900, 3000, 230, 900), (-4300, 5200, 160, 900)]
 SOUTH_TOWER = 606  # metres north of the wharf
+
+
+def tree(ctx, x, y, s):
+    """Palms along the Embarcadero, wind-bent cypresses in the Presidio, street trees elsewhere."""
+    if not hasattr(ctx, "palms"):
+        ctx.palms = shapely.union_all([r["geom"] for r in ctx.city["roads"] if r["car"] and "Embarcadero" in (r["name"] or "")]).buffer(17)
+        shapely.prepare(ctx.palms)
+    if shapely.contains_xy(ctx.palms, x, y):
+        return "tree5"
+    return "tree6" if x < -3000 and s % 10 < 7 else f"tree{s % 5}"
+
+
+HARBOUR = box(-330, 20, 60, 330)  # where the fishing boats lie
+DOCKS = box(230, 150, 420, 420)  # the floats that sea lions took over
+BEDS = box(-345, -712, -205, -650)  # the flower beds of Lombard Street
+
+
+def extras(ctx, area, place):
+    """What only this city has: fishing boats at the wharf, sea lions on their floats and flowers in the crooked street."""
+    def put(kind, x, y, z, yaw, scale=1.0):
+        place.setdefault(kind, []).append([round(float(x), 2), round(float(z), 2), round(float(y), 2), round(math.degrees(yaw) % 360, 1), round(scale, 2)])
+    def inside(x, y):
+        x0, y0, x1, y1 = area.bounds
+        return x0 <= x < x1 and y0 <= y < y1
+    if area.intersects(HARBOUR):
+        sea = shapely.union_all(ctx.near("water", HARBOUR.buffer(40)), grid_size=.01)
+        for ls in shapely.get_parts(shapely.boundary(sea.buffer(-6.2))):
+            for d in np.arange(3, ls.length - 3, 6.4):
+                p, q = shapely.get_coordinates(shapely.line_interpolate_point(ls, [d, d + .5]))
+                s = int(hashlib.sha1(f"{p[0]:.0f},{p[1]:.0f}".encode()).hexdigest()[:6], 16)
+                if inside(*p) and HARBOUR.contains(Point(p)) and s % 10 < 6 and sea.boundary.distance(Point(p)) > 5.9:
+                    along = (q - p) / np.hypot(*(q - p))
+                    put(f"boat{s % 2}", *p, WATER, math.atan2(-along[1], along[0]) + (math.pi if s % 3 == 0 else 0), .85 + s % 7 * .05)  # bow to the quay
+    if area.intersects(DOCKS):
+        sea = shapely.union_all(ctx.near("water", DOCKS.buffer(40)), grid_size=.01).buffer(-7)
+        c = np.array(DOCKS.centroid.coords[0])
+        for i in range(4):
+            for j in range(5):
+                p = c + np.array([i * 7.5 - 11, j * 5.2 - 10])
+                if inside(*p) and sea.contains(Point(p)):
+                    put(f"sealions{(i * 2 + j) % 2}", *p, WATER, (i + j) % 2 * math.pi + .1)
+    if area.intersects(BEDS):
+        for bed in ctx.near("green", BEDS):
+            if not bed.within(BEDS.buffer(3)):
+                continue
+            core, b = bed.buffer(-.75), bed.bounds
+            for x in np.arange(b[0], b[2], 1.7):
+                for y in np.arange(b[1], b[3], 1.7):
+                    if inside(x, y) and core.contains(Point(x, y)):
+                        put("hydrangea", x, y, ctx.g(x, y) + .1, (x * 7 + y * 3) % 6.28, .8 + (x * 13 + y * 5) % 1 * .5)
 
 
 def spots(osm, ground):

@@ -44,5 +44,11 @@
  {"name": "sf_painted", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-105.9, 43.3, -766.8], "look": [-600, 60.2, -850], "fov": 58},
  {"name": "sf_market", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [650.4, 26.2, -2246.8], "look": [700, 19.5, -2580], "fov": 58},
  {"name": "adventure", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-5130, 120, 90], "look": [-5663.0, -13.9, 686.6], "fov": 52, "w": 1290, "h": 1290},
- {"name": "sf_skyline", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [330, 95, -120], "look": [1250, 95, -1600], "fov": 40, "w": 1290, "h": 1290}
+ {"name": "sf_skyline", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [330, 95, -120], "look": [1250, 95, -1600], "fov": 40, "w": 1290, "h": 1290},
+ {"name": "sf_boats", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-190, 11, 95], "look": [-150, 1, 160], "fov": 60},
+ {"name": "sf_lions", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [303, 5, 262], "look": [318, 1, 286], "fov": 55},
+ {"name": "sf_palms", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [1872, 5.2, -1481], "look": [1930, 8, -1522], "fov": 60},
+ {"name": "sf_presidio", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-3500, 40, -420], "look": [-3800, 16, -520], "fov": 60},
+ {"name": "sf_row", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-2719.3, 6.3, -783.4], "look": [-2710.1, 8.4, -838.7], "fov": 62},
+ {"name": "sf_cypress", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-4882.1, 19.7, -31.2], "look": [-4930.1, 21.7, -51.2], "fov": 60}
 ]}

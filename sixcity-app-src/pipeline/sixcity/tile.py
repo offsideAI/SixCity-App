@@ -13,6 +13,7 @@ from .meshio import Buf, write_tile
 
 CURB = 0.15
 CELL = getattr(here, "CELL", 25)  # the ground is drawn in squares of this many metres
+BAYS = getattr(here, "BAYS", False)
 OUT = BUILD / "tiles"
 FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8, painted=3.3, stucco=3.1)
 CARS = 5
@@ -334,6 +335,9 @@ def building(ctx, b, near, far, col, places):
     z1 = ground + h
     tint = b["seed"] >> 8 & 255
     house = st in ("victorian", "painted") and h < 14 and poly.area < 420 and b["base"] == 0
+    # In San Francisco a small apartment house has a shop only where the map has one.
+    flats = BAYS and st in ("painted", "stucco", "victorian") and h < 17 and b["base"] < .5 and poly.area < 700 and b["id"] not in ctx.signs
+    plain = house or flats
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
     around = [ctx.city["buildings"][i] for i in ctx.bt.query(poly.buffer(SAME), predicate="intersects")]
@@ -357,7 +361,7 @@ def building(ctx, b, near, far, col, places):
             if b["base"] < 0.5 and blocked == 0 and total > 3:
                 far_pt = Point(mid[0] + nx * 16, mid[1] + ny * 16)
                 front = 1 if len(ctx.t["road"].query(LineString([mid, far_pt.coords[0]]), predicate="intersects")) else 0
-            flags = (b["seed"] & 255, tint, 255 if front and not house else 0, int(255 * min(blocked / mine, 1)) if blocked > 3 else 0)
+            flags = (b["seed"] & 255, tint, 255 if front and not plain else 0, int(255 * min(blocked / mine, 1)) if blocked > 3 else 0)
             s, left = 0.0, {}
             for k, (ta, tc) in zip(idx, tops):
                 a, c = xy[k], xy[k] + e[k]
@@ -383,7 +387,7 @@ def building(ctx, b, near, far, col, places):
             crown = [(p[0], p[1]) for p in left[k] if p[3] is None]
             lap = .012 * (2 if k == len(xy) - 1 and k % 2 == 0 else k % 2)  # trims meet at corners; a hair of difference keeps their faces apart
             # Street-level depth: piers, a sign band and a base course.
-            for f0, f1 in street if front and not house and h > 5 else ():
+            for f0, f1 in street if front and not plain and h > 5 else ():
                 o, LL = xy[k] + ax * f0, f1 - f0
                 if LL <= 4:
                     continue
@@ -399,6 +403,8 @@ def building(ctx, b, near, far, col, places):
                     continue
                 T.box(o - ax * 0.25, ax, ay, LL + 0.5, 0.45 + lap, z1 - 0.7 - lap, z1 + 0.12 + lap, bottom=True)
                 T.box(o - ax * 0.1, ax, ay, LL + 0.2, 0.2 + lap, z1 - 1.25 - lap, z1 - 0.7, bottom=True)
+            if flats and front and h > 5:
+                townhouse(b, g, ground, W, near, [(xy[k] + ax * f0, f1 - f0) for f0, f1 in street], ax, ay, flags, fh, z1 - (1.3 if pitched else .7))
             o, LL = xy[k], float(L[k])
             if len(crown) != 1 or crown[0][1] - crown[0][0] < LL - .1:
                 continue
@@ -427,6 +433,43 @@ def building(ctx, b, near, far, col, places):
     roof(b, poly, ground, z1, near, far, col, pitched, st, b["id"] in ctx.pads, lids)
     if b["id"] in ctx.pads:
         pad(near, ctx.pads[b["id"]])
+
+
+def townhouse(b, g, ground, wall, near, fronts, ax, ay, flags, fh, top):
+    """For each narrow lot of a street front: a bay window with slanted sides over a garage door, and a front door beside it."""
+    out, slant, wide = .85, .6, {"painted": 2.3, "stucco": 2.8, "victorian": 2.6}[b["style"]]
+    trim = near["trim_stone"]
+    for o, L in fronts:
+        lots = max(int(round(L / 7.6)), 1)
+        if L < 4.6:
+            continue
+        for i in range(lots):
+            r = seed(b["id"], i)
+            mid = L * (i + .5) / lots + (.5 if r & 1 else -.5) * min(L / lots - 4.6, 1)
+            street = float(g(*(o + ax * mid + ay * .5)))
+            half = wide / 2 + slant
+            first = max(math.ceil((street + 2.6 - ground) / fh), 1)
+            z0, z1 = ground + first * fh - .25, top
+            if z1 - z0 > fh * .8 and r % 9:
+                a, c = o + ax * (mid - half), o + ax * (mid + half)
+                p, q = o + ax * (mid - wide / 2) + ay * out, o + ax * (mid + wide / 2) + ay * out
+                side = math.hypot(slant, out)
+                for u, v, s in ((a, p, side), (p, q, wide), (q, c, side)):
+                    e = (v - u) / s
+                    n = np.array([e[1], -e[0]])
+                    n = n if n @ ay > 0 else -n
+                    wall.quad((*u, z0), (*v, z0), (*v, z1), (*u, z1), (*n, 0), ((0, z0 - ground), (s, z0 - ground), (s, z1 - ground), (0, z1 - ground)), (s, b["h"]), flags)
+                trim.quad((*a, z1), (*p, z1), (*q, z1), (*c, z1), (0, 0, 1))
+                trim.quad((*c, z0), (*q, z0), (*p, z0), (*a, z0), (0, 0, -1))
+                trim.box(p - ax * .08, ax, ay, wide + .16, .07, z0 - .02, z0 + .2, bottom=True)
+                trim.box(p - ax * .1, ax, ay, wide + .2, .12, z1 - .24, z1 + .02, bottom=True)
+            # Doors stand on the sidewalk, which may be metres above the lowest corner of the house.
+            left = r >> 3 & 1
+            g0, d0 = (mid - 1.9, mid + 1.0) if left else (mid - .5, mid - 1.9)
+            if r % 5:
+                trim.box(o + ax * g0, ax, ay, 2.4, .07, street - .5, street + 2.2)
+            near["trim_dark"].box(o + ax * d0, ax, ay, .95, .06, street - .5, street + 2.25)
+            trim.box(o + ax * (d0 - .15), ax, ay, 1.25, .3, street + 2.3, street + 2.45, bottom=True)
 
 
 def sign(buf, q, n, z, cell, w=2.9, h=0.52, d=0.1, out=0.36):
@@ -806,7 +849,10 @@ def build(key):
             if b or any((x - a) ** 2 + (y - c) ** 2 < 9 for a, c in last[-60:]):
                 continue
             last.append((x, y))
-            put(place, g, f"tree{seed(round(float(x)), round(float(y))) % 5}", float(x), float(y), rng.uniform(0, 6.28), float(h))
+            s = seed(round(float(x)), round(float(y)))
+            put(place, g, here.tree(ctx, float(x), float(y), s) if hasattr(here, "tree") else f"tree{s % 5}", float(x), float(y), rng.uniform(0, 6.28), float(h))
+    if hasattr(here, "extras"):
+        here.extras(ctx, area, place)
     bk = ctx.city["bikes"]
     for x, y in bk[(bk[:, 0] >= x0) & (bk[:, 0] < x0 + TILE) & (bk[:, 1] >= y0) & (bk[:, 1] < y0 + TILE)]:
         put(place, g, "bikering", float(x), float(y), 0)

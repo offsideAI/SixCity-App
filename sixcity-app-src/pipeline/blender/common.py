@@ -105,7 +105,7 @@ class Model:
         bm.free()
         return self.add((v, f), mat, bool(bevel))
 
-    def build(self, location=(0, 0, 0), uv=1.0):
+    def build(self, location=(0, 0, 0), uv=1.0, recalc=True):
         ob = mesh_object(self.name, self.v, self.f, self.mats, self.m)
         me = ob.data
         me.polygons.foreach_set("use_smooth", self.s)
@@ -119,7 +119,8 @@ class Model:
         import bmesh
         bm = bmesh.new()
         bm.from_mesh(me)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if recalc:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
         bm.free()
         ob.location = location

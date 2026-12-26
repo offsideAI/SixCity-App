@@ -187,6 +187,85 @@ def cable_car():
     return m
 
 
+def boat(kind):
+    """A small fishing boat, 9 m long, bow to +y. The water line is at zero."""
+    m = Model("boat")
+    n = 14
+    def ring(y, half, keel, rail):
+        return [(-half, y, rail), (-half * .96, y, rail * .45), (-half * .72, y, -.25), (0, y, keel), (half * .72, y, -.25), (half * .96, y, rail * .45), (half, y, rail)]
+    def shell(lo, hi, mat):
+        v, f = [], []
+        for i in range(n + 1):
+            t = i / n
+            half = 1.45 * (1 - max(t - .45, 0) ** 2.2 * 3.6) * (.86 + .14 * min(t * 5, 1))
+            r = ring(-4.5 + 9 * t, max(half, .05), -.6 * (1 - t ** 4), .85 + .75 * t * t)
+            v += r[lo:hi]
+        k = hi - lo
+        for i in range(n):
+            f += [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for j in range(k - 1)]
+        m.add((v, f), mat, True)
+        return v, k
+    shell(0, 2, "boat_blue" if kind else "cable_red")
+    shell(5, 7, "boat_blue" if kind else "cable_red")
+    shell(1, 6, "tram_white")
+    deck = [(-1.45 * (1 - max(i / n - .45, 0) ** 2.2 * 3.6) * (.86 + .14 * min(i / n * 5, 1)) * .97, -4.5 + 9 * i / n, .62 + .7 * (i / n) ** 2) for i in range(n + 1)]
+    deck = [(min(x, -.05), y, z) for x, y, z in deck]
+    v = deck + [(-x, y, z) for x, y, z in deck]
+    m.add((v, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]), "dock_wood")
+    m.add(([(-1.25, -4.49, -.2), (1.25, -4.49, -.2), (1.25, -4.49, .85), (-1.25, -4.49, .85)], [(0, 1, 2, 3)]), "tram_white")
+    y = .9 if kind else -1.2
+    m.box((0, y, 1.75), (1.7, 2.1, 2.0), "tram_white", .06)
+    m.box((0, y, 2.15), (1.74, 1.8, .62), "prop_glass")
+    m.box((0, y, 2.82), (2.0, 2.5, .1), "boat_blue" if kind else "cable_cream", .03)
+    m.add(tube([(0, y - 1.3, .7), (0, y - 1.3, 5.6)], [.07, .035], 8), "dock_wood", True)
+    for x in (-1, 1):
+        m.add(tube([(x * .1, y - 1.3, 1.6), (x * 1.9, y - 1.6, 5.2)], .03, 6), "prop_steel", True)
+        m.add(tube([(x * 1.35, -4.3, .9), (x * 1.35, -4.3, 1.45), (x * 1.38, -1.5, 1.5), (x * 1.3, .5, 1.65)], .02, 6), "prop_steel", True)
+    m.add(tube([(0, y - 1.3, 5.5), (0, 4.3, 1.65)], .012, 4), "prop_dark")
+    m.add(tube([(0, y - 1.3, 5.5), (0, -4.4, .95)], .012, 4), "prop_dark")
+    for i in range(3):
+        m.box((-.7 + i * .7, -3.4 + (1.2 if kind else 0) * 0, .85), (.6, .6, .4), "prop_yellow" if i == 1 else "prop_grey", .04)
+    return m
+
+
+def sealions(kind):
+    """A wooden float with sea lions asleep on it, one of them with its head up."""
+    m = Model("sealions")
+    m.box((0, 0, .22), (6.6, 4.2, .3), "dock_wood", .02)
+    for x in (-2.6, 0, 2.6):
+        m.box((x, 0, -.05), (.8, 4.0, .35), "prop_dark", .03)
+    spots = [(-2.1, .6, .3), (-.9, -.7, 2.6), (.6, .7, .1), (1.9, -.5, 3.3), (2.2, 1.1, 1.2)][kind:]
+    for i, (x, y, a) in enumerate(spots):
+        up = i == 1 + kind
+        c, s = math.cos(a), math.sin(a)
+        put = lambda u, w, z: (x + c * u - s * w, y + s * u + c * w, z)
+        mat = "sealion_dark" if i % 2 else "sealion"
+        head = [(.95, 0, 1.15), (1.2, 0, 1.3)] if up else [(1.1, 0, .55), (1.38, 0, .5)]
+        line = [(-1.15, 0, .43), (-.75, 0, .52), (-.1, 0, .66), (.5, 0, .72 if up else .62), (.85, 0, .95 if up else .58), *head]
+        m.add(tube([put(*p) for p in line], [.05, .17, .31, .33, .21, .15, .06], 12), mat, True)
+        for w in (-1, 1):
+            m.add(tube([put(.45, w * .25, .55), put(.4, w * .6, .42), put(.15, w * .85, .39)], [.1, .09, .03], 6), mat, True)
+            m.add(tube([put(-1.05, w * .05, .42), put(-1.35, w * .22, .4)], [.07, .03], 6), mat, True)
+    return m
+
+
+def hydrangea():
+    """A round bush covered in flower heads."""
+    import random
+    r = random.Random(9)
+    m = Model("hydrangea")
+    for i in range(46):
+        a, d = i * 2.39996, .74 * (i / 46) ** .5
+        m.box((math.cos(a) * d, math.sin(a) * d, .58 - d * d * .7), (.24, .24, .2), "prop_leaf", .05, (r.random(), r.random(), r.random()))
+    m.add(lathe([(.45, 0), (.72, .25), (.55, .5), (0, .68)], 12), "prop_leaf", True)
+    for i in range(44):
+        a, d = i * 2.39996, .74 * ((i + .5) / 44) ** .5
+        z = .82 - d * d * .85
+        v, f = lathe([(0, z + .06), (.05, z + .045), (.078, z - .01), (.04, z - .06)], 8, (math.cos(a) * d, math.sin(a) * d))
+        m.add((v, f), ("flower_pink", "flower_white", "flower_pink", "flower_blue", "flower_pink")[i % 5], True)
+    return m
+
+
 def walker():
     """Separate limbs with pivots at their joints; the game swings them. Everything faces +Y."""
     import bpy
@@ -216,7 +295,7 @@ def walker():
 
 
 JOBS = {"lamp": lamp, "signal": signal, "bench": bench, "bin": bin_, "planter": planter, "hydrant": hydrant, "bikering": bikering,
-        "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False), "tram_cable": cable_car}
+        "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False), "tram_cable": cable_car, "boat0": lambda: boat(0), "boat1": lambda: boat(1), "sealions0": lambda: sealions(0), "sealions1": lambda: sealions(1), "hydrangea": hydrangea}
 for name, fn in JOBS.items():
     if ONLY and name not in ONLY:
         continue

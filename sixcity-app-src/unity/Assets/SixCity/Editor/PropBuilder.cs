@@ -13,7 +13,7 @@ namespace SixCity.Editor
         const string Src = "Assets/SixCity/Art/Props", Out = "Assets/Generated/Props";
         public const string Library = "Assets/Generated/Props/Library.asset";
 
-        static readonly Dictionary<string, float> Trees = new() { ["tree0"] = 12, ["tree1"] = 11, ["tree2"] = 12, ["tree3"] = 14, ["tree4"] = 13 };
+        static readonly Dictionary<string, float> Trees = new() { ["tree0"] = 12, ["tree1"] = 11, ["tree2"] = 12, ["tree3"] = 14, ["tree4"] = 13, ["tree5"] = 12, ["tree6"] = 14 };
 
         static void PropMaterials()
         {
@@ -40,6 +40,8 @@ namespace SixCity.Editor
             Lit("prop_lamp", new Color(.3f, .32f, .34f), .85f, .5f).SetFloat("_Coat", 1);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
             Lit("cable_red", new Color(.33f, .035f, .03f), .7f); Lit("cable_cream", new Color(.72f, .6f, .38f), .6f);
+            Lit("boat_blue", new Color(.03f, .1f, .22f), .6f); Lit("sealion", new Color(.2f, .12f, .065f), .55f); Lit("sealion_dark", new Color(.07f, .05f, .035f), .65f);
+            Lit("flower_pink", new Color(.5f, .25f, .33f), .1f); Lit("flower_blue", new Color(.3f, .32f, .47f), .2f); Lit("flower_white", new Color(.6f, .59f, .52f), .1f); Lit("palm_leaf", new Color(.1f, .16f, .045f), .35f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
             Lit("skin", new Color(.5f, .32f, .23f), .35f);
             Lit("hair", new Color(.06f, .04f, .03f), .3f);
@@ -47,6 +49,7 @@ namespace SixCity.Editor
             Lit("cloth_b", new Color(.07f, .08f, .11f), .15f);
             Lit("shoe", new Color(.6f, .6f, .58f), .3f);
             Materials.Trim("prop_wood", "bark", .8f, new Color(1.1f, .8f, .5f), .3f);
+            Materials.Trim("dock_wood", "bark", .8f, new Color(.95f, .9f, .82f), .2f);
             Materials.Trim("prop_concrete", "stone", 1.5f, new Color(.8f, .79f, .76f), .3f);
             Materials.Trim("bark", "bark", 1f, new Color(.8f, .77f, .72f), .2f);
             var l = Materials.Make("leaves", "SixCity/Foliage");
@@ -90,7 +93,7 @@ namespace SixCity.Editor
                 var root = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
                 root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 var tree = Trees.ContainsKey(name);
-                var reach = tree ? new[] { 45f, 130f, 650f } : name.StartsWith("car") ? new[] { 20f, 75f, 420f } : name.StartsWith("tram") ? new[] { 35f, 110f, 420f } : new[] { 25f, 70f, 230f };
+                var reach = tree ? new[] { 45f, 130f, 650f } : name.StartsWith("car") ? new[] { 20f, 75f, 420f } : name.StartsWith("tram") || name.StartsWith("boat") ? new[] { 35f, 110f, 420f } : new[] { 25f, 70f, 230f };
                 var lods = new List<PropLibrary.Lod>();
                 foreach (var f in root.GetComponentsInChildren<MeshFilter>(true).OrderBy(f => f.name))
                 {

@@ -1,25 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.2530162">
-  <test-suite type="TestSuite" id="1033" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.253016" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.7294546">
+  <test-suite type="TestSuite" id="1033" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.729455" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1059" name="SixCity.Tests.PlayMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-play2/unity/Library/ScriptAssemblies/SixCity.Tests.PlayMode.dll" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.248615" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1059" name="SixCity.Tests.PlayMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-play2/unity/Library/ScriptAssemblies/SixCity.Tests.PlayMode.dll" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.725085" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="80172" />
+        <property name="_PID" value="96724" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestSuite" id="1060" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.247887" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1060" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.724395" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1061" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.247404" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1061" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.723933" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestSuite" id="1062" name="PlayMode" fullname="SixCity.Tests.PlayMode" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.246994" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestSuite" id="1062" name="PlayMode" fullname="SixCity.Tests.PlayMode" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-26 08:24:07Z" end-time="2026-12-26 08:26:30Z" duration="142.723489" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-suite type="TestFixture" id="1034" name="GameTests" fullname="SixCity.Tests.PlayMode.GameTests" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:51Z" duration="4.245758" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="TestFixture" id="1034" name="GameTests" fullname="SixCity.Tests.PlayMode.GameTests" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-26 08:24:08Z" end-time="2026-12-26 08:26:30Z" duration="142.722192" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
               <properties />
-              <test-case id="1045" name="Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" fullname="SixCity.Tests.PlayMode.GameTests.Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" methodname="Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="613849326" result="Passed" start-time="2026-12-26 08:00:47Z" end-time="2026-12-26 08:00:48Z" duration="1.687751" asserts="0">
+              <test-case id="1042" name="Flight_FromTheLake_ToEglinton" fullname="SixCity.Tests.PlayMode.GameTests.Flight_FromTheLake_ToEglinton" methodname="Flight_FromTheLake_ToEglinton" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="771389194" result="Passed" start-time="2026-12-26 08:24:08Z" end-time="2026-12-26 08:25:28Z" duration="80.677737" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="170000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[FLIGHT_REPORT top=600m tilesPeak=38 seconds=315 falls=0
+]]></output>
+              </test-case>
+              <test-case id="1037" name="Flight_LandsEvenHalfOnALedge" fullname="SixCity.Tests.PlayMode.GameTests.Flight_LandsEvenHalfOnALedge" methodname="Flight_LandsEvenHalfOnALedge" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="736194621" result="Passed" start-time="2026-12-26 08:25:28Z" end-time="2026-12-26 08:25:44Z" duration="15.784333" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="100000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1038" name="Game_FillsAPage_PlaysTheTower_LandsAndSaves" fullname="SixCity.Tests.PlayMode.GameTests.Game_FillsAPage_PlaysTheTower_LandsAndSaves" methodname="Game_FillsAPage_PlaysTheTower_LandsAndSaves" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="254761142" result="Passed" start-time="2026-12-26 08:25:44Z" end-time="2026-12-26 08:26:20Z" duration="36.018835" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="170000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[GAME_REPORT stamps=8 pad=(79.96, 245.80, 321.73)
+]]></output>
+              </test-case>
+              <test-case id="1045" name="Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" fullname="SixCity.Tests.PlayMode.GameTests.Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" methodname="Game_OnAHeadset_HasNoLensEffectsOrPhotoMode" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1583013130" result="Passed" start-time="2026-12-26 08:26:20Z" end-time="2026-12-26 08:26:20Z" duration="0.448719" asserts="0">
                 <properties>
                   <property name="_JOINTYPE" value="UnityCombinatorial" />
                   <property name="Timeout" value="120000" />
@@ -29,7 +57,31 @@
                 <output><![CDATA[LOOK_REPORT own=True parts=Tonemapping:True,Bloom:False,ColorAdjustments:True,WhiteBalance:True,Vignette:False
 ]]></output>
               </test-case>
-              <test-case id="1044" name="Touch_HornSoundsWhileHeld" fullname="SixCity.Tests.PlayMode.GameTests.Touch_HornSoundsWhileHeld" methodname="Touch_HornSoundsWhileHeld" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1693005024" result="Passed" start-time="2026-12-26 08:00:48Z" end-time="2026-12-26 08:00:51Z" duration="2.549080" asserts="0">
+              <test-case id="1046" name="Game_ScreensCanBeReadAloud" fullname="SixCity.Tests.PlayMode.GameTests.Game_ScreensCanBeReadAloud" methodname="Game_ScreensCanBeReadAloud" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1214034956" result="Passed" start-time="2026-12-26 08:26:20Z" end-time="2026-12-26 08:26:23Z" duration="2.890930" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="120000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[ALOUD_REPORT None 12: StaticText:Front Street West= | StaticText:0= | StaticText:km/h= | Button:Home= | Button:Passport= | Button:Map= | Button:Photo= | Button:Settings= | Button:Fly= | StaticText:SixCity= | StaticText:A late-summer afternoon in Toronto= | StaticText:© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto. San Francisco: DataSF.=
+ALOUD_REPORT Settings 16: StaticText:Settings= | Button:Close= | Button:Passport= | Button:Map= | Button:Photo= | Button:Change adventure= | Button:Fly / Land button: On= | Button:Reduce motion: Off= | Button:Sound: On= | Button:View= | Button:Reset= | Button:Credits= | StaticText:© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto. San Francisco: DataSF.= | StaticText:SixCity= | StaticText:A late-summer afternoon in Toronto= | StaticText:© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto. San Francisco: DataSF.=
+ALOUD_REPORT pressed
+ALOUD_REPORT Credits 11: StaticText:Credits= | Button:Close= | StaticText:Map data= | StaticText:Streets, buildings and places in both cities: © OpenStreetMap contributors, under the Open Database License. openstreetmap.org/copyright  Toronto: contains information licensed under the Open Government Licence – Toronto. Downloaded on 24 December 2026.  San Francisco: public open data from the City and County of San Francisco (DataSF). Downloaded on 26 December 2026.  Shops have made-up names. Buildings, heights and opening dates can differ from the real city.= | StaticText:Pictures and letters= | StaticText:Photographed surfaces and the sky: Poly Haven, given to the public domain (CC0).  Letters: Fraunces and Hanken Grotesk, under the SIL Open Font License.  Buildings, landmarks, cars, trees and people were made for SixCity.= | StaticText:Made with= | StaticText:Unity and Blender.  SixCity is a game by OffsideAI. It is not connected with the City of Toronto or the City and County of San Francisco.= | StaticText:SixCity= | StaticText:A late-summer afternoon in Toronto= | StaticText:© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto. San Francisco: DataSF.=
+ALOUD_REPORT Passport 40: StaticText:Passport= | Button:Close= | StaticText:0 places in 0 neighbourhoods= | StaticText:Harbourfront= | StaticText:0 of 8 stamps= | StaticText:Financial District= | StaticText:0 of 8 stamps= | StaticText:Entertainment District= | StaticText:0 of 8 stamps= | StaticText:St. Lawrence and Old Town= | StaticText:0 of 8 stamps= | StaticText:Distillery District= | StaticText:0 of 8 stamps= | StaticText:Yonge–Dundas= | StaticText:0 of 8 stamps= | StaticText:Queen’s Park and the university= | StaticText:0 of 8 stamps= | StaticText:Church–Wellesley= | StaticText:0 of 8 stamps= | StaticText:Yorkville= | StaticText:0 of 8 stamps= | StaticText:Summerhill= | StaticText:0 of 8 stamps= | StaticText:Yonge–St. Clair= | StaticText:0 of 8 stamps= | StaticText:Davisville= | StaticText:0 of 8 stamps= | StaticText:Yonge–Eglinton= | StaticText:0 of 8 stamps= | StaticText:Regent Park= | StaticText:0 of 8 stamps= | StaticText:Cabbagetown= | StaticText:0 of 8 stamps= | StaticText:Rosedale= | StaticText:0 of 8 stamps= | StaticText:Moore Park= | StaticText:0 of 8 stamps= | StaticText:SixCity= | StaticText:A late-summer afternoon in Toronto= | StaticText:© OpenStreetMap contributors. Contains information licensed under the Open Government Licence – Toronto. San Francisco: DataSF.=
+]]></output>
+              </test-case>
+              <test-case id="1047" name="Touch_DPadsDriveAndLook_AndAControllerReplacesThem" fullname="SixCity.Tests.PlayMode.GameTests.Touch_DPadsDriveAndLook_AndAControllerReplacesThem" methodname="Touch_DPadsDriveAndLook_AndAControllerReplacesThem" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="800781763" result="Passed" start-time="2026-12-26 08:26:23Z" end-time="2026-12-26 08:26:28Z" duration="4.484878" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="120000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[PAD_REPORT both D-pads, both switches and controller hand-over work
+]]></output>
+              </test-case>
+              <test-case id="1044" name="Touch_HornSoundsWhileHeld" fullname="SixCity.Tests.PlayMode.GameTests.Touch_HornSoundsWhileHeld" methodname="Touch_HornSoundsWhileHeld" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="948532509" result="Passed" start-time="2026-12-26 08:26:28Z" end-time="2026-12-26 08:26:30Z" duration="2.406744" asserts="0">
                 <properties>
                   <property name="_JOINTYPE" value="UnityCombinatorial" />
                   <property name="Timeout" value="120000" />

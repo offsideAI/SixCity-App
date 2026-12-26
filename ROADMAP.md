@@ -26,21 +26,21 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | M0 Toolchain | 🔨 | 10 of 14 | First runs on iPad, Apple TV and Vision Pro |
 | M1 Photoreal block | 🔨 | 17 of 23 | Light seam test, patios and hydro poles, device light comparison, 60 fps on iPad, approval |
 | M2 Slice data | 🔨 | 8 of 10 | The height gate was missed; 20-building photo check |
-| M3 Slice tiles | 🔨 | 7 of 11 | Roof detail, side-by-side check |
+| M3 Slice tiles | 🔨 | 8 of 11 | Roof detail, side-by-side check |
 | M4 Drive | 🔨 | 7 of 12 | Touch by hand, frame rate on iPhone and iPad |
 | M5 Game | 🔨 | 20 of 28 | Night and screen turning on the iPhone, sound, iCloud sync, TestFlight |
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 4 of 15 | Real remote, Vision Pro window, Unity Pro decision |
-| M8 Release | 🚧 | 0 of 8 | Everything |
-| M9 San Francisco | 🔨 | 16 of 20 | Wharf details, reference photos, publishing the downloads, a real iPhone and Apple TV |
-| **Total** | | **93 of 158** | |
+| M8 Release | 🔨 | 1 of 8 | Store page, privacy, contrast check, beta |
+| M9 San Francisco | 🔨 | 19 of 22 | Reference photos, uploading the new city files, a real iPhone and Apple TV |
+| **Total** | | **98 of 160** | |
 
 ## What OffsideAI needs to do now
 
 | Action | Unblocks |
 | --- | --- |
 | Run each new build on the iPhone; pair the iPad, Apple TV and Vision Pro | M0.4, then every device test |
-| Publish the San Francisco files: [dlc-content/README.md](dlc-content/README.md) | M9.4.4, then playing it on a device |
+| Add the new San Francisco files to the `city-packs` release: [dlc-content/README.md](dlc-content/README.md) | M9.4.4, then playing it on a device |
 | Put `ELEVENLABS_API_KEY=...` in `sixcity-app-src/.env` | M5.6 |
 | Decide on the building-height gate (M2.4.2) | M2 gate |
 
@@ -165,7 +165,7 @@ Data turned into streamed Unity tiles. All 524 tiles of the full map are built, 
 ### 🔨 Story M3.3: Gate
 
 - ✅ **M3.3.1** Triangle budgets, materials and tile edges checked by `make validate`
-- 🚧 **M3.3.2** Overlap check in `make validate`
+- ✅ **M3.3.2** Overlap check in `make validate` (finds a surface that is drawn twice)
 - 🚧 **M3.3.3** Side-by-side captures against the approved M1 block
 - 🔨 **M3.3.4** Size forecast under 4 GB (Mac content is 387 MB; iPhone size unknown)
 
@@ -189,7 +189,7 @@ The cart, the cameras and a city that loads around the player.
 - ✅ **M4.3.1** Keyboard controls
 - 🧪 **M4.3.2** Game controller (tested with a simulated one)
 - 🧪 **M4.3.3** Two on-screen D-pads (right drives, left turns the camera), each with a switch, and a switch to a paired controller (needs a try by hand)
-- 🚧 **M4.3.4** Horn button for touch
+- 🧪 **M4.3.4** Horn button for touch (works in tests; not tried by hand on a phone)
 
 ### 🔨 Story M4.4: Gate
 
@@ -220,7 +220,7 @@ The full loop: drive, discover, collect, then fly.
 ### 🔨 Story M5.4: Screens and save
 
 - ✅ **M5.4.1** HUD, mini-map, full map and settings
-- 🔨 **M5.4.2** Photo mode (works; pictures save to the app's folder, not the Photos app)
+- 🧪 **M5.4.2** Photo mode; pictures go to the Photos app on iPhone and iPad (not yet tried on a device)
 - ✅ **M5.4.3** Map credits and a reduce-motion setting
 - 🔀 **M5.4.4** Text table ready for translation (our own table, not Unity Localization)
 - ✅ **M5.4.5** Progress saved on the device
@@ -305,7 +305,7 @@ The same game with a remote, then in a floating window.
 
 - 🧪 **M7.2.1** Vision quality tier (never run)
 - 🚧 **M7.2.2** Pinch-and-drag controls checked on the device
-- 🚧 **M7.2.3** Turn off photo mode, bloom, vignette and motion blur on Vision Pro
+- 🧪 **M7.2.3** Turn off photo mode, bloom, vignette and motion blur on Vision Pro
 - 🚧 **M7.2.4** Gate: full playthrough in the window
 
 ### ⏸️ Story M7.3: Vision Pro immersive
@@ -318,20 +318,20 @@ The same game with a remote, then in a floating window.
 
 - 🚧 **M7.4.1** 20-minute heat run on Apple TV and Vision Pro
 
-## 🚧 Epic M8: Release
+## 🔨 Epic M8: Release
 
 Everything the App Store needs.
 
-### 🚧 Story M8.1: Store and legal
+### 🔨 Story M8.1: Store and legal
 
 - 🚧 **M8.1.1** Store text, screenshots and app icon
 - 🚧 **M8.1.2** Privacy details
-- 🚧 **M8.1.3** Full credits screen, with the map data date
+- ✅ **M8.1.3** Full credits screen, with the map data date
 - 🚧 **M8.1.4** Legal check on OpenStreetMap, the CN Tower and place names (OffsideAI)
 
-### 🚧 Story M8.2: Accessibility and beta
+### 🔨 Story M8.2: Accessibility and beta
 
-- 🚧 **M8.2.1** Accessibility review: text size, contrast and VoiceOver
+- 🔨 **M8.2.1** Accessibility review: larger text and VoiceOver are in and tested in the Editor; contrast, and both on a real iPhone, still to check
 - 🚧 **M8.2.2** One week of beta with no open crash
 
 ### 🚧 Story M8.3: Gate
@@ -355,8 +355,10 @@ A second city, downloaded from the landing screen. Plan: [docs/plan-M9.md](docs/
 
 - ✅ **M9.2.1** Golden Gate Bridge
 - ✅ **M9.2.2** Pyramid tower, Coit Tower, Ferry Building
-- 🔨 **M9.2.3** Fishing piers at the wharf: the piers are there, without boats or sea lions
+- ✅ **M9.2.3** Wharf: fishing piers, fishing boats, sea lions on their floats
 - ✅ **M9.2.4** Suburbs that fade into fog, and low cloud over the bay
+- ✅ **M9.2.6** Bay windows, garage and front doors; shop windows only where there is a shop
+- ✅ **M9.2.7** Palms on the Embarcadero, cypresses in the Presidio, flower beds on Lombard Street
 - 🔨 **M9.2.5** Day and night captures looked at; reference photos of San Francisco still missing
 
 ### ✅ Story M9.3: Game
@@ -372,5 +374,5 @@ A second city, downloaded from the landing screen. Plan: [docs/plan-M9.md](docs/
 - ✅ **M9.4.1** One card per city on the landing screen
 - ✅ **M9.4.2** Download with progress, resume, checks and delete
 - ✅ **M9.4.3** Packs for iPhone, iPad and Apple TV in dlc-content
-- ⛔ **M9.4.4** GitHub Release (upload by OffsideAI)
+- 🔨 **M9.4.4** GitHub Release: published, and the checksums match. The city has changed since, so the new files must be added to it (OffsideAI)
 - ⛔ **M9.4.5** Gate: downloaded and played on a real iPhone and Apple TV

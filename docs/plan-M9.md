@@ -65,11 +65,13 @@ Built and checked on the Mac. **Nothing here has run on a real device yet.**
 
 **Changed for San Francisco only:** the ground is drawn in 12.5 m squares instead of 25 m, because steep streets left cars floating by up to a metre; parked cars lean with the street.
 
+**Added later:** bay windows, garage and front doors on the painted houses, with shop windows only where the map has a shop; palms along the Embarcadero, cypresses in the Presidio; fishing boats and sea lions at the wharf; flower beds on Lombard Street. Barriers no longer stand across elevated highways (both cities).
+
 **What still looks fake**
 
-- Houses are plain boxes: no bay windows, garages, stairs or cornices, which is what makes these streets recognisable.
-- All trees are the Toronto maples. There are no palms on the Embarcadero, and no cypresses or eucalyptus in the Presidio.
-- The wharf has piers but no boats, sea lions or crab stands.
+- Bay windows are flat panels with one window each. There are no front stairs, brackets or cornices, and garage doors are plain slabs.
+- The cypresses are a darker, flatter version of the maples. The Presidio has no eucalyptus, and from a distance it looks bare, because far tiles have no trees.
+- The sea lions and boats do not move. The floats lie edge to edge, and there are no crab stands.
+- The Lombard Street flowers look faceted close up, and the road is asphalt, not brick.
 - The Bay Bridge ends in fog, and the hills across the strait are rough shapes.
-- The Lombard Street beds are grass with small trees, not hydrangeas, and the road is asphalt, not brick.
 - No reference photos of San Francisco were compared.

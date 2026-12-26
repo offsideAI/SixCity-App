@@ -11,7 +11,7 @@ namespace SixCity.Editor
     {
         public static void QA()
         {
-            if (Town.Home) Make("QA_KingBay", 0, 1, 2); else Make("QA_Wharf", 0, -2, 2, new(4, -7), new(3, -5), new(7, -7), new(8, -8), new(5, -9), new(-12, -3), new(-19, -2), new(-3, -13));
+            if (Town.Home) Make("QA_KingBay", 0, 1, 2); else Make("QA_Wharf", 0, -2, 2, new(4, -7), new(3, -5), new(7, -7), new(8, -8), new(5, -9), new(-12, -3), new(-19, -2), new(-3, -13), new(0, 0), new(1, 1), new(7, -6));
             Debug.Log("SCENES_OK");
         }
 

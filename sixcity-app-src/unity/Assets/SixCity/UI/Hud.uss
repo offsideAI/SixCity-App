@@ -63,7 +63,9 @@
 /* --- larger text on a phone or tablet: the same layout as a television, with buttons --- */
 .large .street { left: 262px; translate: 0 0; }
 .large .page { padding: 11px 13px; }
-.large .page-name { font-size: 17px; height: 70px; }
+.large .page-name { font-size: 17px; height: 46px; }
+.large .column { margin-right: 24px; }
+.large .column-wide { flex-grow: 2; }
 .large .stamps { margin-top: 4px; }
 .large .stamp { width: 15px; height: 15px; margin-right: 4px; flex-shrink: 0; }
 
