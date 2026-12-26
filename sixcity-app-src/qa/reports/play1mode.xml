@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.5076461">
-  <test-suite type="TestSuite" id="1019" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.507646" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.0290435">
+  <test-suite type="TestSuite" id="1030" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.029044" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1031" name="SixCity.Tests.PlayMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-play1/unity/Library/ScriptAssemblies/SixCity.Tests.PlayMode.dll" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.504323" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1053" name="SixCity.Tests.PlayMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-play1/unity/Library/ScriptAssemblies/SixCity.Tests.PlayMode.dll" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.025983" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="83571" />
+        <property name="_PID" value="43163" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestSuite" id="1032" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.503853" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1054" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.025563" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1033" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.503539" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1055" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.025263" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestSuite" id="1034" name="PlayMode" fullname="SixCity.Tests.PlayMode" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.503194" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestSuite" id="1056" name="PlayMode" fullname="SixCity.Tests.PlayMode" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.024971" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-suite type="TestFixture" id="1020" name="GameTests" fullname="SixCity.Tests.PlayMode.GameTests" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:13:05Z" duration="68.502319" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="TestFixture" id="1031" name="GameTests" fullname="SixCity.Tests.PlayMode.GameTests" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:23:50Z" duration="116.023953" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
               <properties />
-              <test-case id="1021" name="Drive_FromUnionStation_ToNathanPhillipsSquare" fullname="SixCity.Tests.PlayMode.GameTests.Drive_FromUnionStation_ToNathanPhillipsSquare" methodname="Drive_FromUnionStation_ToNathanPhillipsSquare" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1952363346" result="Passed" start-time="2026-12-26 04:11:56Z" end-time="2026-12-26 04:12:24Z" duration="27.681984" asserts="0">
+              <test-case id="1032" name="Drive_FromUnionStation_ToNathanPhillipsSquare" fullname="SixCity.Tests.PlayMode.GameTests.Drive_FromUnionStation_ToNathanPhillipsSquare" methodname="Drive_FromUnionStation_ToNathanPhillipsSquare" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="616079060" result="Passed" start-time="2026-12-26 06:21:54Z" end-time="2026-12-26 06:22:21Z" duration="27.260312" asserts="0">
                 <properties>
                   <property name="_JOINTYPE" value="UnityCombinatorial" />
                   <property name="Timeout" value="170000" />
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
-                <output><![CDATA[DRIVE_REPORT metres=798 top=40.0km/h stuck=0.3s at (62.82, 3.95, 59.18) tram (-215.07, 8.13, 296.74) waitedForTiles=0.0s falls=0 walkers=24
+                <output><![CDATA[DRIVE_REPORT metres=798 top=40.0km/h stuck=0.3s at (62.83, 3.94, 59.18) tram (-215.23, 8.13, 296.68) waitedForTiles=0.0s falls=0 walkers=24
 ]]></output>
               </test-case>
-              <test-case id="1025" name="Remote_AlonePlaysTheGame" fullname="SixCity.Tests.PlayMode.GameTests.Remote_AlonePlaysTheGame" methodname="Remote_AlonePlaysTheGame" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1178242702" result="Passed" start-time="2026-12-26 04:12:24Z" end-time="2026-12-26 04:12:32Z" duration="8.096714" asserts="0">
+              <test-case id="1040" name="Remote_AlonePlaysTheGame" fullname="SixCity.Tests.PlayMode.GameTests.Remote_AlonePlaysTheGame" methodname="Remote_AlonePlaysTheGame" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="137543697" result="Passed" start-time="2026-12-26 06:22:21Z" end-time="2026-12-26 06:22:29Z" duration="8.028164" asserts="0">
                 <properties>
                   <property name="_JOINTYPE" value="UnityCombinatorial" />
                   <property name="Timeout" value="120000" />
@@ -39,15 +39,25 @@
                 <output><![CDATA[REMOTE_REPORT finished with four directions, click, play/pause and menu
 ]]></output>
               </test-case>
-              <test-case id="1027" name="Streetcar_StopsForTheCart_AndWalkersStepAside" fullname="SixCity.Tests.PlayMode.GameTests.Streetcar_StopsForTheCart_AndWalkersStepAside" methodname="Streetcar_StopsForTheCart_AndWalkersStepAside" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="240413232" result="Passed" start-time="2026-12-26 04:12:32Z" end-time="2026-12-26 04:13:05Z" duration="32.716073" asserts="0">
+              <test-case id="1042" name="Streetcar_StopsForTheCart_AndWalkersStepAside" fullname="SixCity.Tests.PlayMode.GameTests.Streetcar_StopsForTheCart_AndWalkersStepAside" methodname="Streetcar_StopsForTheCart_AndWalkersStepAside" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="254339558" result="Passed" start-time="2026-12-26 06:22:29Z" end-time="2026-12-26 06:23:02Z" duration="32.678247" asserts="0">
                 <properties>
                   <property name="_JOINTYPE" value="UnityCombinatorial" />
                   <property name="Timeout" value="90000" />
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
-                <output><![CDATA[STREET_REPORT tramGap=8.2m people=24 nearestPerson=20.6m furthestFromPath=0.25m of 0.75 checks=9474
-DODGE_REPORT tried=6 closest=1.49m furthestFromPath=0.50m
+                <output><![CDATA[STREET_REPORT tramGap=8.2m people=24 nearestPerson=20.4m furthestFromPath=0.25m of 0.75 checks=9450
+DODGE_REPORT tried=6 closest=1.50m furthestFromPath=0.50m
+]]></output>
+              </test-case>
+              <test-case id="1033" name="Wharf_DrivesUpHydeStreet" fullname="SixCity.Tests.PlayMode.GameTests.Wharf_DrivesUpHydeStreet" methodname="Wharf_DrivesUpHydeStreet" classname="SixCity.Tests.PlayMode.GameTests" runstate="Runnable" seed="1943312978" result="Passed" start-time="2026-12-26 06:23:02Z" end-time="2026-12-26 06:23:50Z" duration="48.049372" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="170000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[DRIVE_REPORT metres=1113 top=40.0km/h stuck=7.2s at (-366.87, 70.81, -611.76) tram (-352.84, 83.42, -693.16) waitedForTiles=0.0s falls=0 walkers=24
 Saving results to: /Users/coder/Library/Application Support/OffsideAI/SixCity/TestResults.xml
 ]]></output>
               </test-case>

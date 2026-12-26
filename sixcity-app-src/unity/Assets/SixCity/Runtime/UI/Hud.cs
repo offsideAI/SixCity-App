@@ -337,7 +337,7 @@ namespace SixCity.UI
         {
             Shown(rental, p == Phase.Rental);
             Refresh();
-            var on = SaveGame.Current.data.rentedOn;
+            var on = SaveGame.Current.RentedOn;
             tag.text = Words.Get("tag", on);
             Shown(tag, p == Phase.FirstDrive && on != "");
         }

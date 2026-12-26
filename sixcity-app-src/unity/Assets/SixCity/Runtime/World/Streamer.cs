@@ -22,6 +22,7 @@ namespace SixCity.World
         public Transform target;
         public GameObject[] far;          // every far tile in the scene
         public Vector2Int[] farKeys;
+        public string prefix = "";       // of this city's addresses
 
         readonly Dictionary<Vector2Int, Slot> slots = new();
         readonly Dictionary<Vector2Int, GameObject> farMap = new();
@@ -89,7 +90,7 @@ namespace SixCity.World
                 if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != ring) continue;
                 var k = centre + new Vector2Int(x, y);
                 if (slots.ContainsKey(k) || !farMap.ContainsKey(k)) continue;
-                slots[k] = new Slot { asset = Addressables.LoadAssetAsync<GameObject>($"tile/{k.x}_{k.y}") };
+                slots[k] = new Slot { asset = Addressables.LoadAssetAsync<GameObject>($"{prefix}tile/{k.x}_{k.y}") };
             }
             // Tiles unload one ring farther out than they load, so driving along an edge does not reload them.
             gone.Clear();

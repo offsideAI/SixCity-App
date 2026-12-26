@@ -39,6 +39,7 @@ namespace SixCity.Editor
             paint.SetFloat("_Coat", 1); paint.SetFloat("_Palette", 1);
             Lit("prop_lamp", new Color(.3f, .32f, .34f), .85f, .5f).SetFloat("_Coat", 1);
             Lit("tram_red", new Color(.55f, .03f, .03f), .8f);
+            Lit("cable_red", new Color(.33f, .035f, .03f), .7f); Lit("cable_cream", new Color(.72f, .6f, .38f), .6f);
             Lit("tram_white", new Color(.78f, .78f, .76f), .75f);
             Lit("skin", new Color(.5f, .32f, .23f), .35f);
             Lit("hair", new Color(.06f, .04f, .03f), .3f);

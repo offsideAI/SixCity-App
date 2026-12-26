@@ -66,7 +66,7 @@ Shader "SixCity/Foliage"
                 half wrap = saturate(dot(inp.normalWS, sun.direction) * .6 + .4);
                 half back = pow(saturate(dot(-inp.viewDirectionWS, sun.direction)), 3) * .55 + .16 * saturate(dot(-inp.normalWS, sun.direction));
                 half3 c = a * (sun.color * sun.shadowAttenuation * wrap + inp.bakedGI * (_SixNight > .5 ? sixOpen : 1) * ao) + a * _Trans.rgb * sun.color * back * lerp(.25, 1, sun.shadowAttenuation) * ao;
-                return half4(MixFog(c, i.fog), 1);
+                return half4(SixFog(c, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

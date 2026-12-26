@@ -61,7 +61,7 @@ Shader "SixCity/Prop"
                     half3 seen = SixReflect(i.ws, inp.normalWS, R, SixGround(i.ws), .05, inp.normalizedScreenSpaceUV);
                     c.rgb = c.rgb * (1 - F * .8) * (_Coat > 1 ? .3 : 1) + seen * F * _Coat;
                 }
-                return half4(MixFog(c.rgb + _EmissionColor.rgb + _Night.rgb * _SixNight, i.fog), 1);
+                return half4(SixFog(c.rgb + _EmissionColor.rgb + _Night.rgb * _SixNight, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

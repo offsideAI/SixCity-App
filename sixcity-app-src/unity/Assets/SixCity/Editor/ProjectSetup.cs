@@ -42,6 +42,7 @@ namespace SixCity.Editor
             PlayerSettings.companyName = "OffsideAI";
             PlayerSettings.productName = "SixCity";
             PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly; // for checks against a server on this Mac; downloads use https
             foreach (var t in new[] { NamedBuildTarget.iOS, NamedBuildTarget.tvOS, NamedBuildTarget.VisionOS, NamedBuildTarget.Standalone })
                 PlayerSettings.SetApplicationIdentifier(t, "ai.offside.thesix");
             // The D-pads sit near the screen edge, so a system swipe needs a second try.

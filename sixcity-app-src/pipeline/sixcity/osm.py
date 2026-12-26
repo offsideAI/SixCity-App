@@ -3,7 +3,7 @@ import pickle, time
 import numpy as np
 import osmium, shapely
 from shapely import wkb
-from .config import BUILD, RAW, local, region
+from .config import BUILD, EXTRACT, RAW, WINDOW, local, region
 
 KEYS = ("building", "building:part", "highway", "railway", "natural", "waterway", "landuse", "leisure", "amenity",
         "shop", "tourism", "historic", "man_made", "public_transport")
@@ -11,11 +11,12 @@ KEYS = ("building", "building:part", "highway", "railway", "natural", "waterway"
 
 def main():
     t0 = time.time()
-    lon0, lat0, lon1, lat1 = -79.425, 43.622, -79.340, 43.722
+    BUILD.mkdir(parents=True, exist_ok=True)
+    lon0, lat0, lon1, lat1 = WINDOW
     area = region("boundary").buffer(300)
     shapely.prepare(area)
     fab, out = osmium.geom.WKBFactory(), {"nodes": [], "ways": [], "areas": []}
-    src = str(RAW / "ontario-261223.osm.pbf")
+    src = str(RAW / EXTRACT)
 
     cut = BUILD / "clip.osm.pbf"
     if not cut.exists():

@@ -5,14 +5,16 @@ import numpy as np
 import shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
+from .cities import current as here
 from .city import Ground, elevation, seed
 from .config import BUILD, DATA, TILE, region
 from . import signs
 from .meshio import Buf, write_tile
 
-CELL, CURB = 25, 0.15
+CURB = 0.15
+CELL = getattr(here, "CELL", 25)  # the ground is drawn in squares of this many metres
 OUT = BUILD / "tiles"
-FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8)
+FLOOR = dict(glass=3.9, slab=3.2, brick=3.7, victorian=3.3, limestone=3.8, condo=3.0, steel=3.7, white=3.9, band=3.8, granite=3.8, pier=3.7, sandstone=3.8, painted=3.3, stucco=3.1)
 CARS = 5
 C = None  # per-process context
 
@@ -23,14 +25,15 @@ class Context:
         self.city, self.area = c, region("boundary")
         self.g = Ground(*elevation(self.area))
         flat = [p for k, p in c["road_area"] if not k.startswith("Highway")]
-        self.high = [p for k, p in c["road_area"] if k.startswith("Highway") and p.centroid.y < 900 and p.centroid.y > -1500]
-        flat += [p for k, p in c["road_area"] if k.startswith("Highway") and not (p.centroid.y < 900 and p.centroid.y > -1500)]
+        self.high = [p for k, p in c["road_area"] if here.elevated(k, p)]
+        flat += [p for k, p in c["road_area"] if k.startswith("Highway") and not here.elevated(k, p)]
         self.road, self.walk = shapely.buffer(flat, 0), shapely.buffer(c["walk_area"], 0)
         self.green = shapely.buffer(c["green"], 0) if c["green"] else np.array([])
         self.water = shapely.buffer(c["water"], 0) if c["water"] else np.array([])
         # Inland ponds and fountains sit well above the lake, so each gets its own flat surface.
         self.pond = {}
-        for i, w in enumerate(self.water):
+        self.sea = c.get("sea", len(self.water))  # from here on the list is open water
+        for i, w in enumerate(self.water[:self.sea]):
             xy = shapely.get_coordinates(shapely.boundary(w))
             z = self.g(xy[:, 0], xy[:, 1])
             if np.median(z) > 2.5 and np.ptp(z) < 4.5:
@@ -42,7 +45,7 @@ class Context:
         self.rt = STRtree(self.rg)
         self.tg = np.array([r["geom"] for r in c["tracks"]], dtype=object)
         self.tt = STRtree(self.tg)
-        self.deck_all = shapely.union_all([p for p in self.high if p.area > 20000]) if self.high else Polygon()
+        self.deck_all = c["full"] if "full" in c else shapely.union_all([p for p in self.high if p.area > 20000]) if self.high else Polygon()
 
         m = pickle.load(open(BUILD / "map.pkl", "rb"))
         self.guide, self.pads = LineString(m["guide"]), m["pads"]
@@ -330,12 +333,12 @@ def building(ctx, b, near, far, col, places):
     z0 = ground + (b["base"] if b["base"] > 0.5 else -0.6)
     z1 = ground + h
     tint = b["seed"] >> 8 & 255
-    house = st == "victorian" and h < 14 and poly.area < 420 and b["base"] == 0
+    house = st in ("victorian", "painted") and h < 14 and poly.area < 420 and b["base"] == 0
     pitched = house and not b.get("rh") and len(poly.exterior.coords) < 14
     neigh = [i for i in ctx.bt.query(poly.buffer(0.8)) if ctx.city["buildings"][i]["id"] != b["id"]]
     around = [ctx.city["buildings"][i] for i in ctx.bt.query(poly.buffer(SAME), predicate="intersects")]
     rivals = [r for r in around if r is not b and r["geom"].geom_type == "Polygon" and r["geom"].area >= 8 and rank(r) > rank(b)]
-    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone") else "dark" if st == "steel" else "metal")]
+    W, F, T = near[f"facade_{st}"], far[f"facade_{st}"], near["trim_" + ("stone" if st in ("limestone", "brick", "victorian", "white", "granite", "pier", "sandstone", "painted", "stucco") else "dark" if st == "steel" else "metal")]
     for ring in [poly.exterior, *poly.interiors]:
         for idx, xy, e, L in runs(ring):
             total = float(L[idx].sum())
@@ -390,7 +393,7 @@ def building(ctx, b, near, far, col, places):
                     c = min(max(j * LL / nb - 0.24, 0), LL - 0.48)
                     T.box(o + ax * c, ax, ay, 0.48, 0.22, ground - 0.4, ground + 4.15)
                 T.box(o, ax, ay, LL, 0.34 + lap, ground + 4.15 - lap, ground + 4.75 + lap, bottom=True)
-            for f0, f1 in crown if st in ("limestone", "sandstone", "brick", "victorian") and h < 60 and not pitched and np.ptp(tops) < .05 else ():
+            for f0, f1 in crown if st in ("limestone", "sandstone", "brick", "victorian", "painted", "stucco") and h < 60 and not pitched and np.ptp(tops) < .05 else ():
                 z1, o, LL = ground + mine, xy[k] + ax * f0, f1 - f0
                 if LL <= 2:
                     continue
@@ -616,6 +619,8 @@ def streets(ctx, area, core, near, place, rng, surf):
             for o in (-0.7475, 0.7475):
                 strip(near["rail"], surf, offset(xy, o), 0.036, 0.012)
                 strip(near["rail_gap"], surf, offset(xy, o - math.copysign(.075, o)), 0.03, 0.013)
+            if not here.OVERHEAD_WIRE:  # cable cars are pulled from below the street
+                continue
             z = g(xy[:, 0], xy[:, 1]) + 5.6
             for k in range(len(xy) - 1):
                 a, c = (*xy[k], z[k]), (*xy[k + 1], z[k + 1])
@@ -631,6 +636,10 @@ def put(place, g, kind, x, y, yaw, scale=1.0, lift=None):
         return  # the first drive is always clear
     z = float(g(x, y)) + (CURB if lift is None else lift)
     place.setdefault(kind, []).append([round(x, 2), round(z, 2), round(y, 2), round((90 - math.degrees(yaw)) % 360, 1), round(scale, 2)])
+    if kind.startswith("car") and hasattr(here, "HILLS"):
+        c, s = math.cos(yaw), math.sin(yaw)
+        rise = lambda dx, dy, r: math.degrees(math.atan2(float(g(x + dx * r, y + dy * r)) - float(g(x - dx * r, y - dy * r)), 2 * r))
+        place.setdefault("tilt " + kind, []).extend([round(-rise(c, s, 1.4), 1), round(rise(s, -c, .8), 1)])  # as Unity turns: nose down, right side up
 
 
 def furniture(ctx, r, free, core, road_u, place, rng, lanes):
@@ -664,6 +673,11 @@ def furniture(ctx, r, free, core, road_u, place, rng, lanes):
                     put(place, g, f"car{int(rng.integers(CARS))}", *c, yaw + (0 if side < 0 else math.pi), lift=0.0)
 
 
+def faces(g):
+    """Only the surfaces: a cut along an edge can leave stray lines and points, which the next cut would refuse."""
+    return shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type == "Polygon"]) if g.geom_type == "GeometryCollection" else g
+
+
 def build(key):
     ctx, (tx, ty) = C, key
     x0, y0 = tx * TILE, ty * TILE
@@ -671,7 +685,7 @@ def build(key):
     shapely.prepare(area)
     rng = np.random.default_rng(seed("tile", tx, ty))
     core = lambda p: x0 <= p.x < x0 + TILE and y0 <= p.y < y0 + TILE
-    cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in range(0, TILE, CELL) for j in range(0, TILE, CELL)]
+    cells = [box(x0 + i, y0 + j, x0 + i + CELL, y0 + j + CELL) for i in np.arange(0, TILE, CELL) for j in np.arange(0, TILE, CELL)]
     mats = lambda *k: {m: Buf() for m in k}
     near = mats("asphalt", "sidewalk", "ground", "grass", "curb", "paint", "rail", "rail_gap", "trackbed", "wire", "deck", *[f"facade_{s}" for s in FLOOR],
                 "trim_stone", "trim_metal", "trim_dark", "balcony_glass", "pond", "roof", "roof_shingle", "roof_copper", "signs", "guide")
@@ -680,15 +694,16 @@ def build(key):
     g = ctx.g
 
     u = lambda key: shapely.union_all(ctx.near(key, area), grid_size=0.001)
-    road = shapely.intersection(u("road"), area, grid_size=0.001)
-    water = shapely.intersection(u("water"), area, grid_size=0.001)
-    walk = shapely.difference(shapely.intersection(u("walk"), area, grid_size=0.001), road, grid_size=0.001)
-    green = shapely.difference(shapely.intersection(u("green"), area, grid_size=0.001), shapely.union_all([road, walk, water]), grid_size=0.001)
+    road = faces(shapely.intersection(u("road"), area, grid_size=0.001))
+    water = faces(shapely.intersection(u("water"), area, grid_size=0.001))
+    walk = faces(shapely.difference(faces(shapely.intersection(u("walk"), area, grid_size=0.001)), road, grid_size=0.001))
+    green = faces(shapely.difference(faces(shapely.intersection(u("green"), area, grid_size=0.001)), shapely.union_all([road, walk, water]), grid_size=0.001))
     rest = shapely.difference(area, shapely.union_all([road, walk, green, water], grid_size=0.001), grid_size=0.001)
     for name, shape, lift in (("asphalt", road, 0), ("sidewalk", walk, CURB), ("grass", green, CURB), ("ground", rest, CURB)):
         drape(near[name], g, shape, cells, lift)
         drape(col_g, g, shape, cells, lift)
-    coarse = [box(x0 + i, y0 + j, x0 + i + 125, y0 + j + 125) for i in (0, 125) for j in (0, 125)]
+    wide = CELL * 5
+    coarse = [box(x0 + i, y0 + j, x0 + i + wide, y0 + j + wide) for i in np.arange(0, TILE, wide) for j in np.arange(0, TILE, wide)]
     for name, shape, lift in (("asphalt", road, -.05), ("grass", green, 0), ("ground", shapely.union_all([walk, rest]), -.02)):
         drape(far[name], g, shapely.make_valid(shape.simplify(1.2)).buffer(0), coarse, lift)
     for i in ctx.t["water"].query(area, predicate="intersects"):
@@ -709,6 +724,24 @@ def build(key):
                     q = [(*xy[k], level - .3), (*xy[k + 1], level - .3), (*xy[k + 1], top[k + 1]), (*xy[k], top[k])]
                     for sgn in (1, -1):
                         near["curb"].quad(*(q if sgn > 0 else q[::-1]), (sgn * e[1] / L, -sgn * e[0] / L, 0), ((0, 0), (L, 0), (L, .4), (0, .4)))
+    if here.SEAWALL:  # the edge of the land, down to the water
+        near_sea = [ctx.water[i] for i in ctx.t["water"].query(area.buffer(1), predicate="intersects") if i >= ctx.sea]
+        for ls in shapely.get_parts(shapely.intersection(shapely.boundary(shapely.union_all(near_sea, grid_size=.001)), area)):
+            xy = shapely.get_coordinates(shapely.segmentize(ls, 12))
+            mid = (xy[:-1] + xy[1:]) / 2
+            if ls.geom_type != "LineString" or len(xy) < 2:
+                continue
+            top = g(xy[:, 0], xy[:, 1]) + CURB
+            for k in range(len(xy) - 1):
+                e = xy[k + 1] - xy[k]
+                L = float(np.hypot(*e))
+                # Lines on the rim of the cells that were looked up are not a shore.
+                if L < .02 or min(abs(mid[k] - (x0, y0)).min(), abs(mid[k] - (x0 + TILE, y0 + TILE)).min()) < .003:
+                    continue
+                q = [(*xy[k + 1], -1.2), (*xy[k], -1.2), (*xy[k], top[k]), (*xy[k + 1], top[k + 1])]
+                for buf in (near["curb"], far["deck"], col_g):
+                    for sgn in (1, -1):
+                        buf.quad(*(q if sgn > 0 else q[::-1]), (-sgn * e[1] / L, sgn * e[0] / L, 0), ((L, 0), (0, 0), (0, 3), (L, 3)))
     roofs(ctx, x0, y0, OUT / f"{tx}_{ty}.roofs")
     full = u("road")
     lines = [shapely.LineString(r.coords) for p in flat_polys(full) for r in [shapely.geometry.polygon.orient(p).exterior, *shapely.geometry.polygon.orient(p).interiors]]
@@ -778,7 +811,7 @@ def build(key):
     name = f"{tx}_{ty}"
     meshes = write_tile(OUT / f"{name}.tile", dict(x=tx, y=ty, version=1), dict(near=near, far=far, ground_collider={"c": col_g}, building_collider={"c": col_b}), x0, y0)
     info = dict(version=1, x=tx, y=ty, buildings=int(len(bidx)), heights=src, water=round(water.area / area.area, 3), triangles={m["name"]: m["indices"] // 3 for m in meshes},
-                props=[dict(kind=k, items=v) for k, v in sorted(place.items())],
+                props=[dict(kind=k, items=v, **(dict(tilt=place["tilt " + k]) if "tilt " + k in place else {})) for k, v in sorted(place.items()) if not k.startswith("tilt ")],
                 places=[{k: (round(v, 2) if isinstance(v, float) else v) for k, v in p.items()} for p in pl])
     (DATA / "tiles" / f"{name}.json").write_text(json.dumps(info, separators=(",", ":")))
     return name, info["triangles"], len(bidx), (OUT / f"{name}.tile").stat().st_size
@@ -797,6 +830,7 @@ def keys(area):
 def main():
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
+    (DATA / "tiles").mkdir(parents=True, exist_ok=True)
     arg = sys.argv[1] if len(sys.argv) > 1 else "slice"
     todo = [tuple(map(int, a.split("_"))) for a in arg.split(",")] if "_" in arg else keys(region(arg))
     if len(todo) == 1:

@@ -17,9 +17,43 @@ TEXTURE3D(_SixSky); TEXTURE3D(_SixDir); SAMPLER(sampler_SixSky); TEXTURE2D(_SixG
 float _SixLightOn;
 static half sixOpen = 1; // how much sky is seen from here; also dims reflections of it
 
+// --- fog bank ---
+// A low layer of sea fog round a city: thick outside its edge, thin above its top. World.TimeOfDay sets it; a city without one leaves it off.
+TEXTURE2D(_SixFogMap); SAMPLER(sampler_SixFogMap);
+float4 _SixFogArea;  // corner x, z; one over width, one over height
+float4 _SixFogBank;  // density per metre, height of the top, metres it takes to thin out above that, fog where the camera is
+float SixFogAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_SixFogMap, sampler_SixFogMap, (xz - _SixFogArea.xy) * _SixFogArea.zw, 0).r; }
+float SixFogThin(float y) { return exp(-max(y - _SixFogBank.y, 0) / _SixFogBank.z); }
+/// How much of a point the bank hides, sampled at the point, half way, and at the camera.
+float SixFogHides(float3 ws)
+{
+    float3 eye = _WorldSpaceCameraPos, mid = (ws + eye) * .5;
+    float billow = .75 + .5 * Noise(ws.xz * .006 + _Time.y * float2(.012, .005) + ws.y * .01);
+    float d = SixFogAt(ws.xz) * SixFogThin(ws.y) * billow + 2 * SixFogAt(mid.xz) * SixFogThin(mid.y) + _SixFogBank.w;
+    return 1 - exp(-distance(ws, eye) * .25 * d * _SixFogBank.x);
+}
+half3 SixFog(half3 c, float3 ws, half f)
+{
+    c = MixFog(c, f);
+    [branch] if (_SixFogBank.x > 0) c = lerp(c, unity_FogColor.rgb, SixFogHides(ws));
+    return c;
+}
+/// The bank against the sky: solid up to its top, then thinning.
+half3 SixFogSky(half3 c, float3 d)
+{
+    [branch] if (_SixFogBank.x > 0)
+    {
+        float rise = (_SixFogBank.y + _SixFogBank.z - _WorldSpaceCameraPos.y) / 2600, soft = .035 + .02 * Noise(float2(atan2(d.x, d.z) * 9, _Time.y * .02));
+        float band = 1 - smoothstep(rise, rise + soft + .05, d.y);
+        float inside = 1 - exp(-_SixFogBank.w * _SixFogBank.x * 260 / max(d.y, .08));
+        c = lerp(c, unity_FogColor.rgb, max(band, inside));
+    }
+    return c;
+}
+
 // --- night ---
 // World.TimeOfDay sets these. _SixLamps holds, for every 4 m of the whole city, the way to the two nearest street lamps.
-float _SixNight; float4 _SixMoon; // moon: direction, brightness
+float _SixNight; float4 _SixDowntown; float4 _SixMoon; // moon: direction, brightness
 TEXTURE2D(_SixLamps); TEXTURE2D(_SixLand); SAMPLER(sampler_SixLand); float4 _SixLampMap, _SixLandMap;
 static const half3 SixWarm = half3(1, .64, .34);
 
@@ -53,6 +87,7 @@ half3 SixNightAmbient(float up, half3 n, half open)
     return half3(.030, .041, .066) * (.65 + .35 * n.y) * lerp(.25, 1, open) + half3(.052, .034, .020) * exp(-max(up, 0) / 38) * (1.1 - .3 * n.y);
 }
 
+bool SixOwned(float2 xz) { float2 c = floor(xz / 250); return all(LOAD_TEXTURE2D_LOD(_SixOwner, int2(c - 8 * floor(c / 8) + .5), 0).xy == c); }
 half3 SixAmbient(float3 ws, half3 n, out half open)
 {
     half3 sky = _SixNight > .5 ? 0 : SampleSH(n);
@@ -65,6 +100,14 @@ half3 SixAmbient(float3 ws, half3 n, out half open)
     float3 p = ws + n * 2.4;
     float2 cell = floor(p.xz / 250), slot = cell - 8 * floor(cell / 8);
     if (any(LOAD_TEXTURE2D_LOD(_SixOwner, int2(slot + .5), 0).xy != cell)) return plain;
+    // Beside a tile that is not loaded the lookup stays inside this one: what lies beyond the edge is not light.
+    float2 in1 = p.xz - cell * 250, side = in1 < 2.5 ? -1 : in1 > 247.5 ? 1 : 0;
+    if (any(side))
+    {
+        bool2 shut = bool2(side.x != 0 && !SixOwned(p.xz + float2(side.x * 5, 0)), side.y != 0 && !SixOwned(p.xz + float2(0, side.y * 5)));
+        if (all(side) && !any(shut) && !SixOwned(p.xz + side * 5)) shut = true;
+        p.xz = cell * 250 + (shut ? clamp(in1, 2.5, 247.5) : in1);
+    }
     float2 uv = p.xz / 2000;
     float h = max(p.y - SAMPLE_TEXTURE2D_LOD(_SixGround, sampler_SixGround, uv, 0).r, 0);
     float3 at = float3(uv, ((log2(1 + h / 4) - .46) / 4.61 * 7 + .5) / 8);
@@ -81,7 +124,6 @@ TEXTURE2D(_SixRoofs); half4 _SixPalette[16]; float _SixRaySteps;
 half4 SixRoof(float2 xz) { float2 c = floor(xz * .5); return LOAD_TEXTURE2D_LOD(_SixRoofs, int2(c - 1000 * floor(c / 1000)), 0); }
 
 // The map repeats every 8 tiles, so a cell only counts if its tile is the one that is loaded there.
-bool SixOwned(float2 xz) { float2 c = floor(xz / 250); return all(LOAD_TEXTURE2D_LOD(_SixOwner, int2(c - 8 * floor(c / 8) + .5), 0).xy == c); }
 
 // base: height of the ground nearby. blur: 0 for a mirror, 1 for a soft smear.
 // The sky a surface mirrors. The night's is worked out here, moon halo included; the disc itself is each surface's own highlight.
