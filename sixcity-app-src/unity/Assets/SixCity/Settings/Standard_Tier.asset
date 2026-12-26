@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e66f8bc6119a41a9a6fdba0ede17c2b, type: 3}
+  m_Name: Standard_Tier
+  m_EditorClassIdentifier: SixCity.Core::SixCity.Core.QualityTier
+  pipeline: {fileID: 11400000, guid: 085f834e870474a45893b336ae6358ac, type: 2}
+  targetFps: 30
+  nearRadius: 1
+  farRadius: 8
+  walkers: 10
+  moduleDistance: 170
+  treeDistance: 420
+  cinematicCamera: 1
+  raySteps: 20
+  television: 0
+  maxHeight: 0

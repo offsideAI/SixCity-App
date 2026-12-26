@@ -1,0 +1,210 @@
+{
+ "576546920": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547590": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546910": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546902": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547586": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576547588": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546908": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546904": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546912": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546906": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546922": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546916": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "576546918": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "475175292": {
+  "h": 12.0,
+  "src": "override",
+  "note": "city height polygon belongs to the CN Tower"
+ },
+ "475175294": {
+  "h": 12.0,
+  "src": "override",
+  "note": "city height polygon belongs to the CN Tower"
+ },
+ "2208244012": {
+  "skip": true,
+  "note": "Stadium: modelled"
+ },
+ "2208244008": {
+  "h": 32.0,
+  "src": "override",
+  "note": "city polygon is the stadium dome"
+ },
+ "2207402416": {
+  "h": 5.0,
+  "src": "override",
+  "note": "canopy; city polygon is the stadium dome"
+ },
+ "parent:65484076": {
+  "skip": true,
+  "note": "CN Tower: modelled"
+ },
+ "55535086": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "55535088": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "55535090": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008682": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008684": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008686": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008688": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "1927008690": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "587815030": {
+  "skip": true,
+  "note": "City Hall towers and council chamber: modelled"
+ },
+ "397001522": {
+  "style": "limestone",
+  "note": "City Hall podium"
+ },
+ "parent:6233": {
+  "style": "sandstone",
+  "copper": true,
+  "note": "Old City Hall"
+ },
+ "parent:30179972": {
+  "style": "sandstone",
+  "note": "Legislature: sandstone"
+ },
+ "parent:29488982": {
+  "style": "limestone",
+  "note": "Union Station"
+ },
+ "parent:601768428": {
+  "style": "brick",
+  "copper": true,
+  "note": "Gooderham Building"
+ },
+ "49253538": {
+  "style": "brick",
+  "note": "St. Lawrence Market"
+ },
+ "220332062": {
+  "style": "steel",
+  "h": 9.0,
+  "src": "override",
+  "note": "King and Bay southwest: single-storey black pavilion, height from photos"
+ },
+ "283387902": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower"
+ },
+ "283387456": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower"
+ },
+ "603472710": {
+  "style": "steel",
+  "note": "King and Bay southwest: black steel tower base"
+ },
+ "55535254": {
+  "style": "white",
+  "note": "King and Bay northwest: white tower"
+ },
+ "122859494": {
+  "style": "white",
+  "note": "King and Bay northwest: base of the white tower"
+ },
+ "55535256": {
+  "style": "band",
+  "note": "King and Bay southeast: tower with steel bands"
+ },
+ "parent:732468606": {
+  "style": "granite",
+  "note": "King and Bay northeast: red granite tower"
+ },
+ "284864350": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:1903670068": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:1903727050": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "284864348": {
+  "style": "brick",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "124669552": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "124114930": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "parent:124114668": {
+  "style": "pier",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ },
+ "1903736054": {
+  "style": "limestone",
+  "note": "Bay Street north of Adelaide: stone and brick, from photos"
+ }
+}

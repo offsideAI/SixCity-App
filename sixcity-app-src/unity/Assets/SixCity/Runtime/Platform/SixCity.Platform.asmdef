@@ -1,0 +1,13 @@
+{
+  "name": "SixCity.Platform",
+  "rootNamespace": "SixCity.Platform",
+  "references": [
+    "SixCity.Core",
+    "SixCity.World",
+    "SixCity.Vehicle",
+    "Unity.InputSystem",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "autoReferenced": true
+}
