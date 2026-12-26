@@ -55,6 +55,6 @@ Material:
     - _World: 0
     m_Colors:
     - _Color: {r: 1.395, g: 0.85, b: 0.67800003, a: 1}
-    - _Night: {r: 0.6, g: 0.36, b: 0.18, a: 1}
+    - _Night: {r: 0.2, g: 0.14, b: 0.09, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

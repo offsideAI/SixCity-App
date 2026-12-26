@@ -46,3 +46,30 @@ The city does not publish sidewalk or road polygons like Toronto's, so roads are
 - **Hills.** Cart physics and road meshes were tuned on flat Toronto. San Francisco streets reach about 30% slope.
 - **Apple TV storage.** tvOS may delete downloaded files when space runs low, so the card must offer the download again.
 - **GitHub** is fine for testing, but it is not made for serving an app's customers. Move to R2 before release.
+
+## Result, 26 December 2026
+
+Built and checked on the Mac. **Nothing here has run on a real device yet.**
+
+| Part | Measured |
+| --- | --- |
+| Area | 473 tiles, 27,647 buildings, 98% with a mapped or surveyed height, 74,897 trees, 4,969 places on 15 passport pages |
+| Triangles | At most 50,547 in a near tile; 994,000 for the whole distant view with the suburbs (budget 1 million) |
+| Cable car | The Powell–Hyde line on its real tracks, 3.4 km each way |
+| First drive | Jefferson Street and Hyde Street to the top of Lombard Street, 1.1 km |
+| Download | About 440 MB per platform, 474 parts, each with a checksum |
+
+**How the download works.** The app holds the list of parts, so there is no server program and no second catalogue. It asks for byte ranges of one file, checks each part as it arrives and continues after a break. Tested against a server that hangs up, sends damaged data, ignores ranges, or has no file.
+
+**Changed for both cities:** light no longer bleeds in along the edge of the loaded tiles, and people appear at any altitude as long as the cart is near the ground.
+
+**Changed for San Francisco only:** the ground is drawn in 12.5 m squares instead of 25 m, because steep streets left cars floating by up to a metre; parked cars lean with the street.
+
+**What still looks fake**
+
+- Houses are plain boxes: no bay windows, garages, stairs or cornices, which is what makes these streets recognisable.
+- All trees are the Toronto maples. There are no palms on the Embarcadero, and no cypresses or eucalyptus in the Presidio.
+- The wharf has piers but no boats, sea lions or crab stands.
+- The Bay Bridge ends in fog, and the hills across the strait are rough shapes.
+- The Lombard Street beds are grass with small trees, not hydrangeas, and the road is asphalt, not brick.
+- No reference photos of San Francisco were compared.

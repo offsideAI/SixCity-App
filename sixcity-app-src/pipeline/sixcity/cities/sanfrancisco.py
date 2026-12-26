@@ -11,9 +11,9 @@ from ..config import BUILD, RAW, local
 from ..layers import celled, city_layer, polygons
 
 LANDMARKS = {"Coit Tower", "Ferry Building", "Palace of Fine Arts", "Cable Car Museum", "Golden Gate Bridge", "Fort Point National Historic Site", "Fort Point", "Lombard Street",
-             "San Francisco City Hall", "San Francisco Maritime Museum", "San Francisco Museum of Modern Art", "Asian Art Museum", "Exploratorium", "Musée Mécanique", "USS Pampanito",
+             "San Francisco City Hall", "San Francisco Maritime Museum", "San Francisco Museum of Modern Art", "Asian Art Museum", "Exploratorium", "USS Pampanito",
              "Dragon's Gate", "Sea Lions", "Aquatic Park", "Alta Plaza", "Union Square"}
-SPONSORED = {r"oracle park|at&?t park": "Ballpark", r"chase center": "Arena", r"aquarium": "Aquarium",
+SPONSORED = {r"oracle park|at&?t park": "Ballpark", r"chase center": "Arena", r"aquarium": "Aquarium", r"pg&?e": "Plaza", r"parklab": "Garden", r"urban alchemy|oasis at": "Garden", r"ucsf": "Park",
              r"oracle|chase|salesforce|transamerica|wells fargo|bank|visa|uber|levi|ghirardelli|golden gate theat|orpheum|curran|warfield|madame|ripley|wax": None}
 LIBRARY = "San Francisco Public Library"
 OVERHEAD_WIRE = False

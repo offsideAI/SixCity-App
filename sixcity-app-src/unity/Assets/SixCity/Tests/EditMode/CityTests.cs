@@ -11,7 +11,38 @@ namespace SixCity.Tests.EditMode
 {
     public class CityTests
     {
-        static CityMap Map() => CityMap.Load(File.ReadAllBytes("Assets/Generated/Map/map.bytes"));
+        static CityMap Map(City c = City.Toronto) => CityMap.Load(File.ReadAllBytes(c == City.Toronto ? "Assets/Generated/Map/map.bytes" : $"Assets/Generated/{c.Id()}/Map/map.bytes"));
+
+        [Test] public void SanFrancisco_PagesCanBeFilled_AndNamesAreNeutral()
+        {
+            var m = Map(City.SanFrancisco);
+            Assert.AreEqual(15, m.hoods.Length);
+            for (var i = 0; i < m.hoods.Length; i++) Assert.Greater(m.places.Count(p => p.hood == i), CityMap.PageSize, m.hoods[i].name);
+            foreach (var p in m.places)
+            {
+                if (p.real) CollectionAssert.Contains(new[] { "park", "garden", "square", "library", "museum", "attraction", "townhall", "aquarium", "zoo", "theatre", "viewpoint", "gallery", "arts centre" }, p.kind, p.name);
+                StringAssert.DoesNotMatch("(?i)oracle|chase|salesforce|transamerica|pg&?e|ucsf|alchemy|visa|uber|ghirardelli|hospital|church|clinic", p.name);
+            }
+        }
+
+        [Test] public void SanFrancisco_TilesAreCompleteAndInBudget()
+        {
+            var paths = Directory.GetFiles("Assets/Generated/sanfrancisco/Tiles", "*.prefab").Where(p => !p.EndsWith("_far.prefab")).ToArray();
+            Assert.Greater(paths.Length, 450);
+            foreach (var path in paths.Where((_, i) => i % 9 == 0))
+            {
+                var t = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<SixCity.World.Tile>();
+                Assert.IsTrue(t.sky && t.dir && t.ground && t.roofs, path);
+                // Open water has no ground to stand on; every other tile must have some.
+                var info = File.ReadAllText($"../data/sanfrancisco/tiles/{Path.GetFileNameWithoutExtension(path)}.json");
+                if (!System.Text.RegularExpressions.Regex.IsMatch(info, "\"water\": ?1(\\.0)?[,}\\s]")) Assert.IsNotEmpty(t.GetComponentsInChildren<MeshCollider>(), path);
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
+                {
+                    Assert.IsTrue(r.sharedMaterials.All(m => m), $"{path}: material missing");
+                    Assert.Less(r.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, 90000, path);
+                }
+            }
+        }
 
         [Test] public void Map_EveryPageCanBeFilled()
         {

@@ -59,7 +59,7 @@ namespace SixCity.Platform
             var times = new List<float>(20000);
             var start = Time.realtimeSinceStartup;
             var peak = 0;
-            if (name == "fly") { cart.Place(new Vector3(0, 150, -900), -13, true); }
+            if (name == "fly") { if (Game.City == City.Toronto) cart.Place(new Vector3(0, 150, -900), -13, true); else cart.Place(new Vector3(1900, 150, -3900), -58, true); }
             var pilot = new Autopilot(CityMap.Current.guide);
             var shots = Path.Combine(Out, $"run-{name}-");
             var next = 6f; var shot = 0;
@@ -68,7 +68,7 @@ namespace SixCity.Platform
                 if (name == "drive") { pilot.Tick(cart); if (pilot.Done) break; }
                 else
                 {
-                    var to = new Vector3(-1560, 0, 6800) - cart.transform.position;
+                    var to = (Game.City == City.Toronto ? new Vector3(-1560, 0, 6800) : new Vector3(-5300, 0, 500)) - cart.transform.position;
                     if (to.z < 60) break;
                     var angle = Mathf.DeltaAngle(cart.Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
                     Controls.Now = new DriveInput { steer = Mathf.Clamp(angle / 25, -1, 1), drive = cart.Altitude < 260 ? .8f : .2f };

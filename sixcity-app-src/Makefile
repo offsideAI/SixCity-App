@@ -24,11 +24,13 @@ bake: ; $(U) bake -quit -executeMethod SixCity.Editor.LightBaker.All $(CITY_ARG)
 block: ; $(U) block -quit -executeMethod SixCity.Editor.CityScenes.Block -tiles $(BLOCK) -shots $(SHOTS) $(BLOCK_ARGS) && $(PY) -m pipeline.compare
 # Night captures over the tiles as they are.
 night: ; $(U) night -quit -executeMethod SixCity.Editor.CityScenes.Relight -night -shots $(NIGHT) -out ../qa/captures/night
-# The two pictures on the landing screen, taken from the game itself. Run make city afterwards.
+# The pictures on the landing screen, taken from the game itself. Run make city afterwards.
 adventures:
 	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -shots adventure -out ../qa/captures/day
 	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -night -shots adventure -out ../qa/captures/night
-	$(PY) -c "from PIL import Image; [Image.open(f'qa/captures/{k}/adventure.png').convert('RGB').save(f'unity/Assets/SixCity/UI/Adventures/{k}.jpg', quality=92) for k in ('day', 'night')]"
+	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -city sanfrancisco -shots adventure -out ../qa/captures/sf
+	$(U) adventures -quit -executeMethod SixCity.Editor.CityScenes.Relight -city sanfrancisco -night -shots adventure -out ../qa/captures/sf-night
+	$(PY) -c "from PIL import Image; [Image.open(f'qa/captures/{k}/adventure.png').convert('RGB').save(f'unity/Assets/SixCity/UI/Adventures/{n}.jpg', quality=92) for k, n in (('day', 'day'), ('night', 'night'), ('sf', 'sanfrancisco-day'), ('sf-night', 'sanfrancisco-night'))]"
 # The Apple TV icon and top shelf. Run make setup afterwards.
 tv-icons:
 	$(U) night -quit -executeMethod SixCity.Editor.CityScenes.Relight -night -shots shelf -out ../qa/captures/night

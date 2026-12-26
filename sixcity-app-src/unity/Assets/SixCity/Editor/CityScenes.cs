@@ -66,8 +66,8 @@ namespace SixCity.Editor
             Materials.Trim("lm_rose", "stone", 4f, new Color(1.5f, .85f, .6f), .3f);
             Materials.Trim("lm_terracotta", "stone", 5f, new Color(1.5f, .78f, .46f), .25f);
             Materials.Trim("lm_rock", "stone", 9f, new Color(.42f, .4f, .33f), .15f);
-            Materials.Get("lm_orange").SetColor("_Night", new Color(.5f, .1f, .05f)); Materials.Get("lm_steel").SetColor("_Night", new Color(.16f, .15f, .13f));
-            foreach (var n in new[] { "lm_ochre", "lm_rose", "lm_terracotta" }) Materials.Get(n).SetColor("_Night", new Color(.6f, .36f, .18f));
+            Materials.Get("lm_orange").SetColor("_Night", new Color(.17f, .055f, .035f)); Materials.Get("lm_steel").SetColor("_Night", new Color(.16f, .15f, .13f));
+            foreach (var n in new[] { "lm_ochre", "lm_rose", "lm_terracotta" }) Materials.Get(n).SetColor("_Night", new Color(.2f, .14f, .09f));
             var lamp = Materials.Make("lm_lamp", "SixCity/Prop");
             lamp.SetColor("_BaseColor", new Color(.7f, .68f, .6f)); lamp.SetFloat("_Smoothness", .5f); lamp.SetColor("_Night", new Color(7f, 4.6f, 2.2f));
         }

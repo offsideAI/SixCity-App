@@ -43,8 +43,6 @@
  {"name": "sf_south", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [1500, 425.6, -2900], "look": [200, 20, -5000], "fov": 60},
  {"name": "sf_painted", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-105.9, 43.3, -766.8], "look": [-600, 60.2, -850], "fov": 58},
  {"name": "sf_market", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [650.4, 26.2, -2246.8], "look": [700, 19.5, -2580], "fov": 58},
- {"name": "adventure1", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-5900, 250, 1450], "look": [-4300, 60, -200], "fov": 46, "w": 1290, "h": 1290},
- {"name": "adventure2", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-5130, 120, 90], "look": [-5520, 150, 800], "fov": 52, "w": 1290, "h": 1290},
- {"name": "adventure3", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-6250, 300, 150], "look": [-3600, 60, 300], "fov": 40, "w": 1290, "h": 1290},
- {"name": "adventure4", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [330, 95, -120], "look": [1250, 95, -1600], "fov": 40, "w": 1290, "h": 1290}
+ {"name": "adventure", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [-5130, 120, 90], "look": [-5663.0, -13.9, 686.6], "fov": 52, "w": 1290, "h": 1290},
+ {"name": "sf_skyline", "scene": "QA_Wharf", "city": "sanfrancisco", "pos": [330, 95, -120], "look": [1250, 95, -1600], "fov": 40, "w": 1290, "h": 1290}
 ]}

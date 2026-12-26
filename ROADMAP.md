@@ -1,6 +1,6 @@
 # SixCity roadmap
 
-Updated 24 December 2026. Each epic is one milestone in [docs/plan.md](docs/plan.md) and [PRD.md](PRD.md), with the same ID, name and order. An epic holds stories, and a story holds tasks.
+Updated 26 December 2026. Each epic is one milestone in [docs/plan.md](docs/plan.md) and [PRD.md](PRD.md), with the same ID, name and order. An epic holds stories, and a story holds tasks.
 
 **The game has run on an iPhone 16 Pro Max, and in the Apple TV simulator. Nothing has run on a real iPad, Apple TV or Vision Pro.** ✅ means built and checked on the Mac or in the data. It never stands for a device test. No milestone has passed its full gate.
 
@@ -32,14 +32,15 @@ Stories and epics take their status from their tasks. 🔀 counts as completed. 
 | M6 Full map | 🔨 | 4 of 17 | Landmark detail, district downloads, device budgets |
 | M7 Apple TV and Vision Pro | 🔨 | 4 of 15 | Real remote, Vision Pro window, Unity Pro decision |
 | M8 Release | 🚧 | 0 of 8 | Everything |
-| M9 San Francisco | 🔨 | 0 of 20 | Everything, in progress |
-| **Total** | | **77 of 158** | |
+| M9 San Francisco | 🔨 | 16 of 20 | Wharf details, reference photos, publishing the downloads, a real iPhone and Apple TV |
+| **Total** | | **93 of 158** | |
 
 ## What OffsideAI needs to do now
 
 | Action | Unblocks |
 | --- | --- |
 | Run each new build on the iPhone; pair the iPad, Apple TV and Vision Pro | M0.4, then every device test |
+| Publish the San Francisco files: [dlc-content/README.md](dlc-content/README.md) | M9.4.4, then playing it on a device |
 | Put `ELEVENLABS_API_KEY=...` in `sixcity-app-src/.env` | M5.6 |
 | Decide on the building-height gate (M2.4.2) | M2 gate |
 
@@ -342,34 +343,34 @@ Everything the App Store needs.
 
 A second city, downloaded from the landing screen. Plan: [docs/plan-M9.md](docs/plan-M9.md).
 
-### 🔨 Story M9.1: City data
+### ✅ Story M9.1: City data
 
-- 🔨 **M9.1.1** Pipeline works for more than one city
-- 🔨 **M9.1.2** Boundary and one-time downloads
-- 🚧 **M9.1.3** Ground, buildings with heights, roads and sidewalks
-- 🚧 **M9.1.4** Places, neighbourhoods, map picture and walking paths
-- 🚧 **M9.1.5** All tiles built and validated
+- ✅ **M9.1.1** Pipeline works for more than one city
+- ✅ **M9.1.2** Boundary and one-time downloads
+- ✅ **M9.1.3** Ground, buildings with heights, roads and sidewalks
+- ✅ **M9.1.4** Places, neighbourhoods, map picture and walking paths
+- ✅ **M9.1.5** All tiles built and validated
 
-### 🚧 Story M9.2: Look
+### 🔨 Story M9.2: Look
 
-- 🚧 **M9.2.1** Golden Gate Bridge
-- 🚧 **M9.2.2** Pyramid tower, Coit Tower, Ferry Building
-- 🚧 **M9.2.3** Fishing piers at the wharf
-- 🚧 **M9.2.4** Suburbs that fade into fog, and low cloud over the bay
-- 🚧 **M9.2.5** Day and night captures looked at beside reference photos
+- ✅ **M9.2.1** Golden Gate Bridge
+- ✅ **M9.2.2** Pyramid tower, Coit Tower, Ferry Building
+- 🔨 **M9.2.3** Fishing piers at the wharf: the piers are there, without boats or sea lions
+- ✅ **M9.2.4** Suburbs that fade into fog, and low cloud over the bay
+- 🔨 **M9.2.5** Day and night captures looked at; reference photos of San Francisco still missing
 
-### 🚧 Story M9.3: Game
+### ✅ Story M9.3: Game
 
-- 🚧 **M9.3.1** Start at Fisherman's Wharf
-- 🚧 **M9.3.2** Moving cable car
-- 🚧 **M9.3.3** Golden Gate finale
-- 🚧 **M9.3.4** A passport for each city
-- 🚧 **M9.3.5** Driving on steep hills
+- ✅ **M9.3.1** Start at Fisherman's Wharf
+- ✅ **M9.3.2** Moving cable car
+- ✅ **M9.3.3** Golden Gate finale
+- ✅ **M9.3.4** A passport for each city
+- ✅ **M9.3.5** Driving on steep hills
 
-### 🚧 Story M9.4: Download
+### ⛔ Story M9.4: Download
 
-- 🚧 **M9.4.1** One card per city on the landing screen
-- 🚧 **M9.4.2** Download with progress, resume, checks and delete
-- 🚧 **M9.4.3** Packs for iPhone, iPad and Apple TV in dlc-content
-- 🚧 **M9.4.4** GitHub Release (upload by OffsideAI)
-- 🚧 **M9.4.5** Gate: downloaded and played on a real iPhone and Apple TV
+- ✅ **M9.4.1** One card per city on the landing screen
+- ✅ **M9.4.2** Download with progress, resume, checks and delete
+- ✅ **M9.4.3** Packs for iPhone, iPad and Apple TV in dlc-content
+- ⛔ **M9.4.4** GitHub Release (upload by OffsideAI)
+- ⛔ **M9.4.5** Gate: downloaded and played on a real iPhone and Apple TV

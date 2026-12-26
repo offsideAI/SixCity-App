@@ -76,6 +76,7 @@ namespace SixCity.UI
             cards.Add(c);
             c.face = Add<VisualElement>(list, "card");
             if (art.day) c.face.style.backgroundImage = new StyleBackground(art.day);
+            Add<VisualElement>(c.face, "shade").style.backgroundImage = new StyleBackground(Shade());
             var words = Add<VisualElement>(c.face, "words");
             Text(words, "name", Words.Of(c.city, "land.name"), display);
             Text(words, "about", Words.Of(c.city, "land.sub"), text);
@@ -91,6 +92,18 @@ namespace SixCity.UI
                 if (!c.sure) { c.sure = true; c.remove.text = Words.Get("pack.sure", Mb(c.pack.Size)); return; }
                 c.pack.Remove(); Refresh(c);
             });
+        }
+
+        static Texture2D shade;
+        /// <summary>A soft dark fade behind the words, so that they read on any picture.</summary>
+        static Texture2D Shade()
+        {
+            if (shade) return shade;
+            const int n = 64;
+            shade = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (var i = 0; i < n; i++) shade.SetPixel(0, i, new Color(.055f, .052f, .045f, .9f * Mathf.SmoothStep(1, 0, i / (n - 1f))));
+            shade.Apply(false, true);
+            return shade;
         }
 
         static long Mb(double bytes) => (long)System.Math.Ceiling(bytes / 1e6);

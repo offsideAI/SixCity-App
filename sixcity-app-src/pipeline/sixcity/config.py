@@ -5,7 +5,7 @@ from shapely.geometry import shape
 from shapely.ops import transform
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-CITY, TILE = os.environ.get("SIXCITY_CITY", "toronto"), 250
+CITY, TILE = (os.environ.get("SIXCITY_CITY") or "toronto"), 250
 # crs, origin (lon, lat), metres above sea level at game height zero, OSM extract, OSM window (west, south, east, north)
 CITIES = {
     "toronto": ("EPSG:32617", (-79.38060, 43.64530), 76.0, "ontario-261223.osm.pbf", (-79.425, 43.622, -79.340, 43.722)),
