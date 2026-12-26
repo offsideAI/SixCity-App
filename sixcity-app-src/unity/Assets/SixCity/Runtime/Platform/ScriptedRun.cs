@@ -43,6 +43,7 @@ namespace SixCity.Platform
                     yield return new WaitForSeconds(1);
                     Picture(Path.Combine(Out, $"screen-{p}.png"));
                     yield return new WaitForSeconds(1);
+                    if (p == Panel.Photo && !Controls.Television) { Controls.Now.confirm = true; yield return null; Controls.Now = default; yield return new WaitForSeconds(1); }
                 }
                 Game.Show(Panel.None); // and once more with both D-pads held
                 for (var f = 0; f < 30; f++)

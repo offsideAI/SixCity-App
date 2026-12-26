@@ -17,15 +17,15 @@ namespace SixCity.UI
         public Font display, text, bold;
         public Texture2D mapPicture;
 
-        VisualElement root, safe, hud, fade, titleBox, rental, card, passport, pages, map, photo, settings, arrow, mini;
+        VisualElement root, safe, hud, fade, titleBox, rental, card, passport, pages, map, photo, settings, credits, arrow, mini;
         MapView miniMap, bigMap;
         PadView cameraPad, drivePad;
         VisualElement padRow, controlRow;
         Label controlText; Button controlButton;
         PanelSettings own; Prompts prompts; int prompted = -1;
         Rect safeArea; Vector2Int screen; bool hadController, flyShown = true;
-        Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip;
-        Button fly, shoot;
+        Label street, speed, unit, hint, cardName, cardKind, cardStamp, tag, passportSub, skip, horn;
+        Button fly, shoot; Reader reader;
         readonly List<(VisualElement box, List<VisualElement> stamps, Label count)> pageViews = new();
         // The settings sheet doubles as the menu for a remote or controller: one item is highlighted, confirm presses it.
         readonly List<(Button button, System.Action act)> menu = new();
@@ -62,9 +62,11 @@ namespace SixCity.UI
             root.Clear();
             root.styleSheets.Add(style);
             root.AddToClassList("root");
+            root.EnableInClassList("large", Television.Large);
             root.style.unityFontDefinition = FontDefinition.FromFont(text);
             root.pickingMode = PickingMode.Ignore;
 
+            reader = new Reader(doc);
             safe = Add<VisualElement>(root, "root"); // clear of the camera cut-out
             hud = Add<VisualElement>(safe, "root");
             mini = Add<VisualElement>(hud, "mini");
@@ -78,12 +80,14 @@ namespace SixCity.UI
             Press(bar, "", "home", Game.Home);
             Press(bar, "", "passport", () => Game.Show(Panel.Passport));
             Press(bar, "", "map", () => Game.Show(Panel.Map));
-            Press(bar, "", "photo", () => Game.Show(Panel.Photo));
+            if (Game.CanPhoto) Press(bar, "", "photo", () => Game.Show(Panel.Photo));
             Press(bar, "", "settings", () => Game.Show(Panel.Settings));
             fly = Press(hud, "fly main", "fly", () => Cart.Current.ToggleFlight());
+            horn = Text(safe, "horn", Words.Get("horn"), bold); horn.name = "horn"; Shown(horn, false); // held like a D-pad, and read in the same place
             tag = Text(hud, "tag", "", bold);
 
             cameraPad = Add<PadView>(safe, "pad pad-left"); drivePad = Add<PadView>(safe, "pad pad-right");
+            Reader.Name(cameraPad, Words.Get("set.camera")); Reader.Name(drivePad, Words.Get("set.drive"));
 
             card = Add<VisualElement>(safe, "panel card card-off");
             cardName = Text(card, "card-name", "", display); cardKind = Text(card, "card-kind"); cardStamp = Text(card, "card-stamp", "", bold);
@@ -93,7 +97,7 @@ namespace SixCity.UI
             Text(rental, "rental-head", Words.Get("rental.head"), display); Text(rental, "rental-body", Words.Get("rental.body"));
             Press(rental, "main", "rental.go", () => Director.Current.Rent());
 
-            BuildPassport(); BuildMap(); BuildSettings();
+            BuildPassport(); BuildMap(); BuildSettings(); BuildCredits();
             photo = Add<VisualElement>(safe, "root");
             var pb = Add<VisualElement>(photo, "buttons");
             shoot = Press(pb, "main", "shoot", Shoot);
@@ -119,7 +123,7 @@ namespace SixCity.UI
         void OnDisable()
         {
             Game.PhaseChanged -= OnPhase; Game.PanelChanged -= OnPanel; Game.Stopped -= OnStop; Game.LeftPlace -= OnLeave; Game.Hint -= OnHint; Game.PageFilled -= OnPage;
-            Controls.CameraPad = Controls.DrivePad = default;
+            Controls.CameraPad = Controls.DrivePad = Controls.HornPad = default; Controls.Horn = false; reader?.Close();
             if (own) Destroy(own);
         }
 
@@ -191,7 +195,7 @@ namespace SixCity.UI
             var go = Add<VisualElement>(body, "row");
             Item(go, "passport", () => Game.Show(Panel.Passport));
             Item(go, "map", () => Game.Show(Panel.Map));
-            Item(go, Controls.Television ? "photo.tv" : "photo", () => Game.Show(Panel.Photo));
+            if (Game.CanPhoto) Item(go, Controls.Television ? "photo.tv" : "photo", () => Game.Show(Panel.Photo));
             Item(go, "home.long", Game.Home);
             padRow = Add<VisualElement>(body, "row");
             Toggle(padRow, "set.camera", () => SaveGame.Current.data.cameraPad, v => SaveGame.Current.data.cameraPad = v);
@@ -207,7 +211,20 @@ namespace SixCity.UI
             var row = Add<VisualElement>(body, "row");
             if (!Controls.Television) Item(row, "view", () => { Game.Show(Panel.None); Controls.Now.view = true; });
             Item(row, "reset", () => { Game.Show(Panel.None); Cart.Current.ResetToRoad(); });
+            Item(row, "credits", () => Game.Show(Panel.Credits));
             Text(body, "card-kind", Words.Get("credit"));
+        }
+
+        void BuildCredits()
+        {
+            credits = Sheet("credits", out var body);
+            var columns = Add<VisualElement>(body, "columns");
+            foreach (var part in new[] { "maps", "art", "tools" })
+            {
+                var box = Add<VisualElement>(columns, "column");
+                Text(box, "page-name", Words.Get("credits." + part), bold);
+                Text(box, "card-kind", Words.Get($"credits.{part}.text"));
+            }
         }
 
         Button Item(VisualElement row, string key, System.Action act)
@@ -251,10 +268,11 @@ namespace SixCity.UI
 
         void Toggle(VisualElement row, string key, System.Func<bool> get, System.Action<bool> set)
         {
-            Text(row, row.childCount == 0 ? "grow label first" : "grow label", Words.Get(key));
+            Reader.Name(Text(row, row.childCount == 0 ? "grow label first" : "grow label", Words.Get(key)), ""); // the switch itself says it
             Button b = null;
-            b = Item(row, "set.on", () => { set(!get()); SaveGame.Current.Write(); b.text = Words.Get(get() ? "set.on" : "set.off"); });
-            b.text = Words.Get(get() ? "set.on" : "set.off");
+            void Show() { b.text = Words.Get(get() ? "set.on" : "set.off"); Reader.Name(b, $"{Words.Get(key)}: {b.text}"); }
+            b = Item(row, "set.on", () => { set(!get()); SaveGame.Current.Write(); Show(); });
+            Show();
         }
 
         // --- D-pads and controllers ---
@@ -319,15 +337,22 @@ namespace SixCity.UI
             Place(cameraPad, playing && (d.controller ? !pad : d.cameraPad), k, ref Controls.CameraPad, Controls.CameraPress);
             // With no Fly button the pad takes the corner. In the air the button stays, or there would be no way down.
             var button = d.flyButton || Cart.Current && Cart.Current.Flying;
-            if (button != flyShown) { flyShown = button; Shown(fly, button); drivePad.EnableInClassList("pad-corner", !button); }
+            if (button != flyShown) { flyShown = button; Shown(fly, button); drivePad.EnableInClassList("pad-corner", !button); horn.EnableInClassList("horn-corner", !button); }
             Place(drivePad, playing && (d.controller ? !pad : d.drivePad), k, ref Controls.DrivePad, Controls.DrivePress);
+            var honk = Controls.DrivePad.radius > 0 && Game.CanDrive;
+            if (honk != hornShown) { hornShown = honk; Shown(horn, honk); }
+            Controls.HornPad = honk ? Spot(horn, k) : default;
+            if (Controls.Horn != hornHeld) { hornHeld = Controls.Horn; horn.EnableInClassList("horn-held", hornHeld); }
         }
+        bool hornShown, hornHeld;
+
+        /// <summary>Where a round element is, in screen pixels.</summary>
+        Pad Spot(VisualElement e, float k) { var b = e.worldBound; return k > 0 && b.width > 0 ? new Pad { centre = new Vector2(b.center.x / k, screen.y - b.center.y / k), radius = b.width * .5f / k } : default; }
 
         void Place(PadView view, bool on, float k, ref Pad pad, Vector2 press)
         {
             view.Show(on, press);
-            var b = view.worldBound;
-            pad = on && k > 0 && b.width > 0 ? new Pad { centre = new Vector2(b.center.x / k, screen.y - b.center.y / k), radius = b.width * .5f / k } : default;
+            pad = on ? Spot(view, k) : default;
         }
 
         // --- events ---
@@ -344,7 +369,7 @@ namespace SixCity.UI
 
         void OnPanel(Panel s)
         {
-            Shown(passport, s == Panel.Passport); Shown(map, s == Panel.Map); Shown(photo, s == Panel.Photo); Shown(settings, s == Panel.Settings);
+            Shown(passport, s == Panel.Passport); Shown(map, s == Panel.Map); Shown(photo, s == Panel.Photo); Shown(settings, s == Panel.Settings); Shown(credits, s == Panel.Credits);
             if (s == Panel.Passport) FillPassport();
             if (s == Panel.Settings) { moved = true; ShowControl(); Choose(0); }
             if (s == Panel.None && Television.Touch && Gamepad.current == null && !SaveGame.Current.data.drivePad && !SaveGame.Current.data.controller) Say(Words.Get("hint.pad.off"));
@@ -362,6 +387,7 @@ namespace SixCity.UI
             var n = p.hood >= 0 ? Mathf.Min(Passport.Current.Count(p.hood), CityMap.PageSize) : 0;
             cardStamp.text = !isNew || p.hood < 0 ? Words.Get("card.old") : $"{Words.Get("card.new")} · {Words.Get("card.count", n, CityMap.PageSize, CityMap.Current.hoods[p.hood].name)}";
             card.RemoveFromClassList("card-off");
+            Reader.Say($"{cardName.text}. {cardStamp.text}");
         }
 
         void OnLeave() => card.AddToClassList("card-off");
@@ -372,7 +398,7 @@ namespace SixCity.UI
             if (Controls.Television && key is "hint.drive" or "hint.fly") Say(Controls.Remote || pad == null ? Words.Get(key + ".remote") : Words.Get(key + ".pad", pad.buttonWest.displayName));
             else Say(Words.Get(key == "hint.drive" && pad != null ? "hint.drive.pad" : key));
         }
-        void Say(string t) { hint.text = t; hint.style.opacity = 1; hintUntil = Time.time + 6; }
+        void Say(string t) { hint.text = t; hint.style.opacity = 1; hintUntil = Time.time + 6; Reader.Say(t); }
 
         // --- every frame ---
         void Update()
@@ -383,7 +409,7 @@ namespace SixCity.UI
                 fade.style.opacity = Mathf.Clamp01(d.Fade); titleBox.style.opacity = d.Title; skip.style.opacity = d.Title;
             }
             if (hintUntil > 0 && Time.time > hintUntil) { hint.style.opacity = 0; hintUntil = 0; }
-            Shortcuts(); Pads();
+            Shortcuts(); Pads(); reader.Tick();
             var cart = Cart.Current;
             if (!cart || CityMap.Current == null) return;
             if (Game.Panel == Panel.Map)
@@ -420,7 +446,7 @@ namespace SixCity.UI
             }
             else if (c.map) Game.Show(Panel.Map);
             else if (c.passport) Game.Show(Panel.Passport);
-            else if (c.photo) Game.Show(Panel.Photo);
+            else if (c.photo && Game.CanPhoto) Game.Show(Panel.Photo);
             else if (c.back) Game.Show(Panel.Settings);
         }
 
@@ -428,14 +454,15 @@ namespace SixCity.UI
 
         System.Collections.IEnumerator TakePhoto()
         {
-            Shown(photo, false);
+            Shown(safe, false); // the D-pads must not be in the picture either
             yield return new WaitForEndOfFrame();
-            var name = System.IO.Path.Combine(Application.persistentDataPath, $"SixCity-{System.DateTime.Now:yyyyMMdd-HHmmss}.png");
-            ScreenCapture.CaptureScreenshot(Application.isMobilePlatform ? System.IO.Path.GetFileName(name) : name);
-            yield return null;
-            Shown(photo, Game.Panel == Panel.Photo);
+            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+            var png = shot.EncodeToPNG();
+            Destroy(shot);
+            Shown(safe, true);
             Game.Play("shutter");
-            Say(Words.Get("saved"));
+            if (Album.Save != null) Album.Save(png, kept => { if (this) Say(Words.Get(kept ? "saved" : "saved.no")); });
+            else { System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath, $"SixCity-{System.DateTime.Now:yyyyMMdd-HHmmss}.png"), png); Say(Words.Get("saved")); }
         }
     }
 

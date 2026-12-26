@@ -16,6 +16,7 @@ namespace SixCity.Platform
             Pick().Apply();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             AppleTv.Setup();
+            Photos.Setup();
 #if UNITY_IOS && !UNITY_EDITOR
             CityPack.Exclude = folder => UnityEngine.iOS.Device.SetNoBackupFlag(folder); // Apple asks this of anything that can be downloaded again
 #endif

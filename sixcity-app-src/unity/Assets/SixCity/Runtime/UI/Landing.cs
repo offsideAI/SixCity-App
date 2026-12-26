@@ -27,7 +27,7 @@ namespace SixCity.UI
         readonly System.Collections.Generic.List<Card> cards = new();
         readonly System.Collections.Generic.List<Button> stops = new(); // what a remote can reach, in order
         VisualElement root, page, veil; Label wait;
-        PanelSettings own;
+        PanelSettings own; Reader reader;
         Button chosen; bool moved, picked; Vector2Int screen; Rect area;
 
         T Add<T>(VisualElement parent, string css, Font font = null) where T : VisualElement, new()
@@ -47,6 +47,7 @@ namespace SixCity.UI
             var doc = GetComponent<UIDocument>();
             own = Television.Fit(doc);
             root = doc.rootVisualElement;
+            reader = new Reader(doc);
             root.Clear(); root.styleSheets.Add(style); root.AddToClassList("land");
             page = Add<VisualElement>(root, "page");
             var top = Add<VisualElement>(page, "top");
@@ -144,7 +145,7 @@ namespace SixCity.UI
         }
 
         // Playing comes first: a download stops when a city opens and goes on from there next time.
-        void OnDisable() { foreach (var c in cards) if (c.pack is { Now: CityPack.State.Loading }) c.pack.Cancel(); if (own) Destroy(own); }
+        void OnDisable() { foreach (var c in cards) if (c.pack is { Now: CityPack.State.Loading }) c.pack.Cancel(); reader?.Close(); if (own) Destroy(own); }
 
         void Pick(Adventure a, City city)
         {
@@ -157,6 +158,7 @@ namespace SixCity.UI
         void Update()
         {
             foreach (var c in cards) if (c.pack != null) Refresh(c);
+            reader.Tick();
             var size = new Vector2Int(Screen.width, Screen.height);
             if ((size != screen || Screen.safeArea != area) && root.worldBound.width > 0)
             {

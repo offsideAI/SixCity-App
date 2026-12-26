@@ -12,10 +12,13 @@ namespace SixCity.UI
         /// <summary>True if a finger can touch this screen. An Apple TV reports a touchscreen for its remote.</summary>
         public static bool Touch => !Controls.Television && Touchscreen.current != null;
 
-        /// <summary>Gives this screen its own, larger layout. Returns the copy to destroy, or null when this is not a television.</summary>
+        /// <summary>True if the player asked their phone or tablet for larger text. -large-text asks for it in a check.</summary>
+        public static bool Large => !Controls.Television && (UnityEngine.Accessibility.AccessibilitySettings.fontScale > 1.15f || System.Array.IndexOf(Launch.Options, "-large-text") >= 0);
+
+        /// <summary>Gives this screen its own, larger layout. Returns the copy to destroy, or null when the normal one will do.</summary>
         public static PanelSettings Fit(UIDocument doc)
         {
-            if (!Controls.Television) return null;
+            if (!Controls.Television && !Large) return null;
             var p = Object.Instantiate(doc.panelSettings);
             p.referenceResolution = Layout;
             doc.panelSettings = p;

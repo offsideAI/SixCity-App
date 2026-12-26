@@ -13,6 +13,7 @@ MATERIALS = ROOT / "unity/Assets/SixCity/Art/Materials"
 SIZE = 250.0
 # PRD: 3 million triangles over 5 x 5 tiles, 1 million over 3 x 3. Props and distant tiles need part of that.
 NEAR_MAX, FAR_ALL_MAX, GAP = 80_000, 1_000_000, 0.30
+DOUBLE_MAX = 4  # square metres in one tile
 FIELDS = (("p", "<f4", 3, 12), ("n", "i1", 4, 4), ("u", "<f4", 2, 8), ("w", "<f2", 2, 4), ("c", "u1", 4, 4))
 COLOUR = dict(asphalt=(70, 72, 76), ground=(176, 170, 160), grass=(104, 138, 78), deck=(120, 120, 124), roof=(205, 200, 192))
 
@@ -53,6 +54,26 @@ def edge(mesh, axis, value):
     return out
 
 
+def doubles(mesh):
+    """Square metres drawn twice: triangles with the same corners, to a centimetre, that face the same way. They flicker or waste time."""
+    if not len(mesh["i"]):
+        return 0, set()
+    t = mesh["p"][mesh["i"]]
+    c = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    area = np.linalg.norm(c, axis=1) / 2
+    big = np.nonzero(area > 0.05)[0]
+    if not len(big):
+        return 0, set()
+    q = np.round(t[big] * 100).astype("i8")
+    order = np.lexsort((q[:, :, 2], q[:, :, 1], q[:, :, 0]))
+    q = np.take_along_axis(q, order[:, :, None], 1).reshape(-1, 9)
+    key = np.c_[q, np.round(c[big] / area[big, None] / 2).astype("i8")]
+    _, inv, n = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    twice = big[n[inv.ravel()] > 1]
+    names = {s["material"] for s in mesh["sub"] if ((twice >= s["start"] // 3) & (twice < (s["start"] + s["count"]) // 3)).any()}
+    return float(area[twice].sum()), names
+
+
 def check(path):
     bad, name = [], path.stem
     try:
@@ -70,6 +91,10 @@ def check(path):
     near, far = (len(m[k]["i"]) if k in m else 0 for k in ("near", "far"))
     if near > NEAR_MAX:
         bad.append(f"near mesh has {near} triangles, over {NEAR_MAX}")
+    for k in ("near", "far", "ground_collider"):
+        twice, what = doubles(m[k]) if k in m else (0, ())
+        if twice > DOUBLE_MAX:
+            bad.append(f"{k}: {twice:.0f} square metres are drawn twice ({', '.join(sorted(what))})")
     if not (META / f"{name}.json").exists():
         bad.append("no description in data/tiles")
     g, sides = m.get("ground_collider"), {}

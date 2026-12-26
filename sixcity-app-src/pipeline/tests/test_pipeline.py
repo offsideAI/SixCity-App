@@ -181,6 +181,15 @@ def test_people_can_only_walk_on_sidewalks(city):
     assert len(np.unique(walk.query(mid, predicate="intersects")[0])) == len(segs)
 
 
+def test_a_surface_drawn_twice_is_found():
+    from pipeline.sixcity.validate import doubles
+    p = np.array([(0, 0, 0), (0, 0, 4), (4, 0, 0), (4, 0, 4)], "f4")
+    sub = [dict(material="deck", start=0, count=9)]
+    once, front, back = (0, 1, 2), (1, 2, 0), (0, 2, 1)
+    assert doubles(dict(p=p, i=np.array([once, (1, 3, 2), back]), sub=sub)) == (0, set())
+    assert doubles(dict(p=p, i=np.array([once, front, back]), sub=sub)) == (16, {"deck"})
+
+
 def test_a_shared_wall_is_drawn_once():
     """A 30 m building inside a taller one, flush along the street, keeps only the wall the other does not draw."""
     from pipeline.sixcity import tile

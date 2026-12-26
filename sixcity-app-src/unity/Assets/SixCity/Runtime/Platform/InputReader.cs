@@ -14,7 +14,7 @@ namespace SixCity.Platform
         InputAction steer, drive, press, look, zoom, horn, confirm, fly, reset, view, map, passport, photo, back, pan;
         /// <summary>Set in the first scene: this is the landing screen.</summary>
         public bool landing;
-        int cameraFinger = -1, driveFinger = -1;
+        int cameraFinger = -1, driveFinger = -1, hornFinger = -1;
 
         InputAction Make(string name, InputActionType type, params string[] paths)
         {
@@ -195,14 +195,17 @@ namespace SixCity.Platform
                 if (t.phase == UnityEngine.InputSystem.TouchPhase.Began)
                 {
                     if (Controls.TouchTaken != null && Controls.TouchTaken(t.screenPosition)) continue;
-                    if (cameraFinger < 0 && On(Controls.CameraPad, t.screenPosition)) cameraFinger = id;
+                    if (hornFinger < 0 && On(Controls.HornPad, t.screenPosition)) hornFinger = id;
+                    else if (cameraFinger < 0 && On(Controls.CameraPad, t.screenPosition)) cameraFinger = id;
                     else if (driveFinger < 0 && On(Controls.DrivePad, t.screenPosition)) driveFinger = id;
                 }
                 var ended = t.phase is UnityEngine.InputSystem.TouchPhase.Ended or UnityEngine.InputSystem.TouchPhase.Canceled;
-                if (id == cameraFinger) { if (ended) cameraFinger = -1; else cam = Press(Controls.CameraPad, t.screenPosition); }
+                if (id == hornFinger) { if (ended) hornFinger = -1; }
+                else if (id == cameraFinger) { if (ended) cameraFinger = -1; else cam = Press(Controls.CameraPad, t.screenPosition); }
                 else if (id == driveFinger) { if (ended) driveFinger = -1; else go = Press(Controls.DrivePad, t.screenPosition); }
             }
-            if (touches.Count == 0) cameraFinger = driveFinger = -1;
+            if (touches.Count == 0) cameraFinger = driveFinger = hornFinger = -1;
+            Controls.Horn = hornFinger >= 0 && Controls.HornPad.radius > 0; c.horn |= Controls.Horn;
             Controls.CameraPress = cam; Controls.DrivePress = go;
             if (cam != Vector2.zero) c.look = cam;
             if (go == Vector2.zero) return;

@@ -757,7 +757,12 @@ def build(key):
         for m in (near, far):
             drape(m["deck"], lifted, s, cells if m is near else coarse, 0.1)
         drape(col_g, lifted, s, cells, 0.1)
-        for ls in shapely.get_parts(shapely.intersection(p.exterior, area)):
+        # Walls stand on the outer edge only. Where two pieces of deck meet, the road goes on.
+        beside = [q for q in ctx.high if q is not p and q.distance(p) < .3]
+        whole = p.buffer(.05, join_style="mitre").buffer(-.05, join_style="mitre")  # closes slits, which would get a wall on each side
+        outer = shapely.union_all([q.exterior for q in shapely.get_parts(whole)])
+        outer = shapely.difference(outer, shapely.union_all(beside).buffer(.3)) if beside else outer
+        for ls in shapely.get_parts(shapely.intersection(outer, area)):
             if ls.geom_type != "LineString":
                 continue
             xy = shapely.get_coordinates(shapely.segmentize(ls, 12))

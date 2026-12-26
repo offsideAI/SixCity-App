@@ -32,13 +32,15 @@ namespace SixCity.Core
         public static bool Rolling;
         /// <summary>Set by the UI: true if a touch at this screen point belongs to a button.</summary>
         public static Func<Vector2, bool> TouchTaken;
-        /// <summary>Where the UI has put the D-pads: camera on the left, driving on the right.</summary>
-        public static Pad CameraPad, DrivePad;
+        /// <summary>Where the UI has put the D-pads, camera on the left and driving on the right, and the horn.</summary>
+        public static Pad CameraPad, DrivePad, HornPad;
+        /// <summary>True while a finger holds the on-screen horn.</summary>
+        public static bool Horn;
         /// <summary>How far each D-pad is pressed, -1..1 each way, for the UI to draw.</summary>
         public static Vector2 CameraPress, DrivePress;
         public static bool AnyPressed => Now.confirm || Now.fly || Now.back || Now.map || Now.passport;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Clear() { Now = default; Scripted = Television = Remote = Rolling = false; Touching = false; TouchTaken = null; CameraPad = DrivePad = default; CameraPress = DrivePress = default; }
+        static void Clear() { Now = default; Scripted = Television = Remote = Rolling = false; Touching = Horn = false; TouchTaken = null; CameraPad = DrivePad = HornPad = default; CameraPress = DrivePress = default; }
     }
 }

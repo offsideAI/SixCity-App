@@ -14,7 +14,7 @@ namespace SixCity.Core
         public int walkers = 24;
         public float moduleDistance = 260f;
         public float treeDistance = 420f;
-        public bool cinematicCamera = true;
+        public bool cinematicCamera = true; // bloom, vignette, motion blur and photo mode; off on Vision Pro
         public int raySteps = 40; // how far reflections are traced through the street
 
         public bool television;       // played from a sofa: no touch, larger text, a remote or controller

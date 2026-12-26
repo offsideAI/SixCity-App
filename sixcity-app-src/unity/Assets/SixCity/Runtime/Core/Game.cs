@@ -5,7 +5,7 @@ namespace SixCity.Core
 {
     public enum Phase { Arrival, Rental, FirstDrive, Free, TowerFlight }
     public enum Adventure { Day, Night }
-    public enum Panel { None, Map, Passport, Photo, Settings }
+    public enum Panel { None, Map, Passport, Photo, Settings, Credits }
 
     /// <summary>Shared state and events. Systems talk through this and never to each other's internals.</summary>
     public static class Game
@@ -26,6 +26,9 @@ namespace SixCity.Core
         public static event Action<string> Sound;
 
         public static bool CanDrive => (Phase is Phase.FirstDrive or Phase.Free) && Panel == Panel.None;
+
+        /// <summary>A free camera would make people unwell on a headset, so its tier has no photo mode.</summary>
+        public static bool CanPhoto => !QualityTier.Active || QualityTier.Active.cinematicCamera;
 
         public static void Pick(Adventure a, City c = City.Toronto) { Adventure = a; City = c; Picked?.Invoke(a); }
         /// <summary>A city's own scene says where we are, also when it was opened without the landing screen.</summary>

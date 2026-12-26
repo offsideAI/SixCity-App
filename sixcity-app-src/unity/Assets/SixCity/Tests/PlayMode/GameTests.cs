@@ -50,7 +50,7 @@ namespace SixCity.Tests.PlayMode
         readonly System.Collections.Generic.List<Gamepad> real = new();
         [SetUp] public void Up() { real.AddRange(Gamepad.all); foreach (var g in real) InputSystem.RemoveDevice(g); }
 
-        [TearDown] public void Down() { foreach (var g in real) InputSystem.AddDevice(g); real.Clear(); Time.timeScale = 1; Game.Restart(); SixCity.Platform.Boot.Want = null; Controls.Television = Controls.Remote = false; Controls.Scripted = false; Controls.Now = default; SaveGame.Path = null; SaveGame.Forget(); if (File.Exists(save)) File.Delete(save); }
+        [TearDown] public void Down() { foreach (var g in real) InputSystem.AddDevice(g); real.Clear(); Time.timeScale = 1; Game.Restart(); SixCity.Platform.Boot.Want = null; Controls.Television = Controls.Remote = false; Controls.Scripted = Controls.Horn = false; Controls.Now = default; SaveGame.Path = null; SaveGame.Forget(); if (File.Exists(save)) File.Delete(save); }
 
         [UnityTest, Timeout(170000)]
         public IEnumerator Drive_FromUnionStation_ToNathanPhillipsSquare() => FirstDrive(City.Toronto);
@@ -352,6 +352,91 @@ namespace SixCity.Tests.PlayMode
             InputSystem.QueueStateEvent(s, new TouchState { touchId = id, phase = phase, position = at });
 
         static void Submit(UnityEngine.UIElements.Button b) { using var e = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled(); e.target = b; b.SendEvent(e); }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Touch_HornSoundsWhileHeld()
+        {
+            var behaviour = InputSystem.settings.backgroundBehavior; var editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            const UnityEngine.InputSystem.TouchPhase down = UnityEngine.InputSystem.TouchPhase.Began, up = UnityEngine.InputSystem.TouchPhase.Ended;
+            try
+            {
+                yield return Open(true);
+                Controls.Scripted = false;
+                yield return Until(() => Game.Phase == Phase.Free && Controls.DrivePad.radius > 0, 20, "the D-pads");
+                yield return new WaitForSeconds(1);
+                var horn = Find<UnityEngine.UIElements.Label>("horn"); var fly = Find<UnityEngine.UIElements.Button>("fly"); var pad = UnityEngine.UIElements.UQueryExtensions.Q(Ui, null, "pad-right");
+                float Gap(UnityEngine.UIElements.VisualElement a, UnityEngine.UIElements.VisualElement b) => (a.worldBound.center - b.worldBound.center).magnitude - a.worldBound.width / 2 - b.worldBound.width / 2;
+                Assert.Greater(Gap(horn, fly), 0, "horn and Fly overlap"); Assert.Greater(Gap(horn, pad), 0, "horn and D-pad overlap");
+                var data = SaveGame.Current.data;
+                data.flyButton = false; yield return null; yield return null; yield return null;
+                Assert.Greater(Gap(horn, pad), 0, "horn and D-pad overlap in the corner");
+                data.flyButton = true; yield return null; yield return null; yield return null;
+
+                var at = Controls.HornPad.centre; Assert.Greater(horn.worldBound.width, 80, "big enough for a thumb");
+                Finger(screen, 1, down, at); for (var i = 0; i < 4; i++) yield return null;
+                Assert.IsTrue(Controls.Now.horn, "held"); Assert.AreEqual(0, Controls.Now.drive, "the D-pad must not feel it"); yield return new WaitForSeconds(.5f); Assert.IsTrue(Controls.Now.horn, "still held");
+                Finger(screen, 1, up, at); for (var i = 0; i < 4; i++) yield return null;
+                Assert.IsFalse(Controls.Now.horn, "let go");
+                Finger(screen, 1, down, at); for (var i = 0; i < 4; i++) yield return null;
+                Game.Show(Panel.Map); yield return null; yield return null; Assert.IsFalse(Controls.Now.horn, "a menu silences it");
+                Finger(screen, 1, up, at); yield return null;
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(screen);
+                InputSystem.settings.backgroundBehavior = behaviour; InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Game_OnAHeadset_HasNoLensEffectsOrPhotoMode()
+        {
+            SixCity.Platform.Boot.Want = "Vision";
+            {
+                yield return Open(true);
+                yield return Until(() => Game.Phase == Phase.Free, 20, "free roam");
+                Assert.AreEqual("Vision_Tier", QualityTier.Active ? QualityTier.Active.name : "none"); Assert.IsFalse(Game.CanPhoto);
+                var look = TimeOfDay.Current.look; Debug.Log($"LOOK_REPORT own={look.HasInstantiatedProfile()} parts={string.Join(",", look.profile.components.ConvertAll(c => $"{c.GetType().Name}:{c.active}"))}");
+                T Part<T>(UnityEngine.Rendering.VolumeProfile from) where T : UnityEngine.Rendering.VolumeComponent => from.TryGet<T>(out var c) ? c : null;
+                Assert.IsFalse(Part<UnityEngine.Rendering.Universal.Bloom>(look.profile).active); Assert.IsFalse(Part<UnityEngine.Rendering.Universal.Vignette>(look.profile).active);
+                Assert.IsTrue(Part<UnityEngine.Rendering.Universal.Tonemapping>(look.profile).active, "colours must not change");
+                Assert.IsTrue(Part<UnityEngine.Rendering.Universal.Bloom>(look.sharedProfile).active, "the saved look must not change");
+                Assert.IsNull(((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline).volumeProfile, "motion blur");
+                Assert.IsNull(Find<UnityEngine.UIElements.Button>("photo"));
+                yield return Tap(c => { c.photo = true; return c; }); Assert.AreEqual(Panel.None, Game.Panel);
+            }
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Game_ScreensCanBeReadAloud()
+        {
+            var support = UnityEngine.Accessibility.AssistiveSupport.screenReaderStatusOverride;
+            UnityEngine.Accessibility.AssistiveSupport.screenReaderStatusOverride = UnityEngine.Accessibility.AssistiveSupport.ScreenReaderStatusOverride.ForceEnabled;
+            try
+            {
+                yield return Open(true);
+                yield return Until(() => Game.Phase == Phase.Free, 20, "free roam");
+                foreach (var p in new[] { Panel.None, Panel.Settings, Panel.Credits, Panel.Passport })
+                {
+                    Game.Show(p); yield return new WaitForSeconds(.6f);
+                    var tree = UnityEngine.Accessibility.AssistiveSupport.activeHierarchy;
+                    var lines = new System.Collections.Generic.List<string>();
+                    void Walk(UnityEngine.Accessibility.AccessibilityNode n) { if (n.isActive) lines.Add($"{n.role}:{n.label}={n.value}"); foreach (var k in n.children) Walk(k); }
+                    if (tree != null) foreach (var n in tree.rootNodes) Walk(n);
+                    Debug.Log($"ALOUD_REPORT {p} {lines.Count}: " + string.Join(" | ", lines).Replace('\n', ' '));
+                    Assert.Greater(lines.Count, 3, $"{p}: VoiceOver would find nothing");
+                    if (p != Panel.Settings) continue;
+                    CollectionAssert.Contains(lines, "Button:Reduce motion: Off=");
+                    var calm = SaveGame.Current.data.reduceMotion;
+                    foreach (var n in tree.rootNodes)
+                        if (n.label.StartsWith("Reduce motion:")) { Assert.Greater(n.frame.width, 10); var go = (System.Func<bool>)typeof(UnityEngine.Accessibility.AccessibilityNode).GetField("invoked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(n); if (go != null) { go(); Assert.AreNotEqual(calm, SaveGame.Current.data.reduceMotion, "a double tap must press it"); Debug.Log("ALOUD_REPORT pressed"); } break; }
+                }
+            }
+            finally { UnityEngine.Accessibility.AssistiveSupport.screenReaderStatusOverride = support; }
+        }
 
         [UnityTest, Timeout(120000)]
         public IEnumerator Touch_DPadsDriveAndLook_AndAControllerReplacesThem()

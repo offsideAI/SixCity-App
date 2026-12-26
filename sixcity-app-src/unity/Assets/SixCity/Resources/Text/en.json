@@ -379,6 +379,42 @@
   {
    "key": "credit@sanfrancisco",
    "text": "© OpenStreetMap contributors. Contains public open data from the City and County of San Francisco."
+  },
+  {
+   "key": "horn",
+   "text": "Horn"
+  },
+  {
+   "key": "saved.no",
+   "text": "Not saved. Allow SixCity to add photos in the Settings app."
+  },
+  {
+   "key": "credits",
+   "text": "Credits"
+  },
+  {
+   "key": "credits.maps",
+   "text": "Map data"
+  },
+  {
+   "key": "credits.maps.text",
+   "text": "Streets, buildings and places in both cities: © OpenStreetMap contributors, under the Open Database License. openstreetmap.org/copyright\n\nToronto: contains information licensed under the Open Government Licence – Toronto. Downloaded on 24 December 2026.\n\nSan Francisco: public open data from the City and County of San Francisco (DataSF). Downloaded on 26 December 2026.\n\nShops have made-up names. Buildings, heights and opening dates can differ from the real city."
+  },
+  {
+   "key": "credits.art",
+   "text": "Pictures and letters"
+  },
+  {
+   "key": "credits.art.text",
+   "text": "Photographed surfaces and the sky: Poly Haven, given to the public domain (CC0).\n\nLetters: Fraunces and Hanken Grotesk, under the SIL Open Font License.\n\nBuildings, landmarks, cars, trees and people were made for SixCity."
+  },
+  {
+   "key": "credits.tools",
+   "text": "Made with"
+  },
+  {
+   "key": "credits.tools.text",
+   "text": "Unity and Blender.\n\nSixCity is a game by OffsideAI. It is not connected with the City of Toronto or the City and County of San Francisco."
   }
  ]
 }

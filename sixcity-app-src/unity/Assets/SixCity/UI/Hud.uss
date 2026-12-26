@@ -25,6 +25,11 @@
 .pad-right { right: 130px; bottom: 44px; }
 .pad-corner { right: 28px; bottom: 30px; }
 .fly { position: absolute; right: 28px; bottom: 24px; width: 108px; height: 108px; border-radius: 54px; font-size: 25px; }
+.horn { position: absolute; right: 40px; bottom: 146px; margin: 0; padding: 0; width: 84px; height: 84px; border-radius: 42px; font-size: 20px; background-color: rgba(22, 20, 17, 0.62); -unity-text-align: middle-center; }
+.horn-held { background-color: #E0633A; color: #FFF8EA; }
+.horn-corner { bottom: 336px; }
+.columns { flex-direction: row; }
+.column { flex-basis: 0; flex-grow: 1; margin-right: 34px; }
 .hint { position: absolute; left: 50%; translate: -50% 0; bottom: 128px; padding: 14px 28px; font-size: 24px; max-width: 760px; white-space: normal; -unity-text-align: middle-center; transition: opacity 0.35s; }
 .card { position: absolute; left: 32px; bottom: 338px; width: 400px; padding: 22px 26px; transition: translate 0.35s ease-out, opacity 0.35s; }
 .card-off { translate: -470px 0; opacity: 0; }
@@ -54,6 +59,13 @@
 .sheet .button { background-color: rgba(244, 234, 213, 0.14); }
 .sheet .button:active { background-color: rgba(244, 234, 213, 0.3); }
 .sheet .chosen { background-color: #F4EAD5; }
+
+/* --- larger text on a phone or tablet: the same layout as a television, with buttons --- */
+.large .street { left: 262px; translate: 0 0; }
+.large .page { padding: 11px 13px; }
+.large .page-name { font-size: 17px; height: 70px; }
+.large .stamps { margin-top: 4px; }
+.large .stamp { width: 15px; height: 15px; margin-right: 4px; flex-shrink: 0; }
 
 /* --- television: inside the safe area, no buttons to tap, prompts instead --- */
 .tv > .root { left: 28px; right: 28px; top: 18px; bottom: 18px; }

@@ -38,11 +38,20 @@ namespace SixCity.World
         public static TimeOfDay Current { get; private set; }
         public int LampCount { get; private set; }
 
-        void Awake() { Current = this; Apply(Game.Night); }
+        void Awake() { Current = this; Apply(Game.Night); if (QualityTier.Active && !QualityTier.Active.cinematicCamera) Plain(); }
+
+        /// <summary>No lens effects on a headset: the player's own eyes are the camera. Colours stay as they are.</summary>
+        void Plain()
+        {
+            var own = look.profile; // a copy, so the saved look is untouched
+            if (own.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var bloom)) bloom.active = false;
+            if (own.TryGet<UnityEngine.Rendering.Universal.Vignette>(out var edge)) edge.active = false;
+        }
 
         void OnDestroy()
         {
             RenderPipelineManager.beginCameraRendering -= Look;
+            if (look && look.HasInstantiatedProfile()) Destroy(look.profile);
             Shader.SetGlobalFloat(Night, 0); Shader.SetGlobalVector(Bank, Vector4.zero);
             foreach (var o in new UnityEngine.Object[] { lamps, land, heads, mirror, fogMap }) if (o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
             if (Current == this) Current = null;

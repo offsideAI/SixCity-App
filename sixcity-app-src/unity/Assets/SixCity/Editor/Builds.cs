@@ -29,6 +29,14 @@ namespace SixCity.Editor
             p.WriteToFile(file);
         }
 
+        /// <summary>What iOS shows when it asks whether the game may add pictures to the Photos app.</summary>
+        static void Photos(string file)
+        {
+            var p = new UnityEditor.iOS.Xcode.PlistDocument(); p.ReadFromFile(file);
+            p.root.SetString("NSPhotoLibraryAddUsageDescription", "SixCity adds the pictures you take in photo mode to your photo library.");
+            p.WriteToFile(file);
+        }
+
         static void Build(BuildTarget target, string path)
         {
             var group = BuildPipeline.GetBuildTargetGroup(target);
@@ -49,6 +57,7 @@ namespace SixCity.Editor
             var dev = Environment.GetCommandLineArgs().Contains("-release") ? BuildOptions.None : BuildOptions.Development;
             var r = BuildPipeline.BuildPlayer(scenes, path, target, dev);
             if (target == BuildTarget.tvOS && r.summary.result == BuildResult.Succeeded) Controllers(path + "/Info.plist");
+            if (target == BuildTarget.iOS && r.summary.result == BuildResult.Succeeded) Photos(path + "/Info.plist");
             Debug.Log($"BUILD_{r.summary.result} {target} {r.summary.totalSize / 1e6:F0} MB errors={r.summary.totalErrors}");
             EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
         }

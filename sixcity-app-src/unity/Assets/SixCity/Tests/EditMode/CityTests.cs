@@ -44,6 +44,14 @@ namespace SixCity.Tests.EditMode
             }
         }
 
+        [Test] public void Credits_GiveTheDateOfTheMapData()
+        {
+            var words = Words.Get("credits.maps.text");
+            foreach (var file in new[] { "../data/sources.json", "../data/sanfrancisco/sources.json" })
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"fetched\": \"([0-9-]+)\""))
+                    StringAssert.Contains(System.DateTime.Parse(m.Groups[1].Value).ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture), words, file);
+        }
+
         [Test] public void Map_EveryPageCanBeFilled()
         {
             var m = Map();
