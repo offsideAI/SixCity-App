@@ -291,6 +291,94 @@
   {
    "key": "hint.fly.pad",
    "text": "Press {0} whenever you like to fly. The rotors fold out by themselves."
+  },
+  {
+   "key": "title.sub@sanfrancisco",
+   "text": "A clear afternoon in San Francisco, with the fog at the door"
+  },
+  {
+   "key": "title.sub.night@sanfrancisco",
+   "text": "A moonlit night in San Francisco"
+  },
+  {
+   "key": "hint.drive@sanfrancisco",
+   "text": "Follow the painted line along the wharf. The right D-pad drives and steers. The left D-pad turns the camera."
+  },
+  {
+   "key": "hint.drive.pad@sanfrancisco",
+   "text": "Follow the painted line along the wharf."
+  },
+  {
+   "key": "hint.arrived@sanfrancisco",
+   "text": "The top of the crooked street. The city is yours."
+  },
+  {
+   "key": "hint.tower@sanfrancisco",
+   "text": "You have the controls. The bridge is below the fog, the city is ahead."
+  },
+  {
+   "key": "land.sub",
+   "text": "Toronto, from the lake to Eglinton"
+  },
+  {
+   "key": "land.name@sanfrancisco",
+   "text": "San Francisco"
+  },
+  {
+   "key": "land.sub@sanfrancisco",
+   "text": "Hills, cable cars and the bridge in the fog"
+  },
+  {
+   "key": "pack.get",
+   "text": "Download"
+  },
+  {
+   "key": "pack.size",
+   "text": "{0} MB, once"
+  },
+  {
+   "key": "pack.progress",
+   "text": "{0} of {1} MB"
+  },
+  {
+   "key": "pack.stop",
+   "text": "Stop"
+  },
+  {
+   "key": "pack.again",
+   "text": "Try again"
+  },
+  {
+   "key": "pack.on",
+   "text": "Continue"
+  },
+  {
+   "key": "pack.remove",
+   "text": "Remove download"
+  },
+  {
+   "key": "pack.sure",
+   "text": "Remove {0} MB? Press again"
+  },
+  {
+   "key": "pack.offline",
+   "text": "The connection was lost. What has arrived is kept."
+  },
+  {
+   "key": "pack.gone",
+   "text": "This download is not available right now. Please try again later."
+  },
+  {
+   "key": "pack.full",
+   "text": "There is not enough free space on this device."
+  },
+  {
+   "key": "pack.damaged",
+   "text": "Part of the download arrived damaged. Please try again."
+  },
+  {
+   "key": "credit@sanfrancisco",
+   "text": "© OpenStreetMap contributors. Contains public open data from the City and County of San Francisco."
   }
  ]
 }

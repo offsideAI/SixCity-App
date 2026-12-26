@@ -21,7 +21,7 @@ namespace SixCity.Editor
         const int Rays = 64, N = LightGrid.Cells, L = LightGrid.Layers;
         const float Step = Tile.Size / N, Reach = 450;
 
-        public static void All() => Run(Directory.GetFiles("../data/build/tiles", "*.tile").Select(Path.GetFileNameWithoutExtension).ToArray());
+        public static void All() => Run(Directory.GetFiles(Town.Build + "/tiles", "*.tile").Select(Path.GetFileNameWithoutExtension).ToArray());
 
         public static void Run(string[] names)
         {
@@ -186,7 +186,7 @@ namespace SixCity.Editor
             float At(int x, int y) => x < 0 || y < 0 || x >= w || y >= w ? 1e3f : far[y * w + x];
             for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) far[y * w + x] = Mathf.Min(far[y * w + x], Mathf.Min(Mathf.Min(At(x - 1, y), At(x, y - 1)) + 1, Mathf.Min(At(x - 1, y - 1), At(x + 1, y - 1)) + diag));
             for (var y = w - 1; y >= 0; y--) for (var x = w - 1; x >= 0; x--) far[y * w + x] = Mathf.Min(far[y * w + x], Mathf.Min(Mathf.Min(At(x + 1, y), At(x, y + 1)) + 1, Mathf.Min(At(x + 1, y + 1), At(x - 1, y + 1)) + diag));
-            var styles = File.ReadAllBytes($"../data/build/tiles/{name}.roofs"); var data = new byte[n * n * 4];
+            var styles = File.ReadAllBytes($"{Town.Build}/tiles/{name}.roofs"); var data = new byte[n * n * 4];
             for (var i = 0; i < n * n; i++)
             {
                 var j = (i / n + pad) * w + i % n + pad;

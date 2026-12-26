@@ -33,6 +33,7 @@ HOODS = [
     ("Rosedale", 420, 2800, 2700, 4100), ("Moore Park", 420, 4100, 2700, 5300)]
 PICTURE = (2048, 4096)
 SEAWALL = False
+FOG = False
 
 
 def shapes():

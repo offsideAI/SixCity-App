@@ -20,14 +20,14 @@ namespace SixCity.Platform
             var i = Array.IndexOf(a, "-sixcity-run");
             if (i < 0 || i + 1 >= a.Length) yield break;
             var name = a[i + 1];
-            SaveGame.Current.data.rented = true;
+            SaveGame.Current.Rented = true;
             while (Game.Phase != Phase.Free) yield return null;
             var cart = Cart.Current;
             Controls.Scripted = true;
             yield return new WaitForSeconds(5);
             if (name == "landing")
             {
-                Picture(Path.Combine(Out, $"landing-city-{Game.Adventure}.png"));
+                Picture(Path.Combine(Out, $"landing-{Game.City.Id()}-{Game.Adventure}.png"));
                 yield return new WaitForSeconds(1);
                 Controls.Scripted = false;
                 Game.Home();

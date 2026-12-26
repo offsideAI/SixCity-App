@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter
 from shapely import STRtree
 from .cities import current as here
 from .config import BUILD, DATA, HOME, OZ, ROOT, region
-from .layers import num, polygons
+from .layers import celled, num, polygons
 
 DEM_STEP = 10
 SENSITIVE_AMENITY = {"clinic", "hospital", "doctors", "dentist", "pharmacy", "place_of_worship", "social_facility", "shelter",
@@ -293,7 +293,7 @@ def places(osm, area, blds, road):
                 if re.search(pat, name, re.I):
                     name = repl
                     break
-            keep = name in here.LANDMARKS or kind in ("park", "garden", "square") or kind == "library" and name.startswith(here.LIBRARY)
+            keep = name in here.LANDMARKS or kind in ("park", "garden", "square") or kind == "library" and (name or "").startswith(here.LIBRARY)
             if name and re.search(r"health|hospital|church|school", name, re.I):
                 name = None
             elif not keep:
@@ -373,6 +373,10 @@ def roads(osm):
 
 
 def landmarks(osm, ground):
+    if hasattr(here, "spots"):
+        out = here.spots(osm, ground)
+        (BUILD / "landmarks.json").write_text(json.dumps(dict(list=out), indent=1))
+        return print("LANDMARK_REPORT", [(s["name"], round(s["x"]), s["y"], round(s["z"]), s["yaw"]) for s in out])
     shapes = {oid: g for oid, _, g in osm["areas"]}
     out = {}
     for name, ((ax, ay), parts) in here.LANDMARK_PARTS.items():
@@ -401,16 +405,17 @@ def main():
             green += polygons(g)
         elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
             water += polygons(g)
-    water += here.bay(area)
+    ponds = len(water)
+    water += celled(here.bay(area))
     L = here.layers(osm, area, blds, water)
     city = dict(
         buildings=blds, roads=rd, tracks=tracks, rail=rail, places=places(osm, area, blds, [p for _, p in L["road_area"]]),
-        road_area=L["road_area"], walk_area=L["walk_area"], green=green, water=water, trees=L["trees"], bikes=L["bikes"])
+        road_area=L["road_area"], walk_area=L["walk_area"], green=green + L.get("green", []), water=water, trees=L["trees"], bikes=L["bikes"], **(dict(sea=ponds) if len(water) > ponds else {}), **({"full": L["full"]} if "full" in L else {}))
     landmarks(osm, Ground(h, o))
     pickle.dump(city, open(BUILD / "city.pkl", "wb"))
     src = {s: sum(b["src"] == s for b in blds) for s in ("osm", "city", "podium", "levels", "estimate", "override")}
     st = dict(collections.Counter(b["style"] for b in blds))
-    print("CITY_REPORT", {k: len(v) for k, v in city.items()}, "heights", src, "styles", st, f"{time.time() - t0:.0f}s")
+    print("CITY_REPORT", {k: len(v) for k, v in city.items() if k not in ("sea", "full")}, "heights", src, "styles", st, f"{time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

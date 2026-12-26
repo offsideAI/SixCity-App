@@ -2,13 +2,13 @@
 
 The city publishes curb lines but no road or sidewalk areas, so both are made here: a road is what lies between the curbs
 on either side of a street's centre line, and a sidewalk is the strip of block beside it."""
-import math
+import hashlib, heapq, inspect, math, pickle
 import numpy as np
-import shapely
+import pyogrio, shapely
 from shapely import STRtree
-from shapely.geometry import LineString, Polygon, box
-from ..config import RAW, local
-from ..layers import city_layer, polygons
+from shapely.geometry import LineString, Point, Polygon, box
+from ..config import BUILD, RAW, local
+from ..layers import celled, city_layer, polygons
 
 LANDMARKS = {"Coit Tower", "Ferry Building", "Palace of Fine Arts", "Cable Car Museum", "Golden Gate Bridge", "Fort Point National Historic Site", "Fort Point", "Lombard Street",
              "San Francisco City Hall", "San Francisco Maritime Museum", "San Francisco Museum of Modern Art", "Asian Art Museum", "Exploratorium", "Musée Mécanique", "USS Pampanito",
@@ -19,6 +19,9 @@ LIBRARY = "San Francisco Public Library"
 OVERHEAD_WIRE = False
 LANDMARK_PARTS = {}
 SEAWALL = True
+HILLS = True  # parked cars lean with the street
+CELL = 12.5  # steep streets need a finer ground than flat ones
+FOG = True  # a bank of sea fog hides everything beyond the edge
 TURN = math.radians(9)  # the streets north of Market Street
 PICTURE = (4096, 2816)
 
@@ -32,8 +35,7 @@ _VN = (-122.4256, 37.8041), (-122.4237, 37.7962), (-122.4192, 37.7751)  # Van Ne
 _BAY_E, _FERRY = (-122.4045, 37.8067), (-122.3937, 37.7955)
 HOODS = [
     ("Fisherman’s Wharf", [_VN[0], _BAY_E, (-122.4045, 37.8200), (-122.4256, 37.8200)]),
-    ("Golden Gate", [(-122.4660, 37.7900), (-122.4660, 37.8300), (-122.5000, 37.8300), (-122.5000, 37.7900)]),
-    ("Crissy Field", [(-122.4480, 37.7900), (-122.4480, 37.8300), (-122.4660, 37.8300), (-122.4660, 37.7900)]),
+    ("Golden Gate and Crissy Field", [(-122.4480, 37.7900), (-122.4480, 37.8300), (-122.5000, 37.8300), (-122.5000, 37.7900)]),
     ("Marina", [_VN[1], _VN[0], (-122.4256, 37.8300), (-122.4480, 37.8300), (-122.4480, 37.7900), (-122.4225, 37.7900)]),
     ("Chinatown", [(-122.4082, 37.7907), (-122.4102, 37.7977), (-122.4063, 37.7982), (-122.4042, 37.7911)]),
     ("North Beach and Telegraph Hill", [(-122.4143, 37.7972), (-122.4195, 37.8050), _BAY_E, (-122.3950, 37.8067), (-122.3950, 37.7994)]),
@@ -90,17 +92,25 @@ def elevated(kind, p):
 
 
 def decks(osm, area):
-    """Freeway viaducts, and their ramps as separate shapes so that those can come down."""
-    main, ramps = [], []
+    """Freeway viaducts with their ramps, and the part of them that is at full height: they come down over 130 m to every place where the road goes on along the ground."""
+    main, ramps, ends, ground = [], [], [], set()
     for _, t, g in osm["ways"]:
         k = t.get("highway", "")
+        if g.geom_type == "LineString" and t.get("bridge", "no") == "no" and k and k not in ("footway", "path", "steps", "cycleway", "pedestrian"):
+            ground |= {(round(x, 1), round(y, 1)) for x, y, *_ in g.coords}
+        if "Golden Gate Bridge" in t.get("name", "") or "Bay Bridge" in t.get("name", ""):
+            continue  # modelled in Blender
         if t.get("bridge", "no") == "no" or not k.startswith(("motorway", "trunk")) or g.geom_type != "LineString" or not g.intersects(area):
             continue
+        if "_link" not in k:
+            ends += [(round(q[0], 1), round(q[1], 1)) for q in (g.coords[0], g.coords[-1])]
         lanes = int(t["lanes"]) if t.get("lanes", "").isdigit() else 1 if "_link" in k else 4
         (ramps if "_link" in k else main).append(g.buffer(lanes * 1.8 + 1.6, cap_style="flat", join_style="mitre", mitre_limit=2))
     main = shapely.union_all(main).buffer(2).buffer(-2)
     ramps = shapely.difference(shapely.union_all(ramps), main)
-    return [("Highway deck", p) for p in polygons(main.intersection(area.buffer(250))) + polygons(ramps.intersection(area.buffer(250)))]
+    full = shapely.difference(main, shapely.union_all([Point(e).buffer(130) for e in set(ends) & ground]))
+    near = area.buffer(250)
+    return [("Highway deck", p) for p in polygons(main.intersection(near)) + polygons(ramps.intersection(near))], full.intersection(near)
 
 
 def shore(area):
@@ -172,6 +182,48 @@ def streets(osm, area, lines, blocks):
 
 
 def layers(osm, area, blds, water):
+    v = kept_paving(osm, area, blds, water)
+    high, full = decks(osm, area)
+    v = crooked(osm, v)
+    return dict(v, road_area=v["road_area"] + high, full=full)
+
+
+def crooked(osm, v):
+    """The block of Lombard Street with eight bends: a narrow road that winds down between planted beds. The survey only has the outer curbs."""
+    hyde, leavenworth = (-351.5, -694.0), (-207.5, -669.0)
+    block = LineString([hyde, leavenworth])
+    inside = shapely.intersection(block.buffer(15, cap_style="flat"), box(hyde[0] + 13, -760, leavenworth[0] - 11, -600))
+    near = [(t, g) for _, t, g in osm["ways"] if g.geom_type == "LineString" and "highway" in t and g.intersects(inside)]
+    lane = shapely.union_all([g for t, g in near if t.get("name") == "Lombard Street"])
+    drives = shapely.union_all([g.buffer(1.7 if t["highway"] == "service" else 4.2) for t, g in near if t["highway"] in ("service", "residential") and t.get("name") != "Lombard Street"])
+    roads = [p for _, p in v["road_area"]]
+    hit = [i for i, p in enumerate(roads) if p.intersects(inside)]
+    paved = shapely.union_all([roads[i] for i in hit])
+    beds = shapely.difference(shapely.intersection(paved, inside), shapely.union_all([lane.buffer(2.7), drives])).buffer(-.3).buffer(.3)
+    out = [r for i, r in enumerate(v["road_area"]) if i not in set(hit)] + [("Road", p) for p in polygons(shapely.difference(paved, beds))]
+    beds = [p for p in polygons(beds) if p.area > 4]
+    # Bushes and small trees in the beds, clear of the road.
+    b = shapely.union_all(beds)
+    x, y = (a.ravel() for a in np.meshgrid(np.arange(-340, -218, 4.5), np.arange(-705, -655, 4.5)))
+    keep = shapely.contains_xy(b.buffer(-1.4), x, y)
+    bushes = np.column_stack([x[keep], y[keep], np.full(keep.sum(), 2.6)]).astype("f4")
+    return dict(v, road_area=out, green=v.get("green", []) + beds, trees=np.concatenate([v["trees"], bushes]))
+
+
+def kept_paving(osm, area, blds, water):
+    """Two minutes of geometry, kept until the rules or the map change."""
+    rules = "".join(inspect.getsource(f) for f in (closed, streets, paving, shore)) + repr((NOMINAL, REACH, len(blds), (BUILD / "osm.pkl").stat().st_mtime))
+    key, kept = hashlib.sha1(rules.encode()).hexdigest(), BUILD / "layers.pkl"
+    if kept.exists():
+        k, v = pickle.load(open(kept, "rb"))
+        if k == key:
+            return v
+    v = paving(osm, area, blds, water)
+    pickle.dump((key, v), open(kept, "wb"))
+    return v
+
+
+def paving(osm, area, blds, water):
     wide = area.buffer(260)
     c = city_layer(RAW / "sf-curbs-and-islands.geojson", area, columns=["layer"])
     lines = [p for g in shapely.force_2d(c.geometry.values) for p in shapely.get_parts(g) if p.length > .5]
@@ -191,9 +243,11 @@ def layers(osm, area, blds, water):
     walk = shapely.union_all([road.buffer(3.7), *shapely.make_valid(paved)], grid_size=.01).intersection(wide)
     walk = shapely.difference(shapely.difference(shapely.difference(walk, road), foot), sea)
 
-    t = city_layer(RAW / "sf-street-trees.geojson", area, columns=["mapdbh"])
-    t = t[~(t.geometry.is_empty | t.geometry.isna())]
-    trees = [np.column_stack([shapely.get_coordinates(t.geometry.values), np.clip(3.6 + .42 * np.nan_to_num(t.mapdbh.astype(float).values, nan=5), 4, 21)])]
+    # The tree list gives latitude and longitude as plain columns, and trunk width in inches but no height.
+    t = pyogrio.read_dataframe(RAW / "sf-street-trees.geojson", columns=["mapdbh", "latitude", "longitude"], read_geometry=False).dropna(subset=["latitude", "longitude"]).astype(float)
+    x, y = local(t.longitude.values, t.latitude.values)
+    trees = [np.column_stack([x, y, np.clip(3.6 + .42 * np.nan_to_num(t.mapdbh.values, nan=5), 4, 21)])]
+    trees[0] = trees[0][shapely.contains_xy(box(*wide.bounds), x, y)]
     trees += [[(g.x, g.y, 9)] for _, k, g in osm["nodes"] if k.get("natural") == "tree"]
     # The woods of the Presidio and Telegraph Hill are mapped only as areas, so they are planted here.
     rng = np.random.default_rng(1906)
@@ -206,5 +260,95 @@ def layers(osm, area, blds, water):
                 trees.append(at[shapely.contains_xy(p, at[:, 0], at[:, 1])])
     bikes = city_layer(RAW / "sf-bicycle-parking.geojson", area, columns=["objectid"])
     bikes = bikes[~(bikes.geometry.is_empty | bikes.geometry.isna())]
-    return dict(road_area=[("Road", p) for p in polygons(road)] + [(k, p.difference(sea)) for k, p in decks(osm, area) if p.difference(sea).geom_type == "Polygon"], walk_area=polygons(walk), trees=np.concatenate([np.asarray(a, "f8").reshape(-1, 3) for a in trees]).astype("f4"),
+    return dict(road_area=[("Road", p) for p in celled(polygons(road))], walk_area=polygons(walk), trees=np.concatenate([np.asarray(a, "f8").reshape(-1, 3) for a in trees]).astype("f4"),
                 bikes=shapely.get_coordinates(bikes.geometry.values).astype("f4"))
+
+
+def tram(tracks, shortest, turnback):
+    """The cable car over Russian Hill and Nob Hill, from the turntable by the wharf to the one at Market Street, and back.
+    Tracks are mapped in the direction of travel: down Washington Street, up Jackson Street."""
+    net = {}
+    for t in tracks:
+        q = [(round(c[0], 1), round(c[1], 1)) for c in t["geom"].coords]
+        for a, b in zip(q, q[1:]):
+            net.setdefault(a, []).append(b)
+            net.setdefault(b, [])
+
+    def ride(a, b):
+        best = (1e18, None)
+        for start in [n for n in net if math.dist(n, a) < 25]:
+            dist, prev, heap = {start: 0}, {}, [(0, start)]
+            while heap:
+                d, n = heapq.heappop(heap)
+                if d > dist[n]:
+                    continue
+                for m in net[n]:
+                    if d + math.dist(n, m) < dist.get(m, 1e18):
+                        dist[m], prev[m] = d + math.dist(n, m), n
+                        heapq.heappush(heap, (dist[m], m))
+            for e in dist:
+                # As close to both turntables as the rails go, then as short as possible.
+                if math.dist(e, b) < 25 and (score := dist[e] + 20 * (math.dist(start, a) + math.dist(e, b))) < best[0]:
+                    path = [e]
+                    while path[-1] != start:
+                        path.append(prev[path[-1]])
+                    best = score, path[::-1]
+        if best[1] is None:
+            raise SystemExit(f"no cable car track from {a} to {b}")
+        return best[1]
+
+    wharf, market = (-491.5, -141), (711.3, -2610.7)
+    return ride(wharf, market), ride(market, wharf)
+
+
+def guide(leg):
+    """The first drive: along the wharf, then up Hyde Street to the top of the crooked street."""
+    taylor, hyde, top = local(-122.41545, 37.80835), local(-122.42085, 37.80765), local(-122.41935, 37.80210)
+    return leg("Jefferson Street", taylor, hyde) + leg("Hyde Street", hyde, top)[1:]
+
+
+# The headlands across the strait, where the city's survey ends: x, y, height, width. Rough shapes, meant to be seen through fog.
+FAR_HILLS = [(-5950, 3050, 175, 520), (-6350, 3900, 285, 900), (-7500, 2900, 290, 850), (-5500, 4300, 150, 700), (-8900, 3000, 230, 900), (-4300, 5200, 160, 900)]
+SOUTH_TOWER = 606  # metres north of the wharf
+
+
+def spots(osm, ground):
+    """Where each landmark stands: name, position and compass heading."""
+    shapes = {oid: g for oid, _, g in osm["areas"]}
+    def on(oid, inset=0):
+        r = shapely.get_coordinates(shapely.minimum_rotated_rectangle(shapes[oid]))[:4]
+        a, b = r[1] - r[0], r[2] - r[1]
+        if np.hypot(*a) < np.hypot(*b):
+            a, b = b, a
+        return r.mean(0), a / np.hypot(*a), b / np.hypot(*b), np.hypot(*b)
+    def heading(v):
+        return math.degrees(math.atan2(v[0], v[1])) % 360
+    out = []
+    def put(name, x, y, yaw, z=None):
+        out.append(dict(name=name, x=round(float(x), 2), y=round(float(ground(x, y)) if z is None else z, 2), z=round(float(y), 2), yaw=round(yaw, 2)))
+    for name, oid in (("pyramid", 48445946), ("coit_tower", 57649700), ("round_tower", 863944372)):
+        c, u, _, _ = on(oid)
+        put(name, *c, heading(u) % 90)
+    c, u, v, w = on(1117463868)
+    v = v if v[0] < 0 else -v  # the clock tower stands on the side of the city
+    put("ferry_clock", *(c + v * (w / 2 - 6.5)), heading(u) % 90)
+    c, _, _, _ = on(576742590)
+    put("fine_arts", *c, 0)  # its colonnade curves round to the west, the lagoon is to the east
+    # The bridge follows the mapped roadway. Its south tower is one side span out from the anchorage.
+    way = shapely.union_all([g for _, t, g in osm["ways"] if t.get("name") == "Golden Gate Bridge" and t.get("bridge") == "yes"])
+    xy = shapely.get_coordinates(way)
+    k, m = np.polyfit(xy[:, 1], xy[:, 0], 1)
+    put("golden_gate", k * SOUTH_TOWER + m, SOUTH_TOWER, heading((k, 1)), .25)
+    span = shapes[2023137636]
+    r = shapely.get_coordinates(shapely.minimum_rotated_rectangle(span))[:4]
+    a, b = r[1] - r[0], r[2] - r[1]
+    if np.hypot(*a) < np.hypot(*b):
+        a, b, r = b, -a, np.roll(r, -1, 0)
+    p, q = (r[0] + r[3]) / 2, (r[1] + r[2]) / 2
+    if p[0] > q[0]:
+        p, q = q, p
+    d = (q - p) / np.hypot(*(q - p))
+    put("bay_bridge", *(p + d * 372), heading(d), .25)
+    put("antenna", *local(-122.4528, 37.7552), 20, 254)
+    put("island", *local(-122.4230, 37.8267), 302, .25)
+    return out

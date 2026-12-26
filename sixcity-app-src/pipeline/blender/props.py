@@ -139,6 +139,54 @@ def streetcar(front):
     return m
 
 
+def cable_car():
+    """A small open-ended car: a closed cabin in the middle, outward-facing benches and running boards at both ends. Faces +Y, rides on y = 0."""
+    m = Model("tram_cable")
+    L, W = 8.2, 2.3
+    m.box((0, 0, .52), (W * .8, L - .5, .2), "prop_black", .02)
+    m.box((0, 0, .72), (W - .1, L - .1, .2), "cable_red", .03)
+    for s in (-1, 1):
+        m.box((s * (W / 2 + .1), 0, .42), (.3, L - .9, .06), "prop_wood", .01)       # running boards
+        m.box((s * W / 2 * .96, 0, .84), (.05, L - .2, .1), "cable_cream", .01)
+        for y in (-1.45, 1.45):                                                     # wheels
+            for dy in (-.6, .6):
+                m.add(([(s * .56 + (p[2] - .05), y + dy + p[0], .33 + p[1]) for p in lathe([(0, 0), (.33, 0), (.33, .1), (0, .1)], 16)[0]], lathe([(0, 0)] * 4, 16)[1]), "prop_dark")
+    # Cabin.
+    m.box((0, 0, 1.24), (W - .16, 3.9, .86), "cable_red", .03)
+    m.box((0, 0, 1.72), (W - .12, 3.94, .08), "cable_cream", .01)
+    m.box((0, 0, 2.2), (W - .26, 3.8, .92), "prop_glass")
+    for s in (-1, 1):
+        for i in range(6):
+            m.box((s * (W / 2 - .1), -1.9 + i * .76, 2.2), (.09, .1, .94), "cable_cream", .01)
+        for i in range(5):
+            m.box((s * (W / 2 - .07), -1.52 + i * .76, 1.24), (.03, .52, .56), "cable_cream", .01)
+        for e in (-1, 1):
+            m.box((s * .75, e * 1.94, 1.95), (.6, .07, 1.5), "cable_red", .01)
+            m.box((s * .75, e * 1.945, 2.2), (.42, .09, .8), "prop_glass")
+            # Open ends: benches back to back, and posts to hold on to.
+            m.box((s * .62, e * 2.95, 1.06), (.72, 1.7, .08), "prop_wood", .02)
+            m.box((s * .24, e * 2.95, 1.42), (.07, 1.7, .68), "prop_wood", .02)
+            m.box((s * .62, e * 2.95, .92), (.62, 1.6, .24), "cable_red", .02)
+            for y in (2.12, 2.95, 3.85):
+                m.add(tube([(s * (W / 2 - .06), e * y, .82), (s * (W / 2 - .06), e * y, 2.72)], .024, 8), "prop_rim", True)
+    for e in (-1, 1):
+        m.box((0, e * 3.96, 1.16), (W - .3, .08, .72), "cable_red", .03)
+        m.box((0, e * 4.0, 1.2), (1.2, .04, .4), "cable_cream", .01)
+        m.add(([(p[0], e * (4.0 + p[2]), 1.72 + p[1]) for p in lathe([(0, 0), (.17, 0), (.17, .1), (.13, .13), (0, .13)], 18)[0]], lathe([(0, 0)] * 5, 18)[1]), "prop_headlight")
+        for s in (-1, 1):
+            m.box((s * (W / 2 - .1), e * 3.92, 1.9), (.08, .08, 1.7), "cable_cream", .01)
+    m.box((.3, 2.35, 1.3), (.06, .06, 1.2), "prop_steel", .01)                       # grip and brake levers
+    m.box((-.12, 2.35, 1.25), (.06, .06, 1.1), "prop_steel", .01)
+    # Roof with a raised clerestory, rounded at the ends.
+    m.box((0, 0, 2.78), (W + .1, L - .1, .1), "cable_cream", .04)
+    m.box((0, 0, 2.86), (W - .2, L - .5, .1), "prop_grey", .04)
+    m.box((0, 0, 3.0), (1.1, L - 1.5, .26), "cable_red", .03)
+    m.box((0, 0, 3.0), (1.13, L - 1.9, .13), "prop_glass")
+    m.box((0, 0, 3.15), (1.3, L - 1.3, .07), "prop_grey", .03)
+    m.add(([(p[0], 1.2 + p[1], p[2]) for p in lathe([(0, 3.18), (.05, 3.18), (.05, 3.26), (.16, 3.28), (.12, 3.42), (0, 3.45)], 14)[0]], lathe([(0, 0)] * 6, 14)[1]), "prop_yellow", True)
+    return m
+
+
 def walker():
     """Separate limbs with pivots at their joints; the game swings them. Everything faces +Y."""
     import bpy
@@ -168,7 +216,7 @@ def walker():
 
 
 JOBS = {"lamp": lamp, "signal": signal, "bench": bench, "bin": bin_, "planter": planter, "hydrant": hydrant, "bikering": bikering,
-        "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False)}
+        "tram_front": lambda: streetcar(True), "tram_mid": lambda: streetcar(False), "tram_cable": cable_car}
 for name, fn in JOBS.items():
     if ONLY and name not in ONLY:
         continue

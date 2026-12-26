@@ -21,8 +21,12 @@ namespace SixCity.Core
                 if (!asset) asset = Resources.Load<TextAsset>("Text/en");
                 foreach (var r in JsonUtility.FromJson<Table>(asset.text).rows) map[r.key] = r.text;
             }
+            // A city may have its own words for the same thing, under key@city.
+            if (Game.City != City.Toronto && map.TryGetValue($"{key}@{Game.City.Id()}", out var own)) return own;
             return map.TryGetValue(key, out var t) ? t : key;
         }
+
+        public static string Of(City city, string key) { Get(key); return map.TryGetValue($"{key}@{city.Id()}", out var own) ? own : Get(key); }
 
         public static string Get(string key, params object[] args) => string.Format(Get(key), args);
     }

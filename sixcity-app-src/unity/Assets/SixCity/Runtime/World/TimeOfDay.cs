@@ -17,7 +17,9 @@ namespace SixCity.World
         public Volume look;
         public VolumeProfile dayLook, nightLook;
         public TextAsset lights;
+        public TextAsset fog; // where the fog bank lies round the city, or none
         public Material glow;
+        public Vector2 downtown = new(-120, 260); // where the lit skyline stands, for the water's reflections
 
         /// <summary>Full moon in the south-southwest, over the lake.</summary>
         public static readonly Vector3 Moon = Quaternion.Euler(-23, 202, 0) * Vector3.forward;
@@ -26,7 +28,11 @@ namespace SixCity.World
         const float Snap = 31.75f / 127; // lamp positions are stored in steps of 25 cm
 
         static readonly int Night = Shader.PropertyToID("_SixNight");
-        Texture2D lamps, land; Cubemap mirror;
+        static readonly int Bank = Shader.PropertyToID("_SixFogBank");
+        static readonly Color DayFog = new Color(.60f, .645f, .69f).gamma, NightFog = new Color(.050f, .046f, .052f).gamma;
+        const float Density = .013f, Top = 72, Thin = 34;
+        byte[] bank; float bankX, bankZ, bankStep; int bankW, bankH;
+        Texture2D lamps, land, fogMap; Cubemap mirror;
         Mesh heads;
 
         public static TimeOfDay Current { get; private set; }
@@ -36,14 +42,17 @@ namespace SixCity.World
 
         void OnDestroy()
         {
-            Shader.SetGlobalFloat(Night, 0);
-            foreach (var o in new UnityEngine.Object[] { lamps, land, heads, mirror }) if (o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+            RenderPipelineManager.beginCameraRendering -= Look;
+            Shader.SetGlobalFloat(Night, 0); Shader.SetGlobalVector(Bank, Vector4.zero);
+            foreach (var o in new UnityEngine.Object[] { lamps, land, heads, mirror, fogMap }) if (o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
             if (Current == this) Current = null;
         }
 
         public void Apply(bool night)
         {
-            Shader.SetGlobalFloat(Night, night ? 1 : 0);
+            Shader.SetGlobalFloat(Night, night ? 1 : 0); Shader.SetGlobalVector("_SixDowntown", downtown);
+            if (fog) { if (!fogMap) LayFog(); RenderSettings.fogColor = night ? NightFog : DayFog; RenderSettings.fogDensity = .00016f; }
+            else Shader.SetGlobalVector(Bank, Vector4.zero);
             if (!night) return; // the scene is saved as day
             if (!lamps) Build();
             sun.transform.rotation = Quaternion.LookRotation(-Moon);
@@ -51,10 +60,38 @@ namespace SixCity.World
             Shader.SetGlobalVector("_SixMoon", new Vector4(Moon.x, Moon.y, Moon.z, 1));
             look.sharedProfile = nightLook;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = mirror;
-            RenderSettings.fogColor = LinearFog; RenderSettings.fogDensity = .00017f;
+            if (!fog) { RenderSettings.fogColor = LinearFog; RenderSettings.fogDensity = .00017f; }
             RenderSettings.ambientMode = AmbientMode.Trilight; // for the few materials that are not ours
             RenderSettings.ambientSkyColor = new Color(.19f, .22f, .28f); RenderSettings.ambientEquatorColor = new Color(.21f, .19f, .17f); RenderSettings.ambientGroundColor = new Color(.2f, .16f, .12f);
         }
+
+        /// <summary>fog.bytes, written by pipeline/sixcity/lights.py: one byte of fog for every few metres of map.</summary>
+        void LayFog()
+        {
+            var b = fog.bytes;
+            if (b[0] != 'S' || b[3] != 'F') { Debug.LogError("[SixCity] fog.bytes is not readable"); return; }
+            bankX = BitConverter.ToSingle(b, 8); bankZ = BitConverter.ToSingle(b, 12); bankStep = BitConverter.ToSingle(b, 16); bankW = BitConverter.ToInt32(b, 20); bankH = BitConverter.ToInt32(b, 24);
+            bank = new byte[bankW * bankH]; Buffer.BlockCopy(b, 28, bank, 0, bank.Length);
+            fogMap = new Texture2D(bankW, bankH, GraphicsFormat.R8_UNorm, TextureCreationFlags.None) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            fogMap.SetPixelData(bank, 0); fogMap.Apply(false, true);
+            Shader.SetGlobalTexture("_SixFogMap", fogMap); Shader.SetGlobalVector("_SixFogArea", new Vector4(bankX, bankZ, 1 / (bankW * bankStep), 1 / (bankH * bankStep)));
+            RenderPipelineManager.beginCameraRendering += Look;
+        }
+
+        /// <summary>0 in the clear, 1 deep in the bank.</summary>
+        public float FogOver(Vector3 p)
+        {
+            if (bank == null) return 0;
+            float x = Mathf.Clamp((p.x - bankX) / bankStep - .5f, 0, bankW - 1.001f), z = Mathf.Clamp((p.z - bankZ) / bankStep - .5f, 0, bankH - 1.001f);
+            int i = (int)x, j = (int)z; float u = x - i, v = z - j; var k = j * bankW + i;
+            return Mathf.Lerp(Mathf.Lerp(bank[k], bank[k + 1], u), Mathf.Lerp(bank[k + bankW], bank[k + bankW + 1], u), v) / 255f;
+        }
+
+        /// <summary>How deep in the fog a point is: 1 inside the bank, falling to 0 high above it.</summary>
+        public float FogIn(Vector3 p) => FogOver(p) * Mathf.Exp(-Mathf.Max(p.y - Top, 0) / Thin);
+        public void FogAt(Vector3 eye) { if (bank != null) Shader.SetGlobalVector(Bank, new Vector4(Density, Top, Thin, FogIn(eye))); }
+
+        void Look(ScriptableRenderContext _, Camera c) => FogAt(c.transform.position);
 
         /// <summary>A plain dark sky for the soft reflections in walls and roads.</summary>
         static Cubemap Dark()
@@ -130,6 +167,6 @@ namespace SixCity.World
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Current = null; Shader.SetGlobalFloat(Night, 0); }
+        static void Reset() { Current = null; Shader.SetGlobalFloat(Night, 0); Shader.SetGlobalVector(Bank, Vector4.zero); }
     }
 }

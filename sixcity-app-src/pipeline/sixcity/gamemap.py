@@ -211,6 +211,8 @@ def picture(city, area):
                     for r in p.interiors if hole else []:
                         d.polygon(pt(shapely.get_coordinates(r)), fill=hole)
     land = area.difference(shapely.union_all(shapely.buffer(city["water"], 0)))
+    if here.FOG:  # what lies beyond the edge is land too, only paler and empty
+        fill([here.shore(area)], (38, 48, 50), (33, 52, 58))
     fill([land], (44, 46, 45), (33, 52, 58))
     fill(city["green"], (52, 74, 50))
     fill([b["geom"] for b in city["buildings"] if b["geom"].area > 60], (62, 63, 61))

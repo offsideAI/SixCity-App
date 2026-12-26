@@ -28,7 +28,7 @@ Shader "SixCity/Guide"
                 clip(_SixGuide - .01 - Noise(i.ws.xz * 9) * (1 - _SixGuide) - step(.74, wear));
                 InputData d = SixInput(i.ws, i.p, half3(0, 1, 0), i.fog);
                 half4 c = UniversalFragmentPBR(d, SixSurface(_Color.rgb * lerp(.8, 1.05, wear), 0, .35, 1));
-                return half4(MixFog(c.rgb, i.fog), 1);
+                return half4(SixFog(c.rgb, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

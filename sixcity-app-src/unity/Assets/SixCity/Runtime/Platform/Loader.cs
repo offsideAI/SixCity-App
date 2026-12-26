@@ -22,7 +22,14 @@ namespace SixCity.Platform
             if (i < 0 || i + 1 >= a.Length) yield break;
             if (a[i + 1] == "landing") { yield return Landing(); yield break; }
             yield return null;
-            Game.Pick(Array.IndexOf(a, "-night") >= 0 ? Adventure.Night : Adventure.Day);
+            var c = Array.IndexOf(a, "-sanfrancisco") >= 0 ? City.SanFrancisco : City.Toronto;
+            if (c.Pack() is { Installed: false } pack)
+            {
+                yield return pack.Download();
+                Debug.Log($"PACK_REPORT {c.Id()} {pack.Now} {pack.Problem} MB={pack.Size / 1e6:F0} seconds={Time.realtimeSinceStartup:F0}");
+                if (!pack.Installed) yield break;
+            }
+            Game.Pick(Array.IndexOf(a, "-night") >= 0 ? Adventure.Night : Adventure.Day, c);
         }
 
         void OnDestroy() => Game.Picked -= Open;
@@ -41,7 +48,7 @@ namespace SixCity.Platform
                 for (var end = Time.realtimeSinceStartup + 1.5f; Screen.width < Screen.height && Time.realtimeSinceStartup < end;) yield return null;
                 Screen.orientation = ScreenOrientation.AutoRotation; // either way round, but always sideways
             }
-            Addressables.LoadSceneAsync("City");
+            Addressables.LoadSceneAsync(Game.City.Scene());
         }
 
         /// <summary>Check from the command line: picture the landing screen, visit the night, come home, visit the day, come home.</summary>

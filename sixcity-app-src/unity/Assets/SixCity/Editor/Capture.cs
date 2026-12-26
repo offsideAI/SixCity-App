@@ -11,7 +11,7 @@ namespace SixCity.Editor
     /// <summary>Renders the fixed cameras in qa/cameras.json. Args: -shots name,name -out folder.</summary>
     public static class Capture
     {
-        [Serializable] public class Shot { public string name, scene; public float[] pos, look; public float fov = 50; public int w = 1600, h = 900; }
+        [Serializable] public class Shot { public string name, scene, city; public float[] pos, look; public float fov = 50; public int w = 1600, h = 900; }
         [Serializable] public class ShotList { public List<Shot> shots; }
 
         public static string Arg(string key, string fallback = null)
@@ -30,10 +30,10 @@ namespace SixCity.Editor
             string open = null; var night = Array.IndexOf(Environment.GetCommandLineArgs(), "-night") >= 0;
             foreach (var s in list.shots)
             {
-                if (only != null && Array.IndexOf(only, s.name) < 0) continue;
+                if (only != null && Array.IndexOf(only, s.name) < 0 || (string.IsNullOrEmpty(s.city) ? "toronto" : s.city) != Core.Cities.Id(Town.City)) continue;
                 if (open != s.scene) {
                     open = s.scene;
-                    var made = $"Assets/Generated/{open}.unity";
+                    var made = $"{Town.Generated}/{open}.unity";
                     EditorSceneManager.OpenScene(File.Exists(made) ? made : $"{ProjectSetup.Scenes}/{open}.unity");
                     foreach (var t in UnityEngine.Object.FindObjectsByType<World.TimeOfDay>(FindObjectsSortMode.None)) t.Apply(night);
                     if (night) DynamicGI.UpdateEnvironment();

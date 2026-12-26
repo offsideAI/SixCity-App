@@ -4,6 +4,7 @@ using System.IO;
 using NUnit.Framework;
 using SixCity.Core;
 using SixCity.Places;
+using SixCity.Story;
 using SixCity.Street;
 using SixCity.Vehicle;
 using SixCity.World;
@@ -20,15 +21,16 @@ namespace SixCity.Tests.PlayMode
     {
         string save;
 
-        IEnumerator Open(bool rented)
+        IEnumerator Open(bool rented, City city = City.Toronto)
         {
             save = Path.Combine(Application.temporaryCachePath, $"test-{System.Guid.NewGuid():N}.json");
             SaveGame.Path = save;
             SaveGame.Forget();
-            SaveGame.Current.data.rented = rented;
+            Game.Enter(city);
+            SaveGame.Current.Rented = rented;
             Controls.Scripted = true;
             Controls.Now = default;
-            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/City.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(city == City.Toronto ? "Assets/Generated/City.unity" : $"Assets/Generated/{city.Id()}/City.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return Until(() => Game.Phase != Phase.Arrival || Controls.Scripted && Streamer.Current.Loaded > 3, 40, "the first tiles");
         }
 
@@ -51,9 +53,14 @@ namespace SixCity.Tests.PlayMode
         [TearDown] public void Down() { foreach (var g in real) InputSystem.AddDevice(g); real.Clear(); Time.timeScale = 1; Game.Restart(); SixCity.Platform.Boot.Want = null; Controls.Television = Controls.Remote = false; Controls.Scripted = false; Controls.Now = default; SaveGame.Path = null; SaveGame.Forget(); if (File.Exists(save)) File.Delete(save); }
 
         [UnityTest, Timeout(170000)]
-        public IEnumerator Drive_FromUnionStation_ToNathanPhillipsSquare()
+        public IEnumerator Drive_FromUnionStation_ToNathanPhillipsSquare() => FirstDrive(City.Toronto);
+
+        [UnityTest, Timeout(170000)]
+        public IEnumerator Wharf_DrivesUpHydeStreet() => FirstDrive(City.SanFrancisco);
+
+        IEnumerator FirstDrive(City city)
         {
-            yield return Open(false);
+            yield return Open(false, city);
             yield return new WaitForSeconds(1);
             Controls.Now.confirm = true;                                   // skip the arrival
             yield return Until(() => Game.Phase == Phase.Rental, 20, "the kiosk");
@@ -82,6 +89,7 @@ namespace SixCity.Tests.PlayMode
             Assert.That(top * 3.6f, Is.InRange(30f, 42f));
             Assert.Less(gap, .1f, "the cart outran the streaming");
             Assert.Less(maxStuck, 14f);
+            Assert.Greater(Object.FindAnyObjectByType<Walkers>().Active, 5, "the streets are empty");
             yield return Until(() => Game.Phase == Phase.Free, 15, "the end of the first drive");
         }
 
@@ -122,22 +130,7 @@ namespace SixCity.Tests.PlayMode
             Assert.Greater(cart.transform.position.y, from + 20);
             Controls.Now = default;
 
-            // Fill the Financial District page by pulling up beside eight places on named streets.
-            var hood = System.Array.FindIndex(map.hoods, h => h.name == "Financial District");
-            int stamped = 0, tried = 0;
-            foreach (var p in map.places)
-            {
-                if (p.hood != hood || SaveGame.Current.Has(p.id) || stamped >= CityMap.PageSize) continue;
-                if (!map.NearestRoad(p.pos, out var road, out var at, out var along, 3) || (at - p.pos).magnitude > 9) continue;
-                if (++tried > 40) break;
-                cart.Hold(true); cart.Place(at + Vector3.up * .8f, Quaternion.LookRotation(along).eulerAngles.y);
-                yield return Until(() => Streamer.Current.ReadyAt(at), 30, "a tile");
-                cart.Hold(false); cart.Place(Cart.Ground(at) + Vector3.up * .5f, cart.Yaw);
-                var before = Passport.Current.Total;
-                for (var t = 0f; t < 2.5f && Passport.Current.Total == before; t += Time.deltaTime) yield return null;
-                if (Passport.Current.Total > before) stamped++;
-            }
-            Assert.AreEqual(CityMap.PageSize, Passport.Current.Count(hood), $"tried {tried}");
+            yield return Fill("Financial District");
             yield return Until(() => Game.Phase == Phase.TowerFlight, 10, "the CN Tower scene");
             yield return new WaitForSeconds(3);
             Assert.Greater(cart.transform.position.y, 100);
@@ -161,7 +154,88 @@ namespace SixCity.Tests.PlayMode
             SaveGame.Forget();
             Assert.AreEqual(total, SaveGame.Current.data.stamps.Count);
             Assert.IsTrue(SaveGame.Current.data.towerSeen);
-            Debug.Log($"GAME_REPORT stamps={total} tried={tried} pad={pad}");
+            Debug.Log($"GAME_REPORT stamps={total} pad={pad}");
+        }
+
+        /// <summary>Fills a passport page by pulling up beside eight places on named streets.</summary>
+        static IEnumerator Fill(string page)
+        {
+            var map = CityMap.Current; var cart = Cart.Current;
+            var hood = System.Array.FindIndex(map.hoods, h => h.name == page);
+            int stamped = 0, tried = 0;
+            foreach (var p in map.places)
+            {
+                if (p.hood != hood || SaveGame.Current.Has(p.id) || stamped >= CityMap.PageSize) continue;
+                if (!map.NearestRoad(p.pos, out var road, out var at, out var along, 3) || (at - p.pos).magnitude > 9) continue;
+                if (++tried > 40) break;
+                cart.Hold(true); cart.Place(at + Vector3.up * .8f, Quaternion.LookRotation(along).eulerAngles.y);
+                yield return Until(() => Streamer.Current.ReadyAt(at), 30, "a tile");
+                cart.Hold(false); cart.Place(Cart.Ground(at) + Vector3.up * .5f, cart.Yaw);
+                var before = Passport.Current.Total;
+                for (var t = 0f; t < 2.5f && Passport.Current.Total == before; t += Time.deltaTime) yield return null;
+                if (Passport.Current.Total > before) stamped++;
+            }
+            Assert.AreEqual(CityMap.PageSize, Passport.Current.Count(hood), $"tried {tried}");
+        }
+
+        [UnityTest, Timeout(170000)]
+        public IEnumerator Wharf_FillsAPage_AndRisesOverTheGoldenGate()
+        {
+            yield return Open(true, City.SanFrancisco);
+            yield return Until(() => Game.Phase == Phase.Free, 20, "free roam");
+            var cart = Cart.Current; var time = TimeOfDay.Current; var bridge = Director.Current.bridge;
+            yield return Fill("Chinatown");
+            yield return Until(() => Game.Phase == Phase.TowerFlight, 10, "the bridge scene");
+            yield return new WaitForSeconds(3);
+            var low = cart.transform.position; Assert.Less((low - bridge).magnitude, 700); Assert.Greater(time.FogIn(low), .5f, "it should start in the fog");
+            yield return Until(() => cart.transform.position.y > 240, 30, "the climb");
+            Assert.Less(time.FogIn(cart.transform.position), .1f, "it should come out above the fog");
+            yield return Until(() => Game.Phase == Phase.Free, 30, "control after the scene");
+            Assert.IsTrue(cart.Flying); Assert.IsTrue(SaveGame.Current.FinaleSeen); Assert.Greater(cart.transform.position.y, 200);
+
+            // Toronto's story is its own.
+            Game.Enter(City.Toronto); Assert.IsFalse(SaveGame.Current.FinaleSeen); Assert.IsFalse(SaveGame.Current.Rented); Game.Enter(City.SanFrancisco);
+            SaveGame.Forget(); Assert.IsTrue(SaveGame.Current.FinaleSeen);
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Wharf_CableCarClimbsTheHill_AndTheEdgeIsFog()
+        {
+            yield return Open(true, City.SanFrancisco);
+            yield return Until(() => Game.Phase == Phase.Free, 20, "free roam");
+            var tram = Streetcar.Current; var time = TimeOfDay.Current;
+            Assert.AreEqual(1, tram.sections.Length);
+            // Clear downtown and at the wharf, thick beyond the edge of the map, thin high above it.
+            Assert.Less(time.FogIn(new Vector3(0, 5, 0)), .02f); Assert.Less(time.FogIn(new Vector3(1400, 20, -1900)), .02f);
+            Assert.Greater(time.FogIn(new Vector3(-3200, 30, -3500)), .8f); Assert.Less(time.FogIn(new Vector3(-3200, 400, -3500)), .3f);
+            yield return Until(() => tram.Speed > 3, 30, "the cable car to move");
+            var car = tram.sections[0].transform; var from = car.position; Time.timeScale = 4; var steepest = 0f; var off = 0f;
+            for (var t = Time.time; Time.time < t + 90;)
+            {
+                steepest = Mathf.Max(steepest, Mathf.Abs(Mathf.DeltaAngle(0, car.eulerAngles.x)));
+                var p = car.position; if (Streamer.Current.ReadyAt(p)) off = Mathf.Max(off, Mathf.Abs(p.y - Cart.Ground(p + Vector3.up * .2f).y));
+                yield return null;
+            }
+            Debug.Log($"CABLE_REPORT moved={(car.position - from).magnitude:F0} rise={car.position.y - from.y:F0} steepest={steepest:F1} off={off:F2}");
+            Assert.Greater((car.position - from).magnitude, 120); Assert.Greater(steepest, 4, "it should lean with the hill");
+        }
+
+        [UnityTest, Timeout(170000)]
+        public IEnumerator Landing_OpensSanFrancisco_FromItsOwnCard()
+        {
+            save = Path.Combine(Application.temporaryCachePath, $"test-{System.Guid.NewGuid():N}.json");
+            SaveGame.Path = save; SaveGame.Forget();
+            Controls.Scripted = true; Controls.Now = default;
+            SceneManager.LoadScene("Boot"); yield return null; yield return null;
+            Submit(Find<UnityEngine.UIElements.Button>("land.day@sanfrancisco"));
+            yield return Until(() => Cart.Current && Streamer.Current && Streamer.Current.Loaded > 3, 60, "San Francisco");
+            Assert.AreEqual(City.SanFrancisco, Game.City); Assert.IsTrue(System.Array.Exists(CityMap.Current.hoods, h => h.name == "Chinatown"));
+            // And back to Toronto, which must find its own map again.
+            Game.Show(Panel.Settings); yield return null; yield return null;
+            Submit(Find<UnityEngine.UIElements.Button>("home.long")); yield return null; yield return null;
+            Submit(Find<UnityEngine.UIElements.Button>("land.day"));
+            yield return Until(() => Cart.Current && Streamer.Current && Streamer.Current.Loaded > 3, 60, "Toronto");
+            Assert.AreEqual(City.Toronto, Game.City); Assert.IsTrue(System.Array.Exists(CityMap.Current.hoods, h => h.name == "Financial District")); Assert.IsFalse(System.Array.Exists(CityMap.Current.hoods, h => h.name == "Nob Hill"));
         }
 
         [UnityTest, Timeout(170000)]

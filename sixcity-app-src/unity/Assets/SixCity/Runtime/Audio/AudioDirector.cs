@@ -10,6 +10,7 @@ namespace SixCity.Audio
     public sealed class AudioDirector : MonoBehaviour
     {
         readonly Dictionary<string, AudioClip> clips = new();
+        public bool bay; // water to the north and east, not to the south
         AudioSource oneShot, motor, rotor, tyres, city, wind, water, horn, tram;
 
         AudioClip Clip(string name)
@@ -39,6 +40,7 @@ namespace SixCity.Audio
             Game.Sound += Play;
         }
 
+        float Near(Vector3 p) => bay ? Mathf.Max(Mathf.InverseLerp(-350, 80, p.z), Mathf.InverseLerp(1700, 2300, p.x)) : Mathf.InverseLerp(-250, -700, p.z);
         void OnDestroy() => Game.Sound -= Play;
         void Play(string name) { var c = Clip(name); if (c) oneShot.PlayOneShot(c); }
 
@@ -53,7 +55,7 @@ namespace SixCity.Audio
             rotor.volume = Mathf.Lerp(rotor.volume, (1 - ground) * .5f, k); rotor.pitch = .9f + Mathf.Max(cart.Throttle, 0) * .2f;
             wind.volume = Mathf.Lerp(wind.volume, Mathf.Max(air, (1 - ground) * v / 40f) * .5f, k);
             city.volume = Mathf.Lerp(city.volume, (1 - air) * .4f, k);
-            water.volume = Mathf.Lerp(water.volume, Mathf.InverseLerp(-250, -700, cart.transform.position.z) * (1 - air) * .4f, k);
+            water.volume = Mathf.Lerp(water.volume, Near(cart.transform.position) * (1 - air) * .4f, k);
             horn.volume = Controls.Now.horn && Game.CanDrive ? .7f : 0;
             if (tram) tram.volume = .25f + .5f * Mathf.Clamp01(Streetcar.Current.Speed / 8);
         }

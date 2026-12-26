@@ -4,43 +4,64 @@
       "id": "osm",
       "file": "norcal-261225.osm.pbf",
       "url": "https://download.geofabrik.de/north-america/us/california/norcal/norcal-261225.osm.pbf",
-      "licence": "ODbL-1.0"
+      "licence": "ODbL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "f0b05c22fa3d9f3133ebdf31930627ec73cb31d66cbd4de4c819e917663ed83d",
+      "bytes": 660115194
     },
     {
       "id": "buildings",
       "file": "sf-building-footprints.geojson",
       "url": "https://data.sf.gov/resource/ynuv-fyni.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "5b2ee7085f3c1476ea082e314799287d32094e1ddfe96f9bb59dd4fa8d5c41ce",
+      "bytes": 320707471
     },
     {
       "id": "contours",
       "file": "sf-elevation-contours.geojson",
       "url": "https://data.sf.gov/resource/6d73-6c4f.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "39210155c31ec765635bfdbdf1fdd1994c786e9a568300cef59b76124d8d6310",
+      "bytes": 187713317
     },
     {
       "id": "curbs",
       "file": "sf-curbs-and-islands.geojson",
       "url": "https://data.sf.gov/resource/emxt-b6yg.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "25f2371275a6dcd6ce04ea7eb2d365db2fc07a09280d904b0584c0f9302b5cf6",
+      "bytes": 104173156
     },
     {
       "id": "trees",
       "file": "sf-street-trees.geojson",
       "url": "https://data.sf.gov/resource/tkzw-k3nq.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "ba83f9c4317c1547eb393a111023b96549b6400c3828447e1a7cc18febd49fe6",
+      "bytes": 117591967
     },
     {
       "id": "shoreline",
       "file": "sf-shoreline.geojson",
       "url": "https://data.sf.gov/resource/txuc-3kzm.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "660b70e1d0606e8981c7d79b64c786b0b89aac57fc4d84f1aeffbd4d0b570058",
+      "bytes": 1510544
     },
     {
       "id": "bikes",
       "file": "sf-bicycle-parking.geojson",
       "url": "https://data.sf.gov/resource/hn4j-6fx5.geojson?$limit=500000",
-      "licence": "PDDL-1.0"
+      "licence": "PDDL-1.0",
+      "fetched": "2026-12-26",
+      "sha256": "805cf3ddb988b114053101f2cf6648434f7f9d801e7cc3723b0f35639703b491",
+      "bytes": 2914935
     }
   ]
 }

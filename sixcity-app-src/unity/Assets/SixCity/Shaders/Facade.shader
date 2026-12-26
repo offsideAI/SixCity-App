@@ -26,6 +26,8 @@ Shader "SixCity/Facade"
         _Blinds ("Share of windows with blinds", Range(0,1)) = 0.35
         _Lit ("Share of rooms lit", Range(0,1)) = 0.2
         _Joints ("Panel joints", Range(0,1)) = 0
+        _Hue ("Colour varies by building", Range(0,1)) = 0
+        _Boards ("Clapboard", Range(0,1)) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
     SubShader
@@ -36,7 +38,7 @@ Shader "SixCity/Facade"
         TEXTURE2D(_Wall); SAMPLER(sampler_Wall); TEXTURE2D(_WallN); TEXTURE2D(_WallM);
         CBUFFER_START(UnityPerMaterial)
         half4 _TintA, _TintB, _Frame, _Glass, _Span;
-        float _WallScale, _WallSmooth, _Bay, _Floor, _WinW, _Sill, _Head, _Depth, _Panes, _Mullion, _Reflect, _Spandrel, _Vary, _Blinds, _Lit, _Joints, _Cull;
+        float _WallScale, _WallSmooth, _Bay, _Floor, _WinW, _Sill, _Head, _Depth, _Panes, _Mullion, _Reflect, _Spandrel, _Vary, _Blinds, _Lit, _Joints, _Hue, _Boards, _Cull;
         CBUFFER_END
         ENDHLSL
         Pass

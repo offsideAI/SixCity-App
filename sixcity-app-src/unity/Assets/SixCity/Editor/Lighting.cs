@@ -46,7 +46,9 @@ namespace SixCity.Editor
             var time = new GameObject("TimeOfDay", typeof(TimeOfDay)).GetComponent<TimeOfDay>();
             time.sun = sun; time.look = vol; time.dayLook = vol.sharedProfile;
             time.nightLook = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{ProjectSetup.Settings}/NightLook.asset");
-            time.lights = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Generated/Map/lights.bytes");
+            time.lights = AssetDatabase.LoadAssetAtPath<TextAsset>(Town.Generated + "/Map/lights.bytes");
+            time.fog = AssetDatabase.LoadAssetAtPath<TextAsset>(Town.Generated + "/Map/fog.bytes"); // none for Toronto
+            if (!Town.Home) time.downtown = new Vector2(1500, -1900);
             time.glow = Materials.Make("glow", "SixCity/Glow");
             Shader.SetGlobalFloat("_SixNight", 0);
             DynamicGI.UpdateEnvironment();

@@ -34,7 +34,7 @@ namespace SixCity.World
                 {
                     var i = Mathf.Clamp((int)(p.pos.x / Tile.Size * Clusters), 0, Clusters - 1) + Clusters * Mathf.Clamp((int)(p.pos.z / Tile.Size * Clusters), 0, Clusters - 1);
                     var s = kind.byHeight ? p.scale / kind.height : p.scale;
-                    (cells[i] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(t.transform.position + p.pos, Quaternion.Euler(0, p.yaw, 0), Vector3.one * s));
+                    (cells[i] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(t.transform.position + p.pos, p.Turn, Vector3.one * s));
                 }
                 var set = new Set { kind = kind };
                 foreach (var c in cells)
