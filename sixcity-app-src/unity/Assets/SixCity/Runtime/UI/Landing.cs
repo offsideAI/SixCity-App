@@ -86,7 +86,9 @@ namespace SixCity.UI
             }
             // A remote, controller or keyboard moves a highlight; a finger needs none.
             var c = Controls.Now;
-            var step = c.pan.x > .5f || c.pan.y < -.5f ? 1 : c.pan.x < -.5f || c.pan.y > .5f ? -1 : 0;
+            // The stronger direction counts: left and a little down is left.
+            var along = Mathf.Abs(c.pan.x) > Mathf.Abs(c.pan.y) ? c.pan.x : -c.pan.y;
+            var step = along > .5f ? 1 : along < -.5f ? -1 : 0;
             var mark = !Controls.Touching && (marked || step != 0 || c.confirm || Gamepad.current != null || !Television.Touch);
             if (step != 0 && !moved) chosen = Mathf.Clamp(chosen + (marked ? step : 0), 0, 1);
             moved = step != 0; marked = mark;

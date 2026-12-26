@@ -85,21 +85,27 @@ namespace SixCity.Platform
         void ReadRemote(ref DriveInput c)
         {
             var can = Game.CanDrive;
-            if (steers != can) { steers = can; AppleTv.Mode(landing, can); }
             var pad = InHand();
             Controls.Remote = IsRemote(pad);
+            if (steers != can) { steers = can; AppleTv.Mode(landing); }
             if (pad == null || !Controls.Remote) { Controls.Rolling = stopping = false; pressed = -1; return; }
 
-            var thumb = pad.leftStick.ReadValue(); var still = thumb.sqrMagnitude < .04f;
-            // The buttons say which way, the thumb says how far, so that a resting thumb does nothing.
-            float far = Mathf.Abs(thumb.y), way = pad.dpad.up.isPressed ? 1 : pad.dpad.down.isPressed ? -1 : Mathf.Sign(thumb.y);
-            bool pushed = pad.dpad.up.isPressed || pad.dpad.down.isPressed;
-            bool up = way > 0 && (still ? pushed : far > .45f), down = way < 0 && (still ? pushed : far > .6f && Mathf.Abs(thumb.x) < .7f);
+            // The direction buttons come on at the lightest touch beside the centre, so they only tell up from down. Where the thumb is decides.
+            var thumb = pad.leftStick.ReadUnprocessedValue();
+            thumb.y = Mathf.Abs(thumb.y) * (pad.dpad.up.isPressed ? 1 : pad.dpad.down.isPressed ? -1 : Mathf.Sign(thumb.y));
+            var swipe = Swipe(thumb, c.confirm);
+            if (!can)
+            {
+                Controls.Rolling = stopping = false; pressed = -1;
+                c.pan = Game.Panel is Panel.Map or Panel.Photo ? thumb.sqrMagnitude < .06f ? Vector2.zero : thumb : swipe;
+                c.steer = 0;
+                if (Game.Panel == Panel.Photo) { c.steer = c.pan.x; c.pan.x = 0; }
+                return;
+            }
+            bool up = thumb.y > .45f, down = thumb.y < -.6f && Mathf.Abs(thumb.x) < .7f;
             if (!told && (up || down)) { told = true; Debug.Log($"[SixCity] remote: thumb {thumb}, up {pad.dpad.up.isPressed}, down {pad.dpad.down.isPressed}"); }
             if (!up) lift = false;
-            if (Game.Panel == Panel.Photo) { c.steer = c.pan.x; c.pan.x = 0; return; }
-            if (!can) { Controls.Rolling = stopping = false; pressed = -1; return; }
-            c.steer = still ? pad.dpad.x.ReadValue() : Mathf.Sign(thumb.x) * Mathf.InverseLerp(.2f, .85f, Mathf.Abs(thumb.x));
+            c.steer = Mathf.Sign(thumb.x) * Mathf.InverseLerp(.2f, .85f, Mathf.Abs(thumb.x));
 
             var go = pad.buttonSouth;
             if (Cart.Current && Cart.Current.Flying)
@@ -120,6 +126,29 @@ namespace SixCity.Platform
             if (stopping && Cart.Current && Cart.Current.Speed < .5f) stopping = false;
             c.drive = down || stopping ? -1 : Controls.Rolling || pressed >= 0 || up && !lift ? 1 : 0;
         }
+
+        /// <summary>
+        /// One step in a menu, for one frame: a slide of the thumb, wherever it began, or a tap or press on one side of the pad.
+        /// </summary>
+        Vector2 Swipe(Vector2 thumb, bool click)
+        {
+            if (thumb == Vector2.zero)
+            {
+                var tap = touching && !swiped && Time.unscaledTime - since < .6f ? Way(from, .55f) : Vector2.zero;
+                touching = false;
+                return tap;
+            }
+            if (!touching) { touching = true; swiped = click; from = thumb; since = Time.unscaledTime; return Vector2.zero; }
+            if (click) swiped = true; // this touch chose something; lifting it must not move the highlight
+            var way = Way(thumb - from, .5f);
+            if (way != Vector2.zero) { swiped = true; from = thumb; }
+            return way;
+        }
+        bool touching, swiped; Vector2 from; float since;
+
+        static Vector2 Way(Vector2 v, float least) => Mathf.Abs(v.x) > Mathf.Abs(v.y)
+            ? Mathf.Abs(v.x) > least ? new Vector2(Mathf.Sign(v.x), 0) : Vector2.zero
+            : Mathf.Abs(v.y) > least ? new Vector2(0, Mathf.Sign(v.y)) : Vector2.zero;
 
         /// <summary>
         /// The remote or controller being used. Unity calls the last one that sent anything current, and the sticks of a controller lying on the table never rest,
@@ -145,7 +174,7 @@ namespace SixCity.Platform
             if (pad == null) return true;
             if (pad.deviceId != known)
             {
-                known = pad.deviceId;
+                known = pad.deviceId; steers = null; // a remote that wakes up later needs its settings again
                 var name = pad.description.product ?? "";
                 isRemote = name.IndexOf("controller", System.StringComparison.OrdinalIgnoreCase) < 0;
                 Debug.Log($"[SixCity] playing with '{name}' ({pad.layout}), remote={isRemote}");

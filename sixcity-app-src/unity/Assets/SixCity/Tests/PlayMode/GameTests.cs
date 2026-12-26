@@ -506,7 +506,16 @@ namespace SixCity.Tests.PlayMode
                 SceneManager.LoadScene("Boot"); yield return null; yield return null; yield return null;
                 Assert.IsTrue(Controls.Television); Assert.AreEqual(30, Application.targetFrameRate);
 
-                Thumb(1, 0); yield return null; yield return null; Thumb(0, 0); yield return null; yield return null;
+                IEnumerator Pad(float x, float y, params GamepadButton[] noise) { Thumb(x, y, noise); yield return null; yield return null; Thumb(0, 0); yield return null; yield return null; }
+                const GamepadButton low = GamepadButton.DpadDown, left = GamepadButton.DpadLeft, right = GamepadButton.DpadRight;
+                yield return Pad(.8f, -.2f, right, low); Assert.AreEqual("land.night", Highlighted(), "a tap on the right");
+                yield return Pad(-.7f, -.4f, left, low); Assert.AreEqual("land.day", Highlighted(), "a tap on the left and a little low");
+                yield return Pad(.05f, -.05f, right, low); Assert.AreEqual("land.day", Highlighted(), "a light touch in the middle moves nothing");
+                // One slide from the left edge to the right, then back in the same touch.
+                Thumb(-.8f, -.3f, left, low); yield return null; yield return null; Thumb(0, -.3f, low); yield return null; yield return null; Assert.AreEqual("land.night", Highlighted(), "sliding right");
+                Thumb(-.7f, -.4f, left, low); yield return null; yield return null; Assert.AreEqual("land.day", Highlighted(), "sliding back left");
+                Thumb(0, 0); yield return null; yield return null; Assert.AreEqual("land.day", Highlighted(), "lifting the thumb changes nothing");
+                yield return Pad(.8f, 0, right); Assert.AreEqual("land.night", Highlighted());
                 yield return Click(remote, click);
                 Assert.AreEqual(Adventure.Night, Game.Adventure, "a swipe right and a click pick the second card");
                 yield return Until(() => SixCity.Story.Director.Current && SixCity.Story.Director.Current.Skippable && Streamer.Current.Loaded > 3, 60, "the city");
@@ -544,8 +553,9 @@ namespace SixCity.Tests.PlayMode
                 yaw = cart.Yaw; Thumb(.7f, .7f, GamepadButton.DpadUp, GamepadButton.DpadRight); yield return new WaitForSeconds(.7f);
                 Assert.Greater(Controls.Now.drive, .9f); Assert.Greater(Mathf.DeltaAngle(yaw, cart.Yaw), 3, "forward and right together");
                 Thumb(0, 0); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive, "lifting the thumb lets go"); Assert.IsFalse(Controls.Rolling);
-                // A click on the top edge of the ring comes as a direction only. A thumb resting a little forward is not a push.
-                Thumb(0, 0, GamepadButton.DpadUp); yield return null; yield return null; Assert.AreEqual(1, Controls.Now.drive);
+                // The direction buttons come on at the lightest touch: that is neither going nor braking.
+                Thumb(0, 0, GamepadButton.DpadUp); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive);
+                Thumb(-.05f, -.05f, low, left); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive); Assert.AreEqual(0, Controls.Now.steer);
                 Thumb(.1f, .3f, GamepadButton.DpadUp); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive);
                 // The click that stops wins over a thumb still held forward.
                 Thumb(0, 0); yield return null; yield return Click(remote, click); Assert.IsTrue(Controls.Rolling);
@@ -557,9 +567,9 @@ namespace SixCity.Tests.PlayMode
                 yield return Click(remote, back); Assert.AreEqual(Panel.Settings, Game.Panel);
                 yield return new WaitForSeconds(.3f);
                 Assert.AreEqual("do.choose close", Says());
-                yield return Click(remote, GamepadButton.DpadDown); Assert.AreEqual("set.on", Highlighted(), "down goes to the row of switches");
+                yield return Pad(.1f, -.8f, low, right); Assert.AreEqual("set.on", Highlighted(), "down goes to the row of switches");
                 var calm = SaveGame.Current.data.reduceMotion; yield return Click(remote, click); Assert.AreNotEqual(calm, SaveGame.Current.data.reduceMotion);
-                yield return Click(remote, GamepadButton.DpadUp); yield return Click(remote, back); Assert.AreEqual(Panel.None, Game.Panel);
+                yield return Pad(0, .8f, GamepadButton.DpadUp); yield return Click(remote, back); Assert.AreEqual(Panel.None, Game.Panel);
 
                 // Up and down again.
                 yield return Click(remote, play); Assert.IsTrue(cart.Flying); yield return null;

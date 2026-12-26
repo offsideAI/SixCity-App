@@ -11,12 +11,12 @@ namespace SixCity.Platform
 #endif
         }
 
-        /// <summary>On the landing screen Back leaves the app; in the city it opens the menu. While driving, where the thumb rests steers; in menus it has to swipe.</summary>
-        public static void Mode(bool backLeaves, bool thumbSteers)
+        /// <summary>On the landing screen Back leaves the app; in the city it opens the menu. The remote always tells where the thumb is, not how far it slid.</summary>
+        public static void Mode(bool backLeaves)
         {
 #if UNITY_TVOS && !UNITY_EDITOR
             UnityEngine.tvOS.Remote.allowExitToHome = backLeaves;
-            UnityEngine.tvOS.Remote.reportAbsoluteDpadValues = thumbSteers;
+            UnityEngine.tvOS.Remote.reportAbsoluteDpadValues = true;
 #endif
         }
     }
