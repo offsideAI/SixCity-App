@@ -20,14 +20,14 @@ namespace SixCity.Platform
             var i = Array.IndexOf(a, "-sixcity-run");
             if (i < 0 || i + 1 >= a.Length) yield break;
             var name = a[i + 1];
-            SaveGame.Current.data.rented = true;
+            SaveGame.Current.Rented = true;
             while (Game.Phase != Phase.Free) yield return null;
             var cart = Cart.Current;
             Controls.Scripted = true;
             yield return new WaitForSeconds(5);
             if (name == "landing")
             {
-                Picture(Path.Combine(Out, $"landing-city-{Game.Adventure}.png"));
+                Picture(Path.Combine(Out, $"landing-{Game.City.Id()}-{Game.Adventure}.png"));
                 yield return new WaitForSeconds(1);
                 Controls.Scripted = false;
                 Game.Home();
@@ -59,7 +59,7 @@ namespace SixCity.Platform
             var times = new List<float>(20000);
             var start = Time.realtimeSinceStartup;
             var peak = 0;
-            if (name == "fly") { cart.Place(new Vector3(0, 150, -900), -13, true); }
+            if (name == "fly") { if (Game.City == City.Toronto) cart.Place(new Vector3(0, 150, -900), -13, true); else cart.Place(new Vector3(1900, 150, -3900), -58, true); }
             var pilot = new Autopilot(CityMap.Current.guide);
             var shots = Path.Combine(Out, $"run-{name}-");
             var next = 6f; var shot = 0;
@@ -68,7 +68,7 @@ namespace SixCity.Platform
                 if (name == "drive") { pilot.Tick(cart); if (pilot.Done) break; }
                 else
                 {
-                    var to = new Vector3(-1560, 0, 6800) - cart.transform.position;
+                    var to = (Game.City == City.Toronto ? new Vector3(-1560, 0, 6800) : new Vector3(-5300, 0, 500)) - cart.transform.position;
                     if (to.z < 60) break;
                     var angle = Mathf.DeltaAngle(cart.Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
                     Controls.Now = new DriveInput { steer = Mathf.Clamp(angle / 25, -1, 1), drive = cart.Altitude < 260 ? .8f : .2f };

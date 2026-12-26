@@ -1,8 +1,8 @@
-"""Paints one texture with every generic shop sign. Cell order is the sorted list of names."""
-import pickle
+"""Paints one texture with every generic shop sign, shared by all cities. Cell order is Toronto's sorted list of names, kept in data/signs.json."""
+import json, pickle
 from PIL import Image, ImageDraw, ImageFont
 from .city import seed
-from .config import BUILD, ROOT
+from .config import BUILD, HOME, ROOT
 
 CW, CH, COLS, ROWS = 512, 96, 4, 21
 LOOK = [((28, 44, 40), (240, 230, 208)), ((58, 24, 22), (240, 226, 200)), ((236, 228, 210), (40, 34, 30)), ((32, 34, 38), (238, 236, 230)),
@@ -10,11 +10,16 @@ LOOK = [((28, 44, 40), (240, 230, 208)), ((58, 24, 22), (240, 226, 200)), ((236,
 
 
 def names():
+    if not HOME:  # other cities pick from the signs there are
+        return json.loads((ROOT / "data/signs.json").read_text())
     return sorted({p["name"] for p in pickle.load(open(BUILD / "city.pkl", "rb"))["places"] if not p["public"]})
 
 
 def main():
+    if not HOME:
+        return print("SIGNS_OK shared")
     n = names()
+    (ROOT / "data/signs.json").write_text(json.dumps(n, ensure_ascii=False, indent=0) + "\n")
     if len(n) > COLS * ROWS:
         raise SystemExit(f"{len(n)} signs do not fit")
     im = Image.new("RGB", (CW * COLS, CH * ROWS + 32), (30, 30, 30))

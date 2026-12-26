@@ -1,0 +1,3 @@
+# City downloads are published as release files, not kept in git.
+dlc-content/**/*.pack
+.DS_Store

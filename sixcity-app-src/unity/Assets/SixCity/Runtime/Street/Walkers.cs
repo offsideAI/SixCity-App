@@ -40,8 +40,9 @@ namespace SixCity.Street
                 w.Tick(dt, me, (i + Time.frameCount) % 12 == 0);
                 if (w.Finished || (w.transform.position - me).sqrMagnitude > 110 * 110) w.gameObject.SetActive(false);
             }
-            if (Time.time < nextSpawn || me.y > 60 || cart.Held) return;
+            if (Time.time < nextSpawn || cart.Held) return;
             nextSpawn = Time.time + .12f;
+            if (!Physics.Raycast(me + Vector3.up, Vector3.down, 45, ~4, QueryTriggerInteraction.Ignore)) return; // too high up to see anyone
             foreach (var w in pool) if (!w.gameObject.activeSelf) { Spawn(w, me); break; }
         }
 

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: lm_terracotta
+  m_Shader: {fileID: 4800000, guid: 5382f4a16fa9e4f1ab4b954df60483fd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Map:
+        m_Texture: {fileID: 2800000, guid: 4e97700782b144795b5d7ef6a7e2f73f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Map2:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MapM:
+        m_Texture: {fileID: 2800000, guid: b2c787d1a29b8446d9b8fe6275eb8a4a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MapN:
+        m_Texture: {fileID: 2800000, guid: b34bebfc5b6324efc86b8f290c5d16aa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bias: 0
+    - _Bump: 1
+    - _Cull: 2
+    - _Macro: 0.25
+    - _Metal: 0
+    - _Mix2: 0
+    - _Road: 0
+    - _Scale: 5
+    - _Smooth: 0.25
+    - _Spill: 0
+    - _VertexTint: 0
+    - _World: 0
+    m_Colors:
+    - _Color: {r: 1.395, g: 0.78, b: 0.5198, a: 1}
+    - _Night: {r: 0.2, g: 0.14, b: 0.09, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

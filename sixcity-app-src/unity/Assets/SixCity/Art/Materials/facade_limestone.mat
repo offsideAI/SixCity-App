@@ -39,10 +39,12 @@ Material:
     m_Floats:
     - _Bay: 2.9
     - _Blinds: 0.35
+    - _Boards: 0
     - _Cull: 2
     - _Depth: 0.34
     - _Floor: 3.8
     - _Head: 0.14
+    - _Hue: 0
     - _Joints: 0.7
     - _Lit: 0.2
     - _Mullion: 0.05

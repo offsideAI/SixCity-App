@@ -74,6 +74,17 @@ half4 Frag(V i) : SV_Target
     float2 wuv = float2(s + seed * 1.37, v) / _WallScale;
     half3 tint = lerp(_TintA.rgb, _TintB.rgb, i.c.g);
     half3 alb = SAMPLE_TEXTURE2D(_Wall, sampler_Wall, wuv).rgb * tint;
+    if (_Hue > 0)
+    {
+        // One plain paint colour for the whole house: cream, sand, pale blue, sage, rose, butter, grey or brick red.
+        static const half3 paints[8] = { half3(1.06, .98, .8), half3(.95, .79, .58), half3(.57, .75, .94), half3(.67, .82, .6), half3(1.03, .68, .58), half3(1.1, .92, .5), half3(.64, .67, .7), half3(.7, .35, .27) };
+        alb *= lerp(1, paints[(int)(seed * 7) % 8], _Hue);
+    }
+    if (_Boards > 0)
+    {
+        float row = v / .19, fade = saturate(1.4 - 2.4 * px.y / .19);
+        alb *= 1 - _Boards * .3 * fade * smoothstep(.8, 1, 1 - frac(row));
+    }
     half3 orm = SAMPLE_TEXTURE2D(_WallM, sampler_Wall, wuv).rgb;
     half3 nts = UnpackNormalScale(SAMPLE_TEXTURE2D(_WallN, sampler_Wall, wuv), 1);
     float stain = Fbm(float2(s * .55 + seed, v * .12)), macro = Fbm(float2(s, v) * .07 + seed);
@@ -195,6 +206,6 @@ half4 Frag(V i) : SV_Target
         float hue = frac(seed * .371); half3 crown = hue < .5 ? half3(1, .8, .55) : hue < .75 ? half3(.85, .93, 1) : hue < .9 ? half3(1, .5, .2) : half3(.45, 1, .6);
         c += lerp(.35, 1, 1 - glassMask) * min(alb + .05, .4) * crown * 1.3 * smoothstep(9, 0, H - v);
     }
-    c = MixFog(c, i.fog);
+    c = SixFog(c, i.ws, i.fog);
     return half4(c, 1);
 }

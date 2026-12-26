@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace SixCity.Street
 {
-    /// <summary>The King Street streetcar: five linked sections on rails. It calls at stops and waits for the cart.</summary>
+    /// <summary>A tram on rails: Toronto's streetcar of five linked sections, or a single cable car. It calls at stops and waits for the cart.</summary>
     public sealed class Streetcar : MonoBehaviour
     {
         public Rigidbody[] sections;
-        public float cruise = 8.5f, stopSpacing = 320f, dwell = 6f;
+        public float cruise = 8.5f, stopSpacing = 320f, dwell = 6f, from = 420f;
         const float Pitch = 6.05f;
         Route east, west, route;
         float s, speed, waitUntil, nextStop;
@@ -22,7 +22,7 @@ namespace SixCity.Street
         void Start()
         {
             east = new Route(CityMap.Current.kingEast); west = new Route(CityMap.Current.kingWest);
-            route = east; s = 420; nextStop = 640;
+            route = east; s = from; nextStop = from + 220;
             Pose(true);
         }
 
@@ -61,7 +61,7 @@ namespace SixCity.Street
                 Vector3 a = route.At(s - i * Pitch + 2), b = route.At(s - i * Pitch - 2);
                 var dir = a - b;
                 if (dir.sqrMagnitude < .01f) dir = transform.forward;
-                var rot = Quaternion.LookRotation(i == sections.Length - 1 ? -dir : dir);
+                var rot = Quaternion.LookRotation(i > 0 && i == sections.Length - 1 ? -dir : dir);
                 if (jump) { sections[i].transform.SetPositionAndRotation((a + b) / 2, rot); sections[i].position = (a + b) / 2; sections[i].rotation = rot; }
                 else { sections[i].MovePosition((a + b) / 2); sections[i].MoveRotation(rot); }
             }

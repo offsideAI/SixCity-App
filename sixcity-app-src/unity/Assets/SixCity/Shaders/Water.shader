@@ -51,7 +51,7 @@ Shader "SixCity/Water"
             // The lit skyline as the open lake sees it: columns of light standing over downtown. The waves draw them out into streaks.
             half3 Skyline(float3 ws, float3 r)
             {
-                float2 to = float2(-120, 260) - ws.xz; float far = length(to);
+                float2 to = _SixDowntown.xy - ws.xz; float far = length(to);
                 float2 f = to / far, h = normalize(r.xz + 1e-5); float ahead = dot(h, f);
                 if (ahead < .15) return 0;
                 float across = (h.x * f.y - h.y * f.x) / ahead * far, rise = max(r.y, 0) / max(length(r.xz), .05) * far;
@@ -83,7 +83,7 @@ Shader "SixCity/Water"
                     c = lerp(body, sky, F * .86) + sun.color * sun.shadowAttenuation * fres * path * 1.6 * (1 + 7 * glint) * (_Pond > .5 ? .5 : 1);
                     if (_Pond < .5) c += Skyline(i.ws, R) * F * saturate(dist / 60);
                 }
-                return half4(MixFog(c, i.fog), 1);
+                return half4(SixFog(c, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

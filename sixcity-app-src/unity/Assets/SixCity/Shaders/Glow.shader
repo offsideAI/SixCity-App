@@ -27,6 +27,7 @@ Shader "SixCity/Glow"
                 o.p = TransformWorldToHClip(ws); o.uv = i.uv;
                 // Spread over more pixels than it should cover, a far light gives each of them less; haze takes some too.
                 float thin = size / r; o.c = i.c.rgb * lerp(1, .22, saturate(1 - thin)) * exp(-d * d * 1.3e-8) * saturate(d / 9);
+                if (_SixFogBank.x > 0) o.c *= 1 - SixFogHides(i.p.xyz);
                 // A beacon breathes slowly.
                 if (i.c.g < .3 && i.c.a > .4) o.c *= .35 + .65 * smoothstep(-.2, .8, sin(_Time.y * 1.9 + dot(i.p.xz, .013)));
                 return o;

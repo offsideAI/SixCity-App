@@ -1,18 +1,26 @@
-/* The first screen. Two pictures of the same city carry it; everything else stays quiet. */
+/* The first screen. A picture of each city carries it; everything else stays quiet. */
 .land { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #12110E; color: #F4EAD5; }
 .page { flex-grow: 1; }
 .top { margin: 0 4px 22px 4px; }
 .brand { font-size: 76px; letter-spacing: -2px; margin: 0; padding: 0; }
 .ask { font-size: 28px; margin: 0; padding: 0; color: rgba(244, 234, 213, 0.78); }
 .cards { flex-grow: 1; }
-.card { flex-grow: 1; flex-basis: 0; margin: 0 0 20px 0; padding: 0; border-width: 4px; border-color: rgba(0, 0, 0, 0); border-radius: 34px; overflow: hidden; background-color: #2B2822; background-size: cover; background-position: center top; background-repeat: no-repeat; justify-content: flex-end; transition: scale 0.18s ease-out, border-color 0.15s; }
-.card:active { scale: 0.975 0.975; }
-.chosen { border-color: #F2B33D; }
-.words { padding: 0 30px 28px 30px; align-items: flex-start; }
+.card { flex-grow: 1; flex-basis: 0; margin: 0 0 20px 0; padding: 0; border-width: 4px; border-color: rgba(0, 0, 0, 0); border-radius: 34px; overflow: hidden; background-color: #2B2822; background-size: cover; background-position: center top; background-repeat: no-repeat; justify-content: flex-end; }
+.near { border-color: rgba(242, 179, 61, 0.4); }
+.shade { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; background-size: 100% 100%; }
+.words { padding: 0 30px 14px 30px; align-items: flex-start; }
 .name { font-size: 66px; letter-spacing: -1.5px; margin: 0; padding: 0; color: #FFF8EA; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55); }
-.mode { font-size: 28px; margin: 0; padding: 0; color: #FFF8EA; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); }
-.about { -unity-text-align: upper-left; font-size: 23px; margin: 4px 0 0 0; padding: 0; color: rgba(255, 248, 234, 0.88); white-space: normal; max-width: 70%; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
-.go { position: absolute; right: 26px; bottom: 28px; height: 68px; padding: 0 34px; margin: 0; border-radius: 34px; background-color: #E0633A; color: #FFF8EA; font-size: 26px; -unity-text-align: middle-center; }
+.about { -unity-text-align: upper-left; font-size: 24px; margin: 0; padding: 0; color: #FFF8EA; white-space: normal; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); }
+.row { flex-direction: row; align-items: center; padding: 0 26px 26px 26px; }
+.go { height: 72px; padding: 0 34px; margin: 0 14px 0 0; border-width: 4px; border-color: rgba(0, 0, 0, 0); border-radius: 36px; background-color: #E0633A; color: #FFF8EA; font-size: 27px; -unity-text-align: middle-center; transition: scale 0.18s ease-out; }
+.go:active { scale: 0.96 0.96; }
+.dark { background-color: #26313B; }
+.chosen { border-color: #F2B33D; }
+.bar { flex-grow: 1; height: 14px; margin: 0 22px 0 4px; border-radius: 7px; background-color: rgba(18, 17, 14, 0.62); overflow: hidden; }
+.fill { height: 14px; width: 0; border-radius: 7px; background-color: #F2B33D; }
+.note { font-size: 22px; margin: -10px 30px 24px 30px; padding: 0; color: #FFF8EA; white-space: normal; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
+.remove { position: absolute; right: 18px; top: 18px; height: 52px; padding: 0 22px; margin: 0; border-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 26px; background-color: rgba(18, 17, 14, 0.6); color: #F4EAD5; font-size: 20px; }
+.remove.chosen { border-color: #F2B33D; }
 .foot { font-size: 17px; margin: 0; padding: 0; -unity-text-align: middle-center; white-space: normal; color: rgba(244, 234, 213, 0.66); }
 .veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #0E0D0B; align-items: center; justify-content: center; transition: opacity 0.35s; }
 .wait { font-size: 40px; white-space: normal; -unity-text-align: middle-center; }

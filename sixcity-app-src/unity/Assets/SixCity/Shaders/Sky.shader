@@ -52,7 +52,7 @@ Shader "SixCity/Sky"
                 // u runs clockwise from north, matching compass azimuth.
                 float2 uv = float2(frac(atan2(d.x, d.z) / TWO_PI + _Turn), 0.5 + asin(clamp(max(d.y, .004), -1, 1)) / PI);
                 half3 c = SAMPLE_TEXTURE2D_LOD(_Tex, sampler_Tex, uv, 0).rgb;
-                if (_SixNight > .5) return half4(Night(d, c), 1);
+                if (_SixNight > .5) return half4(SixFogSky(Night(d, c), d), 1);
                 // The sun itself is a light, so its disc is limited here to avoid counting it twice.
                 c = min(c, _Max);
                 c /= 1 + .16 * dot(c, half3(.21, .72, .07));
@@ -60,7 +60,7 @@ Shader "SixCity/Sky"
                 half3 haze = half3(.40, .48, .58);
                 c = lerp(c, haze, .55 * smoothstep(.10, 0, d.y));
                 c = lerp(c, lerp(haze, _Ground.rgb, smoothstep(-.03, -.4, d.y)), smoothstep(0, -.012, d.y));
-                return half4(c, 1);
+                return half4(SixFogSky(c, d), 1);
             }
             ENDHLSL
         }

@@ -37,7 +37,9 @@ SixCity is a photoreal driving and flying game set in downtown Toronto, built in
 | East | The line of Cherry Street, continued north to the northern edge |
 | South | The Lake Ontario shoreline, Harbourfront included |
 
-This is roughly 26 km², about 476 tiles at 250 m. Both figures are estimates to confirm from the data. The boundary lives in `data/boundary.geojson`, so widening it is a data change, not a code change.
+This is 29.1 km² in 524 tiles of 250 m. The boundary lives in `data/boundary.geojson`, so widening it is a data change, not a code change.
+
+**Second city: San Francisco (M9).** The downtown core and waterfront, 26.1 km², with a strip to the Golden Gate Bridge. Everything beyond fades into fog. It is a free download from its card on the landing screen, hosted as plain files. The plan and decisions are in `docs/plan-M9.md`.
 
 ## Storyboard and game loop
 

@@ -122,7 +122,7 @@ Shader "SixCity/Surface"
                         c.rgb += a * half3(1, .74, .46) * .85 * exp(-near1 / 2.4) * smoothstep(.35, .6, Noise(i.ws.xz * .09));
                     }
                 }
-                return half4(MixFog(c.rgb, i.fog), 1);
+                return half4(SixFog(c.rgb, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

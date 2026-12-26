@@ -24,7 +24,8 @@ namespace SixCity.Editor
     /// <summary>Builds the Boot and City scenes and packs the tiles as addressable content.</summary>
     public static class CityBuilder
     {
-        const string CityPath = "Assets/Generated/City.unity", BootPath = ProjectSetup.Scenes + "/Boot.unity";
+        static string CityPath => Town.Generated + "/City.unity";
+        const string BootPath = ProjectSetup.Scenes + "/Boot.unity";
 
         /// <summary>Everything after the tiles: scenes and content groups.</summary>
         public static void Run()
@@ -78,7 +79,12 @@ namespace SixCity.Editor
             ui.GetComponent<UIDocument>().panelSettings = PanelAsset();
             var l = ui.GetComponent<Landing>();
             l.style = Asset<StyleSheet>("Assets/SixCity/UI/Landing.uss"); l.display = Asset<Font>("Assets/SixCity/UI/Fonts/Fraunces-SemiBold.ttf"); l.text = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Medium.ttf"); l.bold = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Bold.ttf");
-            l.day = Asset<Texture2D>("Assets/SixCity/UI/Adventures/day.jpg"); l.night = Asset<Texture2D>("Assets/SixCity/UI/Adventures/night.jpg");
+            const string art = "Assets/SixCity/UI/Adventures/";
+            l.pictures = new[]
+            {
+                new Landing.Pictures { city = Core.City.Toronto, day = Asset<Texture2D>(art + "day.jpg"), night = Asset<Texture2D>(art + "night.jpg") },
+                new Landing.Pictures { city = Core.City.SanFrancisco, day = AssetDatabase.LoadAssetAtPath<Texture2D>(art + "sanfrancisco-day.jpg"), night = AssetDatabase.LoadAssetAtPath<Texture2D>(art + "sanfrancisco-night.jpg") },
+            }.Where(p => Town.Built(p.city)).ToArray();
             EditorSceneManager.SaveScene(scene, BootPath);
         }
 
@@ -98,7 +104,7 @@ namespace SixCity.Editor
             extra.antialiasing = AntialiasingMode.TemporalAntiAliasing;
 
             var streamer = new GameObject("Streamer").AddComponent<Streamer>();
-            streamer.target = cart.transform;
+            streamer.target = cart.transform; streamer.prefix = Town.City.Prefix();
             var far = new GameObject("Far").transform;
             var list = new List<GameObject>(); var keys = new List<Vector2Int>();
             foreach (var path in Directory.GetFiles(TileBuilder.Out, "*_far.prefab").OrderBy(p => p))
@@ -116,12 +122,14 @@ namespace SixCity.Editor
 
             var game = new GameObject("Game");
             var director = game.AddComponent<Director>();
-            director.map = Asset<TextAsset>("Assets/Generated/Map/map.bytes");
+            director.map = Asset<TextAsset>(Town.Generated + "/Map/map.bytes");
             director.kiosk = holder.transform;
+            director.city = Town.City;
+            if (!Town.Home) { var g = CityScenes.Find("golden_gate"); director.bridge = new Vector3(g.x, g.y, g.z); director.bridgeYaw = g.yaw; }
             game.AddComponent<Passport>();
             game.AddComponent<InputReader>();
             game.AddComponent<ScriptedRun>();
-            new GameObject("Audio").AddComponent<AudioDirector>();
+            new GameObject("Audio").AddComponent<AudioDirector>().bay = !Town.Home;
             People();
             Tram();
             Interface();
@@ -215,14 +223,15 @@ namespace SixCity.Editor
         {
             var lib = Asset<PropLibrary>(PropBuilder.Library);
             var tram = new GameObject("Streetcar").AddComponent<Streetcar>();
-            tram.sections = Enumerable.Range(0, 5).Select(i =>
+            if (!Town.Home) { tram.cruise = 4.6f; tram.stopSpacing = 230; tram.dwell = 7; tram.from = 60; }
+            tram.sections = Enumerable.Range(0, Town.Home ? 5 : 1).Select(i =>
             {
-                var lod = lib.Find(i is 0 or 4 ? "tram_front" : "tram_mid").lods[0];
+                var lod = lib.Find(!Town.Home ? "tram_cable" : i is 0 or 4 ? "tram_front" : "tram_mid").lods[0];
                 var go = new GameObject($"Section{i}", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(BoxCollider));
                 go.transform.SetParent(tram.transform, false);
                 go.GetComponent<MeshFilter>().sharedMesh = lod.mesh;
                 go.GetComponent<MeshRenderer>().sharedMaterials = lod.materials.Select(m => m.name == "prop_glass" ? Cabin() : m).ToArray();
-                var b = go.GetComponent<BoxCollider>(); b.center = new Vector3(0, 1.95f, 0); b.size = new Vector3(2.54f, 3.2f, 6f);
+                var b = go.GetComponent<BoxCollider>(); b.center = new Vector3(0, 1.95f, 0); b.size = Town.Home ? new Vector3(2.54f, 3.2f, 6f) : new Vector3(2.4f, 3f, 8.2f);
                 var rb = go.GetComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
                 return rb;
             }).ToArray();
@@ -247,10 +256,10 @@ namespace SixCity.Editor
             var h = ui.GetComponent<Hud>();
             h.style = Asset<StyleSheet>("Assets/SixCity/UI/Hud.uss");
             h.display = Asset<Font>("Assets/SixCity/UI/Fonts/Fraunces-SemiBold.ttf"); h.text = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Medium.ttf"); h.bold = Asset<Font>("Assets/SixCity/UI/Fonts/HankenGrotesk-Bold.ttf");
-            h.mapPicture = Asset<Texture2D>("Assets/Generated/Map/map.png");
+            h.mapPicture = Asset<Texture2D>(Town.Generated + "/Map/map.png");
         }
 
-        /// <summary>One bundle per tile, one for the city scene, and one for everything they share.</summary>
+        /// <summary>One bundle per tile, one for each city's scene, and one for everything they share. Cities after the first go into a pack that is downloaded.</summary>
         static void Groups()
         {
             var s = AddressableAssetSettingsDefaultObject.GetSettings(true);
@@ -265,12 +274,22 @@ namespace SixCity.Editor
             }
             void Put(AddressableAssetGroup g, string path, string address) => s.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), g, false, false).SetAddress(address, false);
 
-            var tiles = Group("Tiles", BundledAssetGroupSchema.BundlePackingMode.PackSeparately);
-            foreach (var p in Directory.GetFiles(TileBuilder.Out, "*.prefab").Where(p => !p.EndsWith("_far.prefab"))) Put(tiles, p, "tile/" + Path.GetFileNameWithoutExtension(p));
+            var was = Town.City;
+            foreach (Core.City c in System.Enum.GetValues(typeof(Core.City)))
+            {
+                if (!Town.Built(c)) continue;
+                Town.Go(c);
+                var name = Town.Home ? "" : c.Id() + " ";
+                var tiles = Group(name + "Tiles", BundledAssetGroupSchema.BundlePackingMode.PackSeparately);
+                foreach (var p in Directory.GetFiles(TileBuilder.Out, "*.prefab").Where(p => !p.EndsWith("_far.prefab"))) Put(tiles, p, c.Prefix() + "tile/" + Path.GetFileNameWithoutExtension(p));
+                var scene = Group(name + "City", BundledAssetGroupSchema.BundlePackingMode.PackSeparately);
+                Put(scene, CityPath, c.Scene());
+                if (!Town.Home) foreach (var g in new[] { tiles, scene }) Packs.Aside(s, g, c);
+            }
+            Town.Go(was);
             var shared = Group("Shared", BundledAssetGroupSchema.BundlePackingMode.PackTogether);
             foreach (var p in Directory.GetFiles(Materials.Dir, "*.mat")) Put(shared, p, "material/" + Path.GetFileNameWithoutExtension(p));
             Put(shared, PropBuilder.Library, "props");
-            Put(Group("City", BundledAssetGroupSchema.BundlePackingMode.PackSeparately), CityPath, "City");
             EditorUtility.SetDirty(s);
         }
     }

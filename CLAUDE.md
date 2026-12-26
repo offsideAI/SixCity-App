@@ -25,7 +25,9 @@ else below is inside sixcity-app-src/. Run make from there.
 ## Hard rules
 1. Generated content is never edited by hand. Change the script or
    data/overrides.json and rebuild.
-2. One unit is one metre. The origin is Union Station in EPSG:32617.
+2. One unit is one metre. Each city has its own origin and UTM zone, set
+   once in the pipeline: Toronto is Union Station in EPSG:32617, San
+   Francisco is in EPSG:32610.
    Blender is Z-up, Unity is Y-up; convert only in the exporter.
 3. Raw downloads are fetched once into data/raw. Never call a map API in
    a loop.
@@ -51,7 +53,9 @@ else below is inside sixcity-app-src/. Run make from there.
     Standard, with a line in art/LICENSES.md. Model the rest in Blender.
     No logos, brand marks or real business names; shop signs are generic.
 14. The HUD never uses purple, indigo or cyan.
-15. No backend, accounts, ads or analytics in v1.
+15. No accounts, ads or analytics in v1, and no backend except a plain file
+    host for city downloads (GitHub Releases now, Cloudflare R2 later). A
+    backend is planned for v2 and will be specified later.
 16. Never handle signing certificates, passwords or store submission.
     Stop and ask OffsideAI to do those steps.
 17. API keys live only in sixcity-app-src/.env, which is git-ignored. Never

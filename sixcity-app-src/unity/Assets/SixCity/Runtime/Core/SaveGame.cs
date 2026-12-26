@@ -12,6 +12,7 @@ namespace SixCity.Core
         [Serializable] public sealed class Data
         {
             public int version = 1;
+            // These flags are Toronto's. Every later city has its own in visits. Stamps need no split: place ids are unique in the world.
             public bool rented, towerSeen, flownOnce;
             public string rentedOn = "";
             public List<long> stamps = new();
@@ -20,8 +21,27 @@ namespace SixCity.Core
             public bool cameraPad = true, drivePad = true; // on-screen D-pads
             public bool flyButton = true;                  // the Fly / Land button in the corner
             public bool nightSeen;                         // the night arrival has played once
+            public List<Visit> visits = new();
             public bool controller;                        // play with a paired controller; hides both D-pads
         }
+
+        [Serializable] public sealed class Visit { public string city, rentedOn = ""; public bool rented, finaleSeen, nightSeen; }
+
+        Visit Here
+        {
+            get
+            {
+                var id = Game.City.Id();
+                foreach (var v in data.visits) if (v.city == id) return v;
+                var n = new Visit { city = id }; data.visits.Add(n); return n;
+            }
+        }
+        static bool First => Game.City == City.Toronto;
+        // What has happened in the city the player is in.
+        public bool Rented { get => First ? data.rented : Here.rented; set { if (First) data.rented = value; else Here.rented = value; } }
+        public string RentedOn { get => First ? data.rentedOn : Here.rentedOn; set { if (First) data.rentedOn = value; else Here.rentedOn = value; } }
+        public bool FinaleSeen { get => First ? data.towerSeen : Here.finaleSeen; set { if (First) data.towerSeen = value; else Here.finaleSeen = value; } }
+        public bool NightSeen { get => First ? data.nightSeen : Here.nightSeen; set { if (First) data.nightSeen = value; else Here.nightSeen = value; } }
 
         public static string Path = null;
         public static Action<string> Mirror;           // set by the platform layer
@@ -59,6 +79,13 @@ namespace SixCity.Core
             foreach (var id in o.stamps) if (stamped.Add(id)) data.stamps.Add(id);
             data.rented |= o.rented; data.towerSeen |= o.towerSeen; data.flownOnce |= o.flownOnce;
             if (data.rentedOn == "") data.rentedOn = o.rentedOn;
+            foreach (var v in o.visits)
+            {
+                var mine = data.visits.Find(m => m.city == v.city);
+                if (mine == null) { data.visits.Add(v); continue; }
+                mine.rented |= v.rented; mine.finaleSeen |= v.finaleSeen; mine.nightSeen |= v.nightSeen;
+                if (mine.rentedOn == "") mine.rentedOn = v.rentedOn;
+            }
         }
 
         public bool Has(long id) => stamped.Contains(id);

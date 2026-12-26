@@ -55,6 +55,12 @@ namespace SixCity.Editor
             Facade("victorian", "brick_orange", 2.2f, .62f, 1.0f, .92f, .25f, bay: 2.6f, floor: 3.3f, w: .4f, sill: .24f, head: .16f, depth: .2f, panes: 1, mullion: .06f,
                 glass: new Color(.62f, .67f, .64f), reflect: .08f, spandrel: 0, frame: new Color(.78f, .76f, .7f));
 
+            // San Francisco: painted wooden houses and stucco flats, each in its own light colour.
+            Facade("painted", "stone", 2.2f, 1.35f, 1.7f, .95f, .3f, bay: 2.3f, floor: 3.3f, w: .46f, sill: .2f, head: .14f, depth: .16f, panes: 1, mullion: .06f,
+                glass: new Color(.62f, .67f, .64f), reflect: .1f, spandrel: 0, frame: new Color(.86f, .85f, .8f), hue: 1, boards: 1);
+            Facade("stucco", "stone", 3f, 1.35f, 1.65f, .94f, .25f, bay: 3f, floor: 3.1f, w: .56f, sill: .22f, head: .14f, depth: .18f, panes: 2, mullion: .05f,
+                glass: new Color(.6f, .66f, .64f), reflect: .1f, spandrel: 0, frame: new Color(.7f, .69f, .66f), hue: .85f);
+
             // Downtown towers, matched to photos of King and Bay.
             Facade("steel", "granite", 2.4f, .12f, .16f, .95f, .4f, bay: 1.52f, floor: 3.7f, w: .9f, sill: 0, head: 0, depth: .12f, panes: 1, mullion: .04f,
                 glass: new Color(.46f, .43f, .39f), reflect: .16f, spandrel: .3f, frame: new Color(.022f, .022f, .023f), span: new Color(.022f, .022f, .023f, 1), vary: 0, blinds: .16f, lit: .3f);
@@ -123,7 +129,7 @@ namespace SixCity.Editor
         static readonly Color Cool = new(.93f, 1f, 1.13f);
 
         static void Facade(string name, string tex, float scale, float a, float b, float warm, float smooth, float bay, float floor, float w, float sill, float head, float depth,
-            float panes, float mullion, Color glass, float reflect, float spandrel, Color frame, float joints = 0, Color span = default, float vary = 1, float blinds = .35f, float lit = .2f)
+            float panes, float mullion, Color glass, float reflect, float spandrel, Color frame, float joints = 0, Color span = default, float vary = 1, float blinds = .35f, float lit = .2f, float hue = 0, float boards = 0)
         {
             var m = Make("facade_" + name, "SixCity/Facade");
             m.SetTexture("_Wall", T(tex + "_d")); m.SetTexture("_WallN", T(tex + "_n")); m.SetTexture("_WallM", T(tex + "_m"));
@@ -133,12 +139,12 @@ namespace SixCity.Editor
             m.SetFloat("_WallSmooth", smooth); m.SetFloat("_Bay", bay); m.SetFloat("_Floor", floor); m.SetFloat("_WinW", w); m.SetFloat("_Sill", sill); m.SetFloat("_Head", head);
             m.SetFloat("_Depth", depth); m.SetFloat("_Panes", panes); m.SetFloat("_Mullion", mullion); m.SetColor("_Glass", glass); m.SetFloat("_Reflect", reflect);
             m.SetFloat("_Spandrel", spandrel); m.SetColor("_Frame", frame); m.SetFloat("_Joints", joints);
-            m.SetColor("_Span", span); m.SetFloat("_Vary", vary); m.SetFloat("_Blinds", blinds); m.SetFloat("_Lit", lit);
+            m.SetColor("_Span", span); m.SetFloat("_Vary", vary); m.SetFloat("_Blinds", blinds); m.SetFloat("_Lit", lit); m.SetFloat("_Hue", hue); m.SetFloat("_Boards", boards);
         }
 
         static void Textures()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { Tex, "Assets/Generated/Map" }.Where(AssetDatabase.IsValidFolder).ToArray()))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { Tex, "Assets/Generated/Map", Town.Generated + "/Map" }.Distinct().Where(AssetDatabase.IsValidFolder).ToArray()))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is not TextureImporter ti) continue;
