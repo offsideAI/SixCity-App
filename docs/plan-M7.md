@@ -5,8 +5,8 @@
 | Topic | iPhone | Apple TV |
 | --- | --- | --- |
 | Landing screen | Upright, two cards stacked | Wide, cards side by side, one highlighted |
-| Driving | Two D-pads | Remote: click to go, slide to steer, slide down to brake and reverse, click again to stop. Or a controller. |
-| Flying | Fly button | Play/Pause. Hold the click to climb, slide down to sink. |
+| Driving | Two D-pads | Remote: slide forward to go, back to brake and reverse, sideways to steer. Click the centre to keep rolling, again to stop. Or a controller. |
+| Flying | Fly button | Play/Pause. Slide forward to climb, back to sink. |
 | Menus | Buttons at the top | Back opens one menu. Prompts at the bottom right show what each button does now. |
 | Back on the landing screen | – | Leaves the app, as Apple asks |
 | Text and margins | 1600 x 900 layout | 1360 x 765 layout, so everything is 18% larger, kept inside the TV safe area |

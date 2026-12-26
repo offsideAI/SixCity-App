@@ -282,11 +282,11 @@
   },
   {
    "key": "hint.drive.remote",
-   "text": "Follow the painted line. Click to go, slide your thumb to steer, slide down to brake."
+   "text": "Follow the painted line. Slide forward to go, back to brake, left or right to steer. Click to keep rolling."
   },
   {
    "key": "hint.fly.remote",
-   "text": "Press Play/Pause whenever you like to fly. Hold the click to climb, slide down to sink."
+   "text": "Press Play/Pause whenever you like to fly. Slide forward to climb, back to sink."
   },
   {
    "key": "hint.fly.pad",

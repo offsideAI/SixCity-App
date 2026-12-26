@@ -44,7 +44,11 @@ namespace SixCity.Tests.PlayMode
 
         static IEnumerator Tap(System.Func<DriveInput, DriveInput> with) { Controls.Now = with(default); yield return null; Controls.Now = default; yield return null; }
 
-        [TearDown] public void Down() { Time.timeScale = 1; Game.Restart(); SixCity.Platform.Boot.Want = null; Controls.Television = Controls.Remote = false; Controls.Scripted = false; Controls.Now = default; SaveGame.Path = null; SaveGame.Forget(); if (File.Exists(save)) File.Delete(save); }
+        // A controller connected to this Mac must not play along.
+        readonly System.Collections.Generic.List<Gamepad> real = new();
+        [SetUp] public void Up() { real.AddRange(Gamepad.all); foreach (var g in real) InputSystem.RemoveDevice(g); }
+
+        [TearDown] public void Down() { foreach (var g in real) InputSystem.AddDevice(g); real.Clear(); Time.timeScale = 1; Game.Restart(); SixCity.Platform.Boot.Want = null; Controls.Television = Controls.Remote = false; Controls.Scripted = false; Controls.Now = default; SaveGame.Path = null; SaveGame.Forget(); if (File.Exists(save)) File.Delete(save); }
 
         [UnityTest, Timeout(170000)]
         public IEnumerator Drive_FromUnionStation_ToNathanPhillipsSquare()
@@ -490,8 +494,9 @@ namespace SixCity.Tests.PlayMode
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var screen = InputSystem.AddDevice<Touchscreen>(); // an Apple TV has one: it is the remote's touch surface
             var remote = InputSystem.AddDevice<Gamepad>();
+            var idle = InputSystem.AddDevice<Gamepad>(); // a controller on the table, whose sticks tremble
             const GamepadButton click = GamepadButton.South, play = GamepadButton.West, back = GamepadButton.Select;
-            void Thumb(float x, float y, params GamepadButton[] down) { var g = new GamepadState { leftStick = new Vector2(x, y) }; foreach (var b in down) g = g.WithButton(b); InputSystem.QueueStateEvent(remote, g); }
+            void Thumb(float x, float y, params GamepadButton[] down) { var g = new GamepadState { leftStick = new Vector2(x, y) }; foreach (var b in down) g = g.WithButton(b); InputSystem.QueueStateEvent(remote, g); InputSystem.QueueStateEvent(idle, new GamepadState { leftStick = new Vector2(.01f + Random.value * .02f, Random.value * .02f) }); }
             string Says() { var words = new System.Collections.Generic.List<string>(); UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Label>(Ui, null, "prompt-words").ForEach(l => words.Add(l.name)); return string.Join(" ", words); }
             try
             {
@@ -512,7 +517,7 @@ namespace SixCity.Tests.PlayMode
                 Assert.AreEqual("rental.go", Says());
                 yield return Click(remote, click);
                 yield return Until(() => Game.Phase == Phase.FirstDrive, 5, "the rental");
-                var cart = Cart.Current;
+                var cart = Cart.Current; var (start, ahead) = (cart.transform.position, cart.Yaw);
                 yield return new WaitForSeconds(1);
                 Assert.Less(cart.Speed, .5f, "the click that rents the cart must not start it");
                 Assert.AreEqual("do.go fly do.menu", Says());
@@ -533,6 +538,21 @@ namespace SixCity.Tests.PlayMode
                 Assert.IsFalse(Controls.Rolling);
                 Thumb(0, -1, GamepadButton.DpadDown); yield return Until(() => cart.Speed < -.5f, 8, "reverse"); Thumb(0, 0); yield return null;
 
+                // Forward goes for as long as the thumb is there, also while steering, and without any click.
+                cart.Place(start + Vector3.up * .1f, ahead); yield return new WaitForSeconds(.5f); // the turns above end at the station wall
+                Thumb(0, .9f, GamepadButton.DpadUp); yield return Until(() => cart.Speed > 3, 6, "sliding forward to go");
+                yaw = cart.Yaw; Thumb(.7f, .7f, GamepadButton.DpadUp, GamepadButton.DpadRight); yield return new WaitForSeconds(.7f);
+                Assert.Greater(Controls.Now.drive, .9f); Assert.Greater(Mathf.DeltaAngle(yaw, cart.Yaw), 3, "forward and right together");
+                Thumb(0, 0); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive, "lifting the thumb lets go"); Assert.IsFalse(Controls.Rolling);
+                // A click on the top edge of the ring comes as a direction only. A thumb resting a little forward is not a push.
+                Thumb(0, 0, GamepadButton.DpadUp); yield return null; yield return null; Assert.AreEqual(1, Controls.Now.drive);
+                Thumb(.1f, .3f, GamepadButton.DpadUp); yield return null; yield return null; Assert.AreEqual(0, Controls.Now.drive);
+                // The click that stops wins over a thumb still held forward.
+                Thumb(0, 0); yield return null; yield return Click(remote, click); Assert.IsTrue(Controls.Rolling);
+                Thumb(0, .9f, GamepadButton.DpadUp, click); yield return null; yield return null; Thumb(0, .9f, GamepadButton.DpadUp);
+                yield return Until(() => Mathf.Abs(cart.Speed) < .6f, 5, "stopping with the thumb forward"); yield return new WaitForSeconds(.7f);
+                Assert.Less(Mathf.Abs(cart.Speed), .8f); Thumb(0, 0); yield return null; yield return null;
+
                 // Back opens the one menu, and it reaches everything.
                 yield return Click(remote, back); Assert.AreEqual(Panel.Settings, Game.Panel);
                 yield return new WaitForSeconds(.3f);
@@ -544,7 +564,7 @@ namespace SixCity.Tests.PlayMode
                 // Up and down again.
                 yield return Click(remote, play); Assert.IsTrue(cart.Flying); yield return null;
                 Assert.AreEqual("do.climb land do.menu", Says());
-                Thumb(0, 0, click); yield return Until(() => cart.Altitude > 15, 15, "the climb"); Thumb(0, 0); yield return null; yield return null;
+                Thumb(0, .9f, GamepadButton.DpadUp); yield return Until(() => cart.Altitude > 15, 15, "the climb"); Thumb(0, 0); yield return null; yield return null;
                 yield return Click(remote, play); yield return Until(() => !cart.Flying, 40, "the landing");
                 Assert.Less(Mathf.Abs(Controls.Now.drive), .1f, "nothing may keep rolling after a flight");
 
@@ -556,7 +576,7 @@ namespace SixCity.Tests.PlayMode
             }
             finally
             {
-                InputSystem.RemoveDevice(remote); InputSystem.RemoveDevice(screen);
+                InputSystem.RemoveDevice(remote); InputSystem.RemoveDevice(idle); InputSystem.RemoveDevice(screen);
                 InputSystem.settings.backgroundBehavior = behaviour; InputSystem.settings.editorInputBehaviorInPlayMode = editor;
             }
         }

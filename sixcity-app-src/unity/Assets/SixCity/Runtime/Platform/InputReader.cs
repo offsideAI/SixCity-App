@@ -74,23 +74,29 @@ namespace SixCity.Platform
 
         // --- the Siri Remote ---
         const float Tap = .4f;
-        int known = -1; bool isRemote = true, stopping; bool? steers;
+        int known = -1; bool isRemote = true, stopping, lift, told; bool? steers;
         float pressed = -1; int lastBack = -9;
 
         /// <summary>
-        /// A click starts the cart rolling and another stops it, because the thumb that clicks is also the one that steers. A longer press goes only while held.
-        /// Sliding down brakes, then reverses. In the air holding the click climbs and sliding down sinks.
+        /// The clickpad works like the D-pad on a phone: forward goes, back brakes and then reverses, the sides steer. In the air forward climbs and back sinks.
+        /// Clicking the centre keeps the cart rolling with the thumb free to steer, and another click stops it. A longer press goes only while held.
+        /// A click on the edge of the ring arrives as a direction, not as a click: only the exact centre is buttonSouth.
         /// </summary>
         void ReadRemote(ref DriveInput c)
         {
             var can = Game.CanDrive;
             if (steers != can) { steers = can; AppleTv.Mode(landing, can); }
-            var pad = Gamepad.current;
+            var pad = InHand();
             Controls.Remote = IsRemote(pad);
             if (pad == null || !Controls.Remote) { Controls.Rolling = stopping = false; pressed = -1; return; }
 
             var thumb = pad.leftStick.ReadValue(); var still = thumb.sqrMagnitude < .04f;
-            var down = pad.dpad.down.isPressed && (still || thumb.y < -.7f && Mathf.Abs(thumb.x) < .6f);
+            // The buttons say which way, the thumb says how far, so that a resting thumb does nothing.
+            float far = Mathf.Abs(thumb.y), way = pad.dpad.up.isPressed ? 1 : pad.dpad.down.isPressed ? -1 : Mathf.Sign(thumb.y);
+            bool pushed = pad.dpad.up.isPressed || pad.dpad.down.isPressed;
+            bool up = way > 0 && (still ? pushed : far > .45f), down = way < 0 && (still ? pushed : far > .6f && Mathf.Abs(thumb.x) < .7f);
+            if (!told && (up || down)) { told = true; Debug.Log($"[SixCity] remote: thumb {thumb}, up {pad.dpad.up.isPressed}, down {pad.dpad.down.isPressed}"); }
+            if (!up) lift = false;
             if (Game.Panel == Panel.Photo) { c.steer = c.pan.x; c.pan.x = 0; return; }
             if (!can) { Controls.Rolling = stopping = false; pressed = -1; return; }
             c.steer = still ? pad.dpad.x.ReadValue() : Mathf.Sign(thumb.x) * Mathf.InverseLerp(.2f, .85f, Mathf.Abs(thumb.x));
@@ -99,20 +105,39 @@ namespace SixCity.Platform
             if (Cart.Current && Cart.Current.Flying)
             {
                 Controls.Rolling = stopping = false; pressed = -1;
-                c.drive = go.isPressed ? 1 : down ? -1 : 0;
+                c.drive = go.isPressed || up ? 1 : down ? -1 : 0;
                 return;
             }
             if (go.wasPressedThisFrame)
             {
                 stopping = Controls.Rolling;
+                lift = stopping && up; // a thumb left forward after the stopping click must not start the cart again
                 pressed = stopping ? -1 : Time.unscaledTime;
                 Controls.Rolling = false;
             }
             if (go.wasReleasedThisFrame && pressed >= 0) { Controls.Rolling = Time.unscaledTime - pressed < Tap; pressed = -1; }
             if (down) Controls.Rolling = stopping = false;
             if (stopping && Cart.Current && Cart.Current.Speed < .5f) stopping = false;
-            c.drive = down || stopping ? -1 : Controls.Rolling || pressed >= 0 ? 1 : 0;
+            c.drive = down || stopping ? -1 : Controls.Rolling || pressed >= 0 || up && !lift ? 1 : 0;
         }
+
+        /// <summary>
+        /// The remote or controller being used. Unity calls the last one that sent anything current, and the sticks of a controller lying on the table never rest,
+        /// so it would keep taking over from the remote. Here one takes over only with a button or a clear push.
+        /// </summary>
+        Gamepad InHand()
+        {
+            if (hand != null && !hand.added) hand = null;
+            var all = Gamepad.all;
+            for (var i = 0; i < all.Count; i++) if (all[i] != hand && (hand == null || !Used(hand)) && Used(all[i])) hand = all[i];
+            hand ??= Gamepad.current;
+            if (hand != null && hand != Gamepad.current) hand.MakeCurrent(); // the prompts name its buttons
+            return hand;
+        }
+        Gamepad hand;
+
+        static bool Used(Gamepad p) => p.leftStick.ReadValue().sqrMagnitude > .09f || p.rightStick.ReadValue().sqrMagnitude > .09f || p.buttonSouth.isPressed || p.buttonWest.isPressed || p.buttonEast.isPressed || p.buttonNorth.isPressed
+            || p.startButton.isPressed || p.selectButton.isPressed || p.dpad.up.isPressed || p.dpad.down.isPressed || p.dpad.left.isPressed || p.dpad.right.isPressed || p.leftTrigger.isPressed || p.rightTrigger.isPressed || p.leftShoulder.isPressed || p.rightShoulder.isPressed;
 
         /// <summary>The remote poses as a gamepad with few buttons. Anything called a controller, or that uses a button no remote has, is not one.</summary>
         bool IsRemote(Gamepad pad)

@@ -1,63 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="20" result="Passed" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.7156197">
-  <test-suite type="TestSuite" id="1000" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.715620" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="20" result="Passed" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.9768005">
+  <test-suite type="TestSuite" id="1000" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.976801" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="EditMode" />
     </properties>
-    <test-suite type="Assembly" id="1024" name="SixCity.Tests.EditMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/SixCity.Tests.EditMode.dll" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.711521" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1024" name="SixCity.Tests.EditMode.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/SixCity.Tests.EditMode.dll" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.972285" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="17206" />
+        <property name="_PID" value="76053" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
         <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestSuite" id="1025" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.711317" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1025" name="SixCity" fullname="SixCity" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.972060" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1026" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.711249" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1026" name="Tests" fullname="SixCity.Tests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.971913" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestSuite" id="1027" name="EditMode" fullname="SixCity.Tests.EditMode" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.609712" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestSuite" id="1027" name="EditMode" fullname="SixCity.Tests.EditMode" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.919351" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-suite type="TestFixture" id="1008" name="CityTests" fullname="SixCity.Tests.EditMode.CityTests" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:35Z" duration="1.609359" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="TestFixture" id="1008" name="CityTests" fullname="SixCity.Tests.EditMode.CityTests" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.918864" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
               <properties />
-              <test-case id="1023" name="Hud_UsesNoForbiddenColours" fullname="SixCity.Tests.EditMode.CityTests.Hud_UsesNoForbiddenColours" methodname="Hud_UsesNoForbiddenColours" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1316027838" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:33Z" duration="0.005574" asserts="0">
+              <test-case id="1023" name="Hud_UsesNoForbiddenColours" fullname="SixCity.Tests.EditMode.CityTests.Hud_UsesNoForbiddenColours" methodname="Hud_UsesNoForbiddenColours" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1457134773" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.005139" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1009" name="Map_EveryPageCanBeFilled" fullname="SixCity.Tests.EditMode.CityTests.Map_EveryPageCanBeFilled" methodname="Map_EveryPageCanBeFilled" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="190489518" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:33Z" duration="0.037792" asserts="0">
+              <test-case id="1009" name="Map_EveryPageCanBeFilled" fullname="SixCity.Tests.EditMode.CityTests.Map_EveryPageCanBeFilled" methodname="Map_EveryPageCanBeFilled" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1554285253" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.041000" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1010" name="Map_FindsRoadsAndPlaces" fullname="SixCity.Tests.EditMode.CityTests.Map_FindsRoadsAndPlaces" methodname="Map_FindsRoadsAndPlaces" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="99772901" result="Passed" start-time="2026-12-25 03:58:33Z" end-time="2026-12-25 03:58:34Z" duration="0.031972" asserts="0">
+              <test-case id="1010" name="Map_FindsRoadsAndPlaces" fullname="SixCity.Tests.EditMode.CityTests.Map_FindsRoadsAndPlaces" methodname="Map_FindsRoadsAndPlaces" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="526403873" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.034130" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1011" name="Map_HasNoBusinessNames" fullname="SixCity.Tests.EditMode.CityTests.Map_HasNoBusinessNames" methodname="Map_HasNoBusinessNames" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="698961729" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.045603" asserts="0">
+              <test-case id="1011" name="Map_HasNoBusinessNames" fullname="SixCity.Tests.EditMode.CityTests.Map_HasNoBusinessNames" methodname="Map_HasNoBusinessNames" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="795316905" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.025177" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1012" name="Route_MeasuresAndProjects" fullname="SixCity.Tests.EditMode.CityTests.Route_MeasuresAndProjects" methodname="Route_MeasuresAndProjects" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="713834743" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.001406" asserts="0">
+              <test-case id="1012" name="Route_MeasuresAndProjects" fullname="SixCity.Tests.EditMode.CityTests.Route_MeasuresAndProjects" methodname="Route_MeasuresAndProjects" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1627392878" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.001533" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1014" name="Save_RoundTripsAndMerges" fullname="SixCity.Tests.EditMode.CityTests.Save_RoundTripsAndMerges" methodname="Save_RoundTripsAndMerges" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="2098223024" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.005518" asserts="0">
-                <properties>
-                  <property name="retryIteration" value="0" />
-                  <property name="repeatIteration" value="0" />
-                </properties>
-                <output><![CDATA[[SixCity] save unreadable, starting fresh: JSON parse error: Missing a name for object member.
-]]></output>
-              </test-case>
-              <test-case id="1013" name="Save_WorksWithoutAFolder" fullname="SixCity.Tests.EditMode.CityTests.Save_WorksWithoutAFolder" methodname="Save_WorksWithoutAFolder" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1140015916" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.032119" asserts="0">
+              <test-case id="1014" name="Save_RoundTripsAndMerges" fullname="SixCity.Tests.EditMode.CityTests.Save_RoundTripsAndMerges" methodname="Save_RoundTripsAndMerges" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1029381669" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.004675" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
@@ -65,46 +57,54 @@
                 <output><![CDATA[[SixCity] save unreadable, starting fresh: JSON parse error: Missing a name for object member.
 ]]></output>
               </test-case>
-              <test-suite type="ParameterizedMethod" id="1021" name="Tier_ByModel" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.001887" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="1013" name="Save_WorksWithoutAFolder" fullname="SixCity.Tests.EditMode.CityTests.Save_WorksWithoutAFolder" methodname="Save_WorksWithoutAFolder" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1996469402" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.036064" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[SixCity] save unreadable, starting fresh: JSON parse error: Missing a name for object member.
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1021" name="Tier_ByModel" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.002041" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
                 <properties />
-                <test-case id="1015" name="Tier_ByModel(&quot;iPhone16,1&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone16,1&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1411572691" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000281" asserts="0">
+                <test-case id="1015" name="Tier_ByModel(&quot;iPhone16,1&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone16,1&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="937519478" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000315" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
-                <test-case id="1016" name="Tier_ByModel(&quot;iPhone17,2&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone17,2&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="709124960" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000035" asserts="0">
+                <test-case id="1016" name="Tier_ByModel(&quot;iPhone17,2&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone17,2&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1857709355" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000044" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
-                <test-case id="1017" name="Tier_ByModel(&quot;iPhone15,4&quot;,6000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone15,4&quot;,6000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="423614488" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000026" asserts="0">
+                <test-case id="1017" name="Tier_ByModel(&quot;iPhone15,4&quot;,6000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone15,4&quot;,6000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1356837183" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000029" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
-                <test-case id="1018" name="Tier_ByModel(&quot;iPhone14,5&quot;,4000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone14,5&quot;,4000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="726495960" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000023" asserts="0">
+                <test-case id="1018" name="Tier_ByModel(&quot;iPhone14,5&quot;,4000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPhone14,5&quot;,4000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="339160442" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000025" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
-                <test-case id="1019" name="Tier_ByModel(&quot;iPad14,5&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPad14,5&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="1459790085" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000024" asserts="0">
+                <test-case id="1019" name="Tier_ByModel(&quot;iPad14,5&quot;,8000,True)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPad14,5&quot;,8000,True)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="360917337" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000023" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
-                <test-case id="1020" name="Tier_ByModel(&quot;iPad13,18&quot;,4000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPad13,18&quot;,4000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="394963554" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:34Z" duration="0.000021" asserts="0">
+                <test-case id="1020" name="Tier_ByModel(&quot;iPad13,18&quot;,4000,False)" fullname="SixCity.Tests.EditMode.CityTests.Tier_ByModel(&quot;iPad13,18&quot;,4000,False)" methodname="Tier_ByModel" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="902381163" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:00Z" duration="0.000022" asserts="0">
                   <properties>
                     <property name="retryIteration" value="0" />
                     <property name="repeatIteration" value="0" />
                   </properties>
                 </test-case>
               </test-suite>
-              <test-case id="1022" name="Tiles_AreCompleteAndInBudget" fullname="SixCity.Tests.EditMode.CityTests.Tiles_AreCompleteAndInBudget" methodname="Tiles_AreCompleteAndInBudget" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="599183174" result="Passed" start-time="2026-12-25 03:58:34Z" end-time="2026-12-25 03:58:35Z" duration="1.439469" asserts="0">
+              <test-case id="1022" name="Tiles_AreCompleteAndInBudget" fullname="SixCity.Tests.EditMode.CityTests.Tiles_AreCompleteAndInBudget" methodname="Tiles_AreCompleteAndInBudget" classname="SixCity.Tests.EditMode.CityTests" runstate="Runnable" seed="492159507" result="Passed" start-time="2026-12-26 03:51:00Z" end-time="2026-12-26 03:51:01Z" duration="0.760702" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
@@ -112,35 +112,35 @@
               </test-case>
             </test-suite>
           </test-suite>
-          <test-suite type="TestFixture" id="1001" name="ToolchainTests" fullname="SixCity.Tests.ToolchainTests" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.101368" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1001" name="ToolchainTests" fullname="SixCity.Tests.ToolchainTests" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.052354" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1002" name="BlenderExportKeepsMetresAndAxes" fullname="SixCity.Tests.ToolchainTests.BlenderExportKeepsMetresAndAxes" methodname="BlenderExportKeepsMetresAndAxes" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="1034347621" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.002769" asserts="0">
+            <test-case id="1002" name="BlenderExportKeepsMetresAndAxes" fullname="SixCity.Tests.ToolchainTests.BlenderExportKeepsMetresAndAxes" methodname="BlenderExportKeepsMetresAndAxes" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="1638163128" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.002090" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1007" name="EveryTile_HasItsLight" fullname="SixCity.Tests.ToolchainTests.EveryTile_HasItsLight" methodname="EveryTile_HasItsLight" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="2074468149" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.095956" asserts="0">
+            <test-case id="1007" name="EveryTile_HasItsLight" fullname="SixCity.Tests.ToolchainTests.EveryTile_HasItsLight" methodname="EveryTile_HasItsLight" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="994872225" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.048113" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-suite type="ParameterizedMethod" id="1006" name="Renderer_HasPostProcessing" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.001469" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="ParameterizedMethod" id="1006" name="Renderer_HasPostProcessing" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.001115" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
               <properties />
-              <test-case id="1003" name="Renderer_HasPostProcessing(&quot;High&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;High&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="2083347254" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000758" asserts="0">
+              <test-case id="1003" name="Renderer_HasPostProcessing(&quot;High&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;High&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="627748834" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000653" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1004" name="Renderer_HasPostProcessing(&quot;Standard&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;Standard&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="1575083497" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000050" asserts="0">
+              <test-case id="1004" name="Renderer_HasPostProcessing(&quot;Standard&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;Standard&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="1545682528" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000047" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1005" name="Renderer_HasPostProcessing(&quot;Vision&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;Vision&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="812321370" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000034" asserts="0">
+              <test-case id="1005" name="Renderer_HasPostProcessing(&quot;Vision&quot;)" fullname="SixCity.Tests.ToolchainTests.Renderer_HasPostProcessing(&quot;Vision&quot;)" methodname="Renderer_HasPostProcessing" classname="SixCity.Tests.ToolchainTests" runstate="Runnable" seed="2053079286" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000028" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
@@ -151,20 +151,20 @@
         </test-suite>
       </test-suite>
     </test-suite>
-    <test-suite type="Assembly" id="1030" name="Unity.Addressables.DocExampleCode.Editor.Tests.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/Unity.Addressables.DocExampleCode.Editor.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000592" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1030" name="Unity.Addressables.DocExampleCode.Editor.Tests.dll" fullname="/Users/coder/repos/offsideai/githubrepos_workspace_active_1/SixCity-App/sixcity-app-src/Builds/clones/test-edit/unity/Library/ScriptAssemblies/Unity.Addressables.DocExampleCode.Editor.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000584" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="17206" />
+        <property name="_PID" value="76053" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
         <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestSuite" id="1031" name="AddressableAssets" fullname="AddressableAssets" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000479" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1031" name="AddressableAssets" fullname="AddressableAssets" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000495" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1032" name="DocExampleCode" fullname="AddressableAssets.DocExampleCode" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000416" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1032" name="DocExampleCode" fullname="AddressableAssets.DocExampleCode" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000433" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestFixture" id="1028" name="TestStub" fullname="AddressableAssets.DocExampleCode.TestStub" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000362" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1028" name="TestStub" fullname="AddressableAssets.DocExampleCode.TestStub" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000376" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1029" name="RequiredTest" fullname="AddressableAssets.DocExampleCode.TestStub.RequiredTest" methodname="RequiredTest" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" seed="1760235491" result="Passed" start-time="2026-12-25 03:58:35Z" end-time="2026-12-25 03:58:35Z" duration="0.000131" asserts="0">
+            <test-case id="1029" name="RequiredTest" fullname="AddressableAssets.DocExampleCode.TestStub.RequiredTest" methodname="RequiredTest" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" seed="855374742" result="Passed" start-time="2026-12-26 03:51:01Z" end-time="2026-12-26 03:51:01Z" duration="0.000132" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
